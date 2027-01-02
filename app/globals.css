@@ -2004,6 +2004,28 @@ html[data-sidebar-collapsed="1"] {
   }
 }
 
+/* DS-09: a full-height mobile Dialog must not sit inside the desktop's
+   padded centering viewport. Keep other overlays and desktop dialogs unchanged,
+   and include device safe areas inside the full-height panel. */
+@media (width < 48rem) {
+  .sce-modal-overlay-content-viewport.sce-modal-overlay-dialog-viewport {
+    --sce-overlay-gutter-x: 0px;
+    --sce-overlay-gutter-y: 0px;
+    left: 0;
+    padding: 0;
+    align-items: stretch;
+  }
+  .sce-modal-overlay-dialog-viewport > .sce-modal-overlay-panel-host {
+    height: 100%;
+  }
+  .sce-modal-overlay-dialog-viewport [data-sce-dialog-mobile-adaptive="true"] {
+    height: 100%;
+    max-height: 100%;
+    padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+}
+
 /* SCE-ACTIVITY-CREATE-01B — Activity Composer overlay/fullscreen adaptation */
 .sce-activity-composer-panel--overlay {
   width: min(100%, var(--sce-dialog-workspace-max-width));

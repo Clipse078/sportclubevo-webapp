@@ -19,6 +19,18 @@ export type SceDs206RouteInventoryEntry = {
 
 export const SCE_DS2_06_ROUTE_INVENTORY: SceDs206RouteInventoryEntry[] = [
   {
+    "route": "/dashboard/workspace",
+    "source": "app/(admin)/(workspace-index)/dashboard/workspace/page.tsx",
+    "pageArchitecture": "canonical",
+    "headerFinanceAligned": true,
+    "tabsFinanceAligned": false,
+    "typographyConsistent": true,
+    "colorsContrastRisk": false,
+    "interactionsLegacy": true,
+    "priority": "Low",
+    "action": "DS2-07: align header/tabs tokens"
+  },
+  {
     "route": "/admin",
     "source": "app/(admin)/admin/page.tsx",
     "pageArchitecture": "canonical",
@@ -2607,18 +2619,6 @@ export const SCE_DS2_06_ROUTE_INVENTORY: SceDs206RouteInventoryEntry[] = [
     "typographyConsistent": true,
     "colorsContrastRisk": false,
     "interactionsLegacy": false,
-    "priority": "Low",
-    "action": "DS2-07: align header/tabs tokens"
-  },
-  {
-    "route": "/dashboard/workspace",
-    "source": "app/(admin)/dashboard/workspace/page.tsx",
-    "pageArchitecture": "canonical",
-    "headerFinanceAligned": true,
-    "tabsFinanceAligned": false,
-    "typographyConsistent": true,
-    "colorsContrastRisk": false,
-    "interactionsLegacy": true,
     "priority": "Low",
     "action": "DS2-07: align header/tabs tokens"
   },

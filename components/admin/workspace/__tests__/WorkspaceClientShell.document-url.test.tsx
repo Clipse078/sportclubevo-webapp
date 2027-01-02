@@ -26,6 +26,10 @@ vi.mock("next-intl", () => ({
   },
 }));
 
+vi.mock("../WorkspaceCommandBar", () => ({
+  WorkspaceCommandBar: () => <div role="toolbar" aria-label="Workspace actions">Document actions</div>,
+}));
+
 vi.mock("../WorkspaceBreadcrumbs", () => ({
   WorkspaceBreadcrumbs: () => <div data-testid="breadcrumbs" />,
 }));
@@ -84,6 +88,22 @@ const baseProps = {
 };
 
 describe("WorkspaceClientShell document URL sync", () => {
+  it("keeps read-only status visible without mounting an empty command bar; selection restores commands", async () => {
+    render(<WorkspaceClientShell {...baseProps} initialSelectedDocumentId={null} />);
+    expect(screen.getByTestId("workspace-folder-read-only")).toHaveTextContent("Workspace.folderReadOnly.label");
+    expect(screen.getByTestId("workspace-folder-read-only")).toHaveAttribute("title", "Workspace.folderReadOnly.hint");
+    expect(screen.queryByRole("toolbar")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("select-doc-b"));
+    expect(await screen.findByRole("toolbar", {name:"Workspace actions"})).toBeInTheDocument();
+    expect(screen.queryByTestId("workspace-folder-read-only")).not.toBeInTheDocument();
+  });
+
+  it("keeps the editing folder toolbar even without a document selection", async () => {
+    render(<WorkspaceClientShell {...baseProps} canManage canUpload canCreateFolder />);
+    expect(await screen.findByRole("toolbar", {name:"Workspace actions"})).toBeInTheDocument();
+    expect(screen.queryByTestId("workspace-folder-read-only")).not.toBeInTheDocument();
+  });
+
   it("select document A pushes folder and document=A", () => {
     routerPush.mockClear();
     render(

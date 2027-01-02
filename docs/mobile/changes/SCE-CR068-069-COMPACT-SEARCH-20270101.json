@@ -1,0 +1,12 @@
+{
+  "areas": [
+    "membership",
+    "module-review"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Responsive web workspace toolbar, themed floating preferences, canonical accessible row-selection switch; no native or API contract changes. Ten-row responsive pagination and consistently visible 44px mobile row actions.",
+  "access": "Existing permission-filtered search, authorized folder/file DTOs, actor scope and direct result reauthorization unchanged. CR073 move containment separately documented. Full authorized result filtering/counts and cross-page selection retain the existing selection cap; deep links reveal the matching page.",
+  "verification": "Exact mounted forms, themed preferences, immediate focus and independently persisted switches, actual signed-in 1440/390/320 geometry/keyboard/selection checks, paired exact base/candidate workspace lab and hosted/independent visual acceptance remain mandatory. Full 50-result traversal at 1440/390/320, cross-page selection, existing benchmark and separate 100ms page-transition gate. Closed-menu and inactive bulk selection setup deferred; exact 30 transitions and 50-document traversal per width retained.",
+  "backlog": "docs/roadmap/SCE-CR068-069-COMPACT-SEARCH-20270101.md"
+}

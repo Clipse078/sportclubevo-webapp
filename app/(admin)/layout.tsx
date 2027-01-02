@@ -7,7 +7,8 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
 import AdaptiveClubNavigation from "@/components/admin/layout/AdaptiveClubNavigation";
-import AppShellNavigation from "@/components/admin/layout/AppShellNavigation";
+import HeaderTenantIdentity from "@/components/admin/layout/HeaderTenantIdentity";
+import PlatformAppShellNavigation from "@/components/admin/layout/PlatformAppShellNavigation";
 import ImpersonationSafetyChrome from "@/components/admin/layout/ImpersonationSafetyChrome";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { generateTenantCssVars } from "@/lib/tenant-runtime/theme";
@@ -167,7 +168,15 @@ async function AuthenticatedLayout({ children }: AdminLayoutProps) {
           />
         </div>
 
-        <Suspense fallback={<div aria-hidden="true" style={{ height: "calc(var(--topnav-height) + 1px)", background: "var(--sce-app-chrome)" }} />}>
+        <Suspense fallback={workspaceContext === "club" && ctx ? (
+          <header className="sce-global-app-header sce-adaptive-header" aria-busy="true" data-testid="sce-pending-navigation">
+            <div className="sce-adaptive-header-start">
+              <HeaderTenantIdentity tenantName={ctx.name} logoUrl={ctx.logoUrl}
+                layout="tenant-header-primary" className="sce-global-tenant-context-row sce-global-tenant-row-rail" />
+            </div>
+            <span className="sr-only" role="status">Navigation wird geladen …</span>
+          </header>
+        ) : <div aria-hidden="true" style={{ height: "calc(var(--topnav-height) + 1px)", background: "var(--sce-app-chrome)" }} />}>
           <ResolvedNavigation
             key={JSON.stringify([session.user.id, actorUserId, activeTenantId, session.user.activeMembershipId, workspaceContext, Boolean(session.user.isImpersonating)])}
             data={navigation}
@@ -197,7 +206,7 @@ async function AuthenticatedLayout({ children }: AdminLayoutProps) {
   );
 }
 
-type NavigationProps = Pick<React.ComponentProps<typeof AppShellNavigation>,
+type NavigationProps = Pick<React.ComponentProps<typeof PlatformAppShellNavigation>,
   "workspaceContext" | "clubName" | "logoUrl" | "firstName" | "lastName" | "email" | "imageUrl">;
 
 async function ResolvedNavigation({ data, ...identity }: NavigationProps & {
@@ -213,7 +222,7 @@ async function ResolvedNavigation({ data, ...identity }: NavigationProps & {
     sessionLastName: identity.lastName,
     tenantName: identity.clubName,
   });
-  const Navigation = identity.workspaceContext === "platform" ? AppShellNavigation : AdaptiveClubNavigation;
+  const Navigation = identity.workspaceContext === "platform" ? PlatformAppShellNavigation : AdaptiveClubNavigation;
   return (
     <Navigation
       {...identity}

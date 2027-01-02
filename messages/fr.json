@@ -1,5 +1,9 @@
 {
   "Workspace": {
+    "folderReadOnly": {
+      "label": "Lecture seule",
+      "hint": "Vous pouvez consulter ce dossier. Le téléversement et la création de dossiers nécessitent un droit de modification."
+    },
     "table": {
       "fileTypeLabel": "Type de fichier",
       "nameHeader": "Nom",
@@ -24,14 +28,20 @@
       "clearFilters": "Réinitialiser les filtres",
       "bulkSelection": "Sélection multiple",
       "bulkSelectedCount": "{count, plural, one {# fichier sélectionné} other {# fichiers sélectionnés}}",
-      "bulkSelectVisible": "Tout sélectionner (visible)",
+      "paginationLabel": "Pages de fichiers",
+      "paginationRange": "{first}–{last} fichiers sur {total}",
+      "paginationPrevious": "Page précédente de fichiers",
+      "paginationNext": "Page suivante de fichiers",
+      "bulkSelectVisible": "Sélectionner tous les résultats",
       "bulkClear": "Effacer la sélection",
       "bulkCopyLinks": "Copier les liens",
       "bulkLinkHint": "Les liens internes nécessitent les droits d’accès existants.",
       "bulkLimit": "{count} fichiers au maximum par sélection.",
       "bulkCopied": "{count, plural, one {# lien copié} other {# liens copiés}}",
       "bulkCopyFailed": "Impossible de copier les liens. Veuillez réessayer.",
-      "bulkSelectDocument": "Sélectionner le fichier : {name}"
+      "bulkSelectDocument": "Sélectionner le fichier : {name}",
+      "bulkMove": "Déplacer les fichiers",
+      "bulkMoveLimit": "Sélectionnez 2 à {count} fichiers modifiables du même dossier."
     },
     "preview": {
       "retryPreview": "Réessayer",
@@ -110,6 +120,30 @@
     "access": {
       "whoHasAccessHeading": "Qui a accès ?",
       "directGrantsHeading": "Direct sur cette ressource"
+    },
+    "batchMove": {
+      "title": "Déplacer {count} fichiers",
+      "description": "Choisissez un dossier de destination et vérifiez les accès avant le déplacement.",
+      "selectedFiles": "Fichiers sélectionnés",
+      "destination": "Dossier de destination",
+      "chooseFolder": "Choisir un dossier",
+      "cancel": "Annuler",
+      "check": "Vérifier les accès",
+      "confirm": "Confirmer le déplacement",
+      "closeRefresh": "Fermer et actualiser",
+      "scopeChanged": "Les fichiers ou les droits ont changé. Fermez cette fenêtre et sélectionnez à nouveau les fichiers.",
+      "checking": "Vérification des accès…",
+      "denied": "Au moins un fichier ne peut pas être déplacé. Aucun fichier n’a été déplacé.",
+      "unavailable": "La vérification n’a pas pu être confirmée. Aucun fichier n’a été déplacé.",
+      "ready": "Accès vérifiés pour {count} fichiers.",
+      "reduction": "Les accès peuvent être réduits pour {count} fichiers.",
+      "confirmHint": "Les fichiers sont déplacés un par un et les droits sont vérifiés à nouveau. En cas d’erreur, l’opération s’arrête ; les fichiers déjà déplacés restent dans la destination.",
+      "progress": "{count} sur {total} fichiers déplacés…",
+      "moved": "{count} sur {total} fichiers déplacés.",
+      "rejected": "Non déplacé : {name}. L’opération a été arrêtée.",
+      "unconfirmed": "Déplacement non confirmé : {name}. Vérifiez son emplacement actuel.",
+      "notAttempted": "{count, plural, one {# fichier non traité.} other {# fichiers non traités.}}",
+      "refreshHint": "Actualisez la liste pour vérifier l’état actuel. Aucun nouvel essai automatique."
     }
   },
   "PersonalDashboard": {

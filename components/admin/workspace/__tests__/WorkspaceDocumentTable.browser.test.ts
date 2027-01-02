@@ -19,12 +19,12 @@ it.skipIf(!existsSync(executablePath))("CR069 Chromium: current-folder search, f
     plugins: [{
       name: "isolate-discovery-controls",
       setup(context) {
-        context.onResolve({ filter: /^\.\/Workspace(DocumentRow|ListViewOptions)$/ }, args => ({ path: args.path, namespace: "fixture" }));
+        context.onResolve({ filter: /^\.\/Workspace(DocumentRow|ListViewOptions|BatchMoveDialog)$/ }, args => ({ path: args.path, namespace: "fixture" }));
         context.onLoad({ filter: /.*/, namespace: "fixture" }, args => ({
           loader: "tsx", resolveDir: process.cwd(),
           contents: args.path.endsWith("DocumentRow")
-            ? 'export function WorkspaceDocumentRow({document,bulkSelected,bulkDisabled,onToggleBulk}){return <tr><td>{bulkSelected!==undefined?<button aria-label={"Datei auswählen: "+document.name} aria-pressed={bulkSelected} disabled={bulkDisabled} onClick={()=>onToggleBulk(document.id)} style={{minWidth:44,minHeight:44}}>Toggle</button>:null}</td><td style={{overflowWrap:"anywhere"}}>{document.name}</td><td></td><td></td><td></td><td></td></tr>;}'
-            : 'export function WorkspaceListViewOptions(){return null;}',
+            ? 'export function WorkspaceDocumentRow({document,bulkSelected,bulkDisabled,onToggleBulk,columns}){return <tr><td>{bulkSelected!==undefined?<button aria-label={"Datei auswählen: "+document.name} role="switch" aria-checked={bulkSelected} disabled={bulkDisabled} onClick={()=>onToggleBulk(document.id)} style={{minWidth:44,minHeight:44}}>Toggle</button>:null}</td><td style={{overflowWrap:"anywhere"}}>{document.name}</td>{columns.modified?<td></td>:null}{columns.size?<td></td>:null}{columns.version?<td></td>:null}{columns.uploadedBy?<td></td>:null}<td></td></tr>;}'
+            : args.path.endsWith('BatchMoveDialog') ? 'export function WorkspaceBatchMoveDialog(){return null;}' : 'export function WorkspaceListViewOptions(){return null;}',
         }));
       },
     }],
@@ -55,6 +55,13 @@ it.skipIf(!existsSync(executablePath))("CR069 Chromium: current-folder search, f
     for (const width of [320, 390, 430, 768, 1440, 3440]) {
       await page.setViewportSize({ width, height: 800 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
+      const tier=width>=1280?4:width>=1024?3:width>=768?2:width>=640?1:0;
+      const table=page.locator('[role="grid"][data-workspace-column-tier="'+tier+'"]');
+      await table.waitFor();
+      const counts=await table.evaluate(el=>({headers:el.querySelectorAll("thead th").length,rows:Array.from(el.querySelectorAll("tbody tr")).map(row=>row.querySelectorAll("td").length)}));
+      expect(counts.rows.every(count=>count===counts.headers)).toBe(true);
+      if(width<640)expect(counts.headers).toBe(3);
+      if(width>=1280)expect(counts.headers).toBe(6);
       for (const control of [search, type, sort]) {
         expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       }
@@ -70,8 +77,8 @@ it.skipIf(!existsSync(executablePath))("CR069 Chromium: current-folder search, f
     await sort.selectOption("name");
     expect(await page.locator("tbody tr td:nth-child(2)").allTextContents()).toEqual(["Entwurf", "Protokoll 2", "Protokoll 10"]);
     await page.getByRole("button",{name:"Mehrfachauswahl",exact:true}).click();
-    await page.getByRole("button",{name:"Datei auswählen: Protokoll 2",exact:true}).click();
-    await page.getByRole("button",{name:"Datei auswählen: Protokoll 10",exact:true}).click();
+    await page.getByRole("switch",{name:"Datei auswählen: Protokoll 2",exact:true}).click();
+    await page.getByRole("switch",{name:"Datei auswählen: Protokoll 10",exact:true}).click();
     await page.getByText("2 Dateien ausgewählt",{exact:true}).waitFor();
     for(const width of [320,390,768,1440]){
       await page.setViewportSize({width,height:800});
@@ -80,7 +87,7 @@ it.skipIf(!existsSync(executablePath))("CR069 Chromium: current-folder search, f
     }
     await search.fill("ubersicht");
     expect(await page.getByRole("button",{name:"Links kopieren",exact:true}).isDisabled()).toBe(true);
-    expect(await page.getByRole("button",{name:"Datei auswählen: Protokoll 10",exact:true}).getAttribute("aria-pressed")).toBe("false");
+    expect(await page.getByRole("switch",{name:"Datei auswählen: Protokoll 10",exact:true}).getAttribute("aria-checked")).toBe("false");
   } finally {
     await browser.close();
   }

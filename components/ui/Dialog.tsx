@@ -129,7 +129,7 @@ export function Dialog({
 
   return (
     <SceModalOverlay
-      contentViewportClassName={presentation === "create" ? styles.viewport : undefined}
+      contentViewportClassName={cn("sce-modal-overlay-dialog-viewport", presentation === "create" ? styles.viewport : undefined)}
       open={open}
       onBackdropClick={onClose}
       initialFocusRef={titleRef}

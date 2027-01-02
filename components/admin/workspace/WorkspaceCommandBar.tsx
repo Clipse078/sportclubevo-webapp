@@ -12,7 +12,9 @@ import {
   Trash2,
   Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { Suspense, useRef, useState } from "react";
+import { WorkspaceDocumentRenameDialog, WorkspaceDocumentMoveDialog } from "./WorkspaceDeferredDialogs";
+import { WorkspaceDialogLoading } from "./WorkspaceDialogLoading";
 import { useTranslations } from "next-intl";
 
 import type { WorkspaceDocumentListItemDto } from "@/lib/workspace/document-dto";
@@ -31,8 +33,8 @@ import {
 import { useWorkspaceUploadContext } from "./WorkspaceUploadContext";
 import { buildWorkspaceInternalLink } from "@/lib/workspace/internal-links";
 import type { WorkspaceFolderDto } from "@/lib/workspace/dto";
-import { WorkspaceDocumentRenameDialog } from "./WorkspaceDocumentRenameDialog";
-import { WorkspaceDocumentMoveDialog } from "./WorkspaceDocumentMoveDialog";
+
+
 
 type WorkspaceCommandBarProps = {
   context: WorkspaceCommandContextState;
@@ -341,15 +343,15 @@ export function WorkspaceCommandBar({
         onOpenChange={setCreateDialogOpen}
       />
 
-      {selectedDocument && context.capabilities.canEditDocument ? (
-        <>
-          <WorkspaceDocumentRenameDialog
+      {selectedDocument && context.capabilities.canEditDocument && (renameOpen || moveOpen) ? (
+        <Suspense fallback={<WorkspaceDialogLoading />}>
+          {renameOpen ? <WorkspaceDocumentRenameDialog
             open={renameOpen}
             onClose={() => setRenameOpen(false)}
             documentId={selectedDocument.id}
             currentName={selectedDocument.name}
-          />
-          <WorkspaceDocumentMoveDialog
+          /> : null}
+          {moveOpen ? <WorkspaceDocumentMoveDialog
             open={moveOpen}
             onClose={() => setMoveOpen(false)}
             documentId={selectedDocument.id}
@@ -357,8 +359,8 @@ export function WorkspaceCommandBar({
             currentFolderId={selectedDocument.folderId}
             currentFolderLabel={currentFolderLabel}
             folders={folderTree}
-          />
-        </>
+          /> : null}
+        </Suspense>
       ) : null}
     </>
   );

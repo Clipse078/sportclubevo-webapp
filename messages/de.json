@@ -1,5 +1,9 @@
 {
   "Workspace": {
+    "folderReadOnly": {
+      "label": "Nur lesen",
+      "hint": "Keine Bearbeitungsberechtigung für diesen Ordner. Upload und Ordnererstellung erfordern Bearbeiten."
+    },
     "globalDiscovery": {
       "title": "Dateien und Ordner suchen",
       "placeholder": "Dateien und Ordner suchen …",
@@ -256,7 +260,11 @@
       "searchInFolder": "Dateien in diesem Ordner suchen",
       "bulkSelection": "Mehrfachauswahl",
       "bulkSelectedCount": "{count, plural, one {# Datei ausgewählt} other {# Dateien ausgewählt}}",
-      "bulkSelectVisible": "Alle sichtbaren auswählen",
+      "paginationLabel": "Dateiseiten",
+      "paginationRange": "{first}–{last} von {total} Dateien",
+      "paginationPrevious": "Vorherige Dateiseite",
+      "paginationNext": "Nächste Dateiseite",
+      "bulkSelectVisible": "Alle Treffer auswählen",
       "bulkClear": "Auswahl leeren",
       "bulkCopyLinks": "Links kopieren",
       "bulkLinkHint": "Interne Links funktionieren nur mit bestehenden Zugriffsrechten.",
@@ -274,7 +282,9 @@
       "sortNewest": "Zuletzt geändert",
       "filteredCount": "{count} von {total} Dokumenten",
       "noMatchingFiles": "Keine passenden Dateien in diesem Ordner.",
-      "clearFilters": "Filter zurücksetzen"
+      "clearFilters": "Filter zurücksetzen",
+      "bulkMove": "Dateien verschieben",
+      "bulkMoveLimit": "Wähle 2–{count} bearbeitbare Dateien aus demselben Ordner zum Verschieben."
     },
     "emptyState": {
       "title": "Dieser Ordner ist leer.",
@@ -492,6 +502,30 @@
       "text": "Textdokument",
       "csv": "CSV-Datei",
       "unknown": "Datei"
+    },
+    "batchMove": {
+      "title": "{count} Dateien verschieben",
+      "description": "Wähle einen Zielordner und prüfe die Zugriffsrechte vor dem Verschieben.",
+      "selectedFiles": "Ausgewählte Dateien",
+      "destination": "Zielordner",
+      "chooseFolder": "Ordner auswählen",
+      "cancel": "Abbrechen",
+      "check": "Zugriff prüfen",
+      "confirm": "Verschieben bestätigen",
+      "closeRefresh": "Schliessen und aktualisieren",
+      "scopeChanged": "Die Datei- oder Zugriffsrechte haben sich geändert. Schliesse den Dialog und wähle erneut aus.",
+      "checking": "Zugriff wird geprüft …",
+      "denied": "Mindestens eine Datei kann nicht verschoben werden. Es wurden keine Dateien verschoben.",
+      "unavailable": "Die Prüfung konnte nicht bestätigt werden. Es wurden keine Dateien verschoben.",
+      "ready": "Zugriff für {count} Dateien geprüft.",
+      "reduction": "Bei {count} Dateien kann sich der Zugriff verringern.",
+      "confirmHint": "Dateien werden einzeln verschoben und erneut auf Berechtigungen geprüft. Bei einem Fehler stoppt der Vorgang; bereits verschobene Dateien bleiben im Zielordner.",
+      "progress": "{count} von {total} Dateien verschoben …",
+      "moved": "{count} von {total} Dateien verschoben.",
+      "rejected": "Nicht verschoben: {name}. Der Vorgang wurde gestoppt.",
+      "unconfirmed": "Verschiebung nicht bestätigt: {name}. Bitte den aktuellen Speicherort prüfen.",
+      "notAttempted": "{count, plural, one {# Datei nicht bearbeitet.} other {# Dateien nicht bearbeitet.}}",
+      "refreshHint": "Aktualisiere die Liste, um den aktuellen Stand zu prüfen. Es gibt keine automatische Wiederholung."
     }
   },
   "PersonalDashboard": {
