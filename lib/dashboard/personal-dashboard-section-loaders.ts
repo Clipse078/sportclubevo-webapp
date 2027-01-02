@@ -56,6 +56,7 @@ export function personalDashboardUsesSharedReadModelCore(): boolean {
 const readPersonalDashboardCoreCached = cache(
   async (ctx: PersonalDashboardSectionContext): Promise<PersonalCommandCenterData> =>
     getPersonalCommandCenterData({
+      deferSecondary: true,
       tenantId: ctx.tenantId,
       userId: ctx.userId,
       actor: ctx.actor,
@@ -176,18 +177,12 @@ export async function loadPersonalDashboardWorkSection(ctx: PersonalDashboardSec
 export async function loadPersonalDashboardSecondarySection(
   ctx: PersonalDashboardSectionContext,
 ) {
-  // Legacy aggregation also fetches programme and tasks, already owned by their panels.
-  if (!personalDashboardReadModelEnabled()) {
-    return loadSecondarySnapshotSafe({
-      tenantId: ctx.tenantId,
-      actor: ctx.actor,
-      fmtCfg: ctx.fmtCfg,
-      now: new Date(),
-    });
-  }
-  const core = await readPersonalDashboardCoreCached(ctx);
-  return {
-    newsItems: core.newsItems,
-    activitySources: core.activitySources,
-  };
+  // Both modes use one live, actor-scoped read. Do not resolve the primary
+  // projection again or pull secondary content into the initial grid.
+  return loadSecondarySnapshotSafe({
+    tenantId: ctx.tenantId,
+    actor: ctx.actor,
+    fmtCfg: ctx.fmtCfg,
+    now: new Date(),
+  });
 }
