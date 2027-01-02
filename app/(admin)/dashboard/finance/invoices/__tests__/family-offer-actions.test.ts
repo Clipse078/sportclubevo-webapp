@@ -50,6 +50,31 @@ describe("combined family offer action boundary",()=>{
       where:expect.objectContaining({id:"current",userId:ctx.userId,tenantId:ctx.tenantId,isActive:true}),
     }));
   });
+  it.each([PERMISSIONS.FINANCE_VIEW, PERMISSIONS.FINANCE_ADMIN, PERMISSIONS.PEOPLE_VIEW])(
+    "withholds metadata and the quote if %s is revoked without replacing membership", async permission => {
+      const grant = {ctx,tenant:{id:"club-a",key:"fixture-club"}};
+      const denied = {...grant,ctx:{...ctx,deniedPermissionKeys:new Set([permission])}};
+      mocks.access.mockResolvedValueOnce(grant).mockResolvedValueOnce(denied)
+        .mockResolvedValueOnce(grant).mockResolvedValueOnce(denied);
+      const meta = await familyOfferReviewContext("club-a","2026-27");
+      expect(meta).toEqual({ok:false,error:expect.any(String)});
+      expect(await previewCombinedFamilyOffers("club-a",input)).toEqual(meta);
+      expect(mocks.policyContext).toHaveBeenCalledOnce();
+      expect(mocks.review).toHaveBeenCalledOnce();
+    },
+  );
+  it("withholds a quote on loss of squad visibility or a different valid session", async () => {
+    mocks.access.mockResolvedValueOnce({
+      ctx:{...ctx,permissionKeys:new Set([...ctx.permissionKeys,PERMISSIONS.TEAMS_VIEW])},
+      tenant:{id:"club-a",key:"fixture-club"},
+    });
+    expect((await previewCombinedFamilyOffers("club-a",input)).ok).toBe(false);
+    const user = {id:ctx.userId,activeTenantId:ctx.tenantId,activeMembershipId:"current"};
+    mocks.session.mockResolvedValueOnce({user}).mockResolvedValueOnce({user:{...user,activeMembershipId:"new"}});
+    mocks.membership.mockResolvedValueOnce({id:"current"}).mockResolvedValueOnce({id:"new"});
+    expect((await previewCombinedFamilyOffers("club-a",input)).ok).toBe(false);
+    expect(mocks.review).toHaveBeenCalledTimes(2);
+  });
   it("rejects wrong tenant, no people grant, denied grant and failed session before metadata or review",async()=>{
     expect((await familyOfferReviewContext("club-b","2026-27")).ok).toBe(false);
     expect((await previewCombinedFamilyOffers("club-b",input)).ok).toBe(false);

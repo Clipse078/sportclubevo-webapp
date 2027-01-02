@@ -20,22 +20,28 @@ async function staff(expectedTenantId:string){
   const scope=ownAccountMembershipScope(session?.user ?? {});
   if(!scope || scope.userId!==access.ctx.userId || scope.tenantId!==expectedTenantId) throw Error(unavailable);
 
-  // The same staff role may survive a membership change. Keep the original
-  // session membership bound to both sides of the read-only snapshot.
-  const checkMembership=async()=>{
-    if(!await isOwnAccountMembershipActive(prisma,scope)) throw Error(unavailable);
-  };
-  await checkMembership();
-  return {...access,checkMembership};
+  if (!await isOwnAccountMembershipActive(prisma,scope)) throw Error(unavailable);
+  return {...access,scope};
+}
+
+async function recheckStaff(original: Awaited<ReturnType<typeof staff>>, quote: boolean) {
+  // A grant can be revoked while the same account and membership remain active.
+  // Use the uncached action context outside the pricing snapshot.
+  const current = await staff(original.scope.tenantId);
+  if (current.scope.userId !== original.scope.userId ||
+      current.scope.membershipId !== original.scope.membershipId ||
+      current.tenant.key !== original.tenant.key) throw Error(unavailable);
+  if (quote && hasFinancePermission(original.ctx, PERMISSIONS.TEAMS_VIEW) &&
+      !hasFinancePermission(current.ctx, PERMISSIONS.TEAMS_VIEW)) throw Error(unavailable);
 }
 
 /** Metadata only on explicit opening. Never infer a season from its year;
  * an exact unambiguous key or name match is required for this rehearsal. */
 export async function familyOfferReviewContext(expectedTenantId:string,seasonLabel:string){
   try{
-    const {ctx,tenant,checkMembership}=await staff(expectedTenantId);
-    const value=await readFamilyOfferContext(prisma,ctx,tenant.key,seasonLabel);
-    await checkMembership();
+    const access=await staff(expectedTenantId);
+    const value=await readFamilyOfferContext(prisma,access.ctx,access.tenant.key,seasonLabel);
+    await recheckStaff(access, false);
     return {ok:true as const,...value};
   }catch{return {ok:false as const,error:unavailable};}
 }
@@ -43,10 +49,10 @@ export async function familyOfferReviewContext(expectedTenantId:string,seasonLab
 /** Read-only staff rehearsal. No write or issue command is reachable. */
 export async function previewCombinedFamilyOffers(expectedTenantId:string,input:unknown){
   try{
-    const {ctx,tenant,checkMembership}=await staff(expectedTenantId);
+    const access=await staff(expectedTenantId);
     const draft=parseFamilyOfferDraft(input);
-    const value=await reviewFamilyOffer(prisma,ctx,tenant.key,draft);
-    await checkMembership();
+    const value=await reviewFamilyOffer(prisma,access.ctx,access.tenant.key,draft);
+    await recheckStaff(access, true);
     return {ok:true as const,value};
   }catch{return {ok:false as const,error:unavailable};}
 }
