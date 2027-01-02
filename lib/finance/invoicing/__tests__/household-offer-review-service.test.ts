@@ -30,7 +30,8 @@ const review: FamilyOfferStaffReview = {
 function fixture() {
   const tx = {
     clubInvoiceProfile: { findUnique: vi.fn().mockResolvedValue({updatedAt:time,tariffs:[rule]}) },
-    season: { findFirst: vi.fn().mockResolvedValue({key:"fixture-current"}) },
+    season: { findFirst: vi.fn().mockResolvedValue({key:"fixture-current",name:"2026/27"}) },
+    clubInvoice: { findFirst: vi.fn().mockResolvedValue(null) },
   };
   const transaction = vi.fn(async (run: (client: typeof tx)=>unknown) => run(tx));
   return { tx, transaction, db: { $transaction: transaction } as unknown as Parameters<typeof reviewFamilyOffer>[0] };
@@ -51,7 +52,11 @@ describe("CW01 fresh authorized staff-only contribution rehearsal",()=>{
     expect(transaction).toHaveBeenCalledWith(expect.any(Function),{isolationLevel:"RepeatableRead"});
     expect(mocks.fresh).toHaveBeenCalledWith(tx,{tenantId:"club-a",tenantKey:"tenant-key-a",userId:"staff-a"});
     expect(tx.clubInvoiceProfile.findUnique).toHaveBeenCalledWith({where:{tenantId:"club-a"},select:{tariffs:true,updatedAt:true}});
-    expect(tx.season.findFirst).toHaveBeenCalledWith({where:{key:"fixture-current",isActive:true},select:{key:true}});
+    expect(tx.season.findFirst).toHaveBeenCalledWith({where:{key:"fixture-current",isActive:true},select:{key:true,name:true}});
+    expect(tx.clubInvoice.findFirst).toHaveBeenCalledWith({
+      where:expect.objectContaining({tenantId:"club-a",status:{not:"VOID"}}),select:{id:true},
+    });
+    expect(result.priorContributionFound).toBe(false);
     expect(mocks.contacts).toHaveBeenCalledWith(tx,expect.objectContaining({tenantId:"club-a",userId:"staff-a"}),["member:one","member:two"],"fixture-current");
     expect(result).toMatchObject({kind:"STAFF_REHEARSAL_ONLY",canIssue:false,quote:{grossMinor:80000,savingsMinor:15000,totalMinor:65000},groups:[{amountMinor:65000,blocked:false}]});
     expect(JSON.stringify(result)).not.toContain("private@example.invalid");
@@ -69,6 +74,7 @@ describe("CW01 fresh authorized staff-only contribution rehearsal",()=>{
       await expect(reviewFamilyOffer(db,ctx,"tenant-key-a",review)).rejects.toMatchObject({status:403});
       expect(tx.clubInvoiceProfile.findUnique).not.toHaveBeenCalled();
       expect(tx.season.findFirst).not.toHaveBeenCalled();
+      expect(tx.clubInvoice.findFirst).not.toHaveBeenCalled();
     }
     expect(mocks.contacts).not.toHaveBeenCalled();
   });

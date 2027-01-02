@@ -59,6 +59,21 @@ describe("combined family offer review panel",()=>{
     fireEvent.click(calculate);
     expect(await screen.findByRole("combobox",{name:/Fixture B/})).toHaveValue("1");
   });
+  it("keeps a single prior contribution warning through regrouping and removes it on edits",async()=>{
+    mocks.review.mockResolvedValueOnce({...quote,value:{...quote.value,priorContributionFound:true}});
+    render(<FamilyOfferReviewPanel tenantId="club-a" seasonLabel="2026/27" members={members}/>);
+    const calculate=screen.getByRole("button",{name:"Angebote berechnen"});
+    await waitFor(()=>expect(calculate).toBeEnabled());
+    fireEvent.click(calculate);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Beitragsrechnung");
+    fireEvent.change(screen.getByRole("combobox",{name:/Fixture B/}),{target:{value:"2"}});
+    expect(screen.getByRole("alert")).not.toHaveTextContent(/Fixture/);
+    expect(screen.getByText("Gesamtbetrag").parentElement).toHaveTextContent("640.00");
+    fireEvent.click(screen.getByRole("switch",{name:"Fester Geschwisterrabatt"}));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(mocks.review).toHaveBeenCalledOnce();
+  });
+
   it("holds incomplete groups instead of displaying a partial bill",async()=>{
     mocks.review.mockResolvedValueOnce({...quote,value:{...quote.value,groups:[{key:"only",items:rows.slice(0,1)}]}});
     render(<FamilyOfferReviewPanel tenantId="club-a" seasonLabel="2026/27" members={members}/>);

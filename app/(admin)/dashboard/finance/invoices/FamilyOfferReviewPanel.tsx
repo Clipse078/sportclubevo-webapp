@@ -108,6 +108,9 @@ function ScopedReview({tenantId,seasonLabel,members}:{tenantId:string;seasonLabe
     <div className={styles.actions}><button type="button" className={styles.primary} disabled={!valid||pending!==null} onClick={calculate}>{pending==="quote"?"Berechnung läuft …":"Angebote berechnen"}</button></div>
     {current&&!current.ok&&<p role="alert">{current.error}</p>}
     {quote&&<div className="grid min-w-0 gap-4" aria-live="polite">
+      {quote.priorContributionFound&&<p role="alert" className="rounded-lg border border-[var(--border)] p-3">
+        Für mindestens ein ausgewähltes Mitglied liegt bereits eine Beitragsrechnung für diese Saison vor. Bitte die bestehende Rechnung prüfen.
+      </p>}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         {[
           ["Brutto",quote.quote.grossMinor],["Ersparnis",quote.quote.savingsMinor],["Gesamtbetrag",quote.quote.totalMinor],

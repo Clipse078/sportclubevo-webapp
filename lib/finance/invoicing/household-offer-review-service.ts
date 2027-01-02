@@ -56,7 +56,7 @@ async function runReview(
         select: { tariffs: true, updatedAt: true } }),
       // Current season key from the canonical shared season record; no
       // historical/future quote or free-form season substitution in this step.
-      tx.season.findFirst({ where: { key: selection.season, isActive: true }, select: { key: true } }),
+      tx.season.findFirst({ where: { key: selection.season, isActive: true }, select: { key: true, name: true } }),
     ]);
     if (!profile || !season || profile.updatedAt.toISOString() !== expectedTariffUpdatedAt) throw stale();
 
@@ -70,8 +70,29 @@ async function runReview(
     const drafts = partitionFamilyOfferPreview(chosen, groups);
     const payerCandidates = payerProposals
       ? await resolveFamilyPayerProposals(tx, effective.tenantId, payerProposals) : null;
+    // Mirror the issuer's individual targets and grouped member keys. Never
+    // return invoice details or treat a negative snapshot as an issue lock.
+    const periods = [...new Set([season.key, season.name].filter(label => label.trim()))];
+    const batches = periods.map(label => ("Mitgliederbeitrag " + label).toLowerCase().replace(/\s+/g, " ").trim());
+    const prior = await tx.clubInvoice.findFirst({
+      where: {
+        tenantId: effective.tenantId, status: { not: "VOID" },
+        AND: [
+          { OR: [
+            { batch: { in: batches } },
+            ...periods.map(label => ({ snapshot: { path: ["terms", "service"], equals: label } })),
+          ] },
+          { OR: [
+            { batch: { startsWith: "mitgliederbeitrag" }, target: { in: keys } },
+            ...keys.map(key => ({ snapshot: { path: ["memberKeys"], array_contains: [key] } })),
+          ] },
+        ],
+      },
+      select: { id: true },
+    });
     return {
       review: {
+        priorContributionFound: Boolean(prior),
         kind: "STAFF_REHEARSAL_ONLY" as const,
         tariffUpdatedAt: profile.updatedAt.toISOString(),
         season: season.key,

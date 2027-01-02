@@ -107,6 +107,46 @@ describe("CW01 live staff-only payer candidate reconciliation", () => {
     expect(original.quote).toEqual(result.quote);
   });
 
+  it("warns only for exact current-club contributions and discloses no prior debtor details", async () => {
+    const { db } = fixture;
+    const { name } = await db.season.findUniqueOrThrow({ where: { key: season }, select: { name: true } });
+    const member = "member:" + child2;
+    const billId = id("prior-fixture");
+    const snapshot = { terms: { service: name }, debtor: { name: "Private prior debtor" } };
+    const bill = {
+      id: billId, tenantId: foreign, number: "prior-number", reference: "prior-reference",
+      batch: "mitgliederbeitrag separat", target: member, snapshot, amountMinor: 40000,
+      issuedOn: "2026-09-01", dueOn: "2026-10-01", pdf: new Uint8Array([1]),
+    };
+    const check = async (expected: boolean) => {
+      const result = await reviewFamilyOffer(db, ctx(), tenant, review());
+      expect(result).toMatchObject({ priorContributionFound: expected, canIssue: false, quote: { totalMinor: 65000 } });
+      expect(JSON.stringify(result)).not.toMatch(/Private prior debtor|prior-fixture|prior-number|prior-reference/);
+    };
+    await db.clubInvoice.create({ data: bill });
+    const where = { id: billId };
+    try {
+      await check(false);
+      await db.clubInvoice.update({ where, data: { tenantId: tenant, status: "VOID" } });
+      await check(false);
+      await db.clubInvoice.update({ where, data: { status: "OPEN", batch: "material" } });
+      await check(false);
+      await db.clubInvoice.update({ where, data: { batch: bill.batch } });
+      await check(true);
+      await db.clubInvoice.update({ where, data: { target: "party:fixture", status: "PAID", batch: "family",
+        snapshot: { ...snapshot, memberKeys: [member + "-other"] } } });
+      await check(false);
+      await db.clubInvoice.update({ where, data: { snapshot: { terms: { service: "prior-season" }, memberKeys: [member] } } });
+      await check(false);
+      await db.clubInvoice.update({ where, data: { snapshot: { terms: { service: season }, memberKeys: [member] } } });
+      await check(true);
+      await db.clubInvoice.update({ where, data: { batch: "mitgliederbeitrag " + season.toLowerCase(), target: member, snapshot: {} } });
+      await check(true);
+    } finally {
+      await db.clubInvoice.delete({ where });
+    }
+  });
+
   it("keeps split households disjoint and does not recalculate combined savings per payer", async () => {
     const result = await reviewFamilyOfferWithPayerCandidates(fixture.db, ctx(), tenant, review(true),
       [proposal(), proposal("b", offline, manual, offlineVersion)]);
