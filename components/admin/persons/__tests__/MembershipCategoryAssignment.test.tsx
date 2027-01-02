@@ -110,8 +110,10 @@ it("preselects a renewal only after explicit action, checks inclusive overlap an
   expect(screen.getAllByText("Kinderfussball")).toHaveLength(2);
 });
 it("refreshes an exact-date suggestion without overwriting a manual membership choice", async () => {
+  // Keep the second date distinct from the form default across time zones.
+  const changedDate = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
   const fetchMock=vi.fn(async (url:string)=>{
-    const changed=url.includes("onDate=2027-01-02");
+    const changed=url.includes(`onDate=${changedDate}`);
     return {ok:true,json:async()=>({categories:[category,passive],suggestion:{categoryId:changed?category.id:passive.id,orgUnitName:"Junioren",source:"team"}})};
   });
   vi.stubGlobal("fetch",fetchMock);
@@ -120,7 +122,7 @@ it("refreshes an exact-date suggestion without overwriting a manual membership c
   const dialog=await screen.findByRole("dialog");
   expect(await within(dialog).findByText("Vorschlag: Gönner")).toBeVisible();
   fireEvent.change(within(dialog).getByLabelText("Mitgliedschaftstyp"),{target:{value:"category:cat-2"}});
-  fireEvent.change(within(dialog).getByLabelText(/Eintrittsdatum/),{target:{value:"2027-01-02"}});
+  fireEvent.change(within(dialog).getByLabelText(/Eintrittsdatum/),{target:{value:changedDate}});
   expect(fetchMock).toHaveBeenCalledTimes(1);
   fireEvent.click(within(dialog).getByRole("button",{name:"Vorschlag aktualisieren"}));
   expect(await within(dialog).findByText("Vorschlag: Kinderfussball")).toBeVisible();
