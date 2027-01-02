@@ -11,7 +11,7 @@ import {
   type ClubDashboardSectionsBaseProps,
 } from "./ClubDashboardSectionContext";
 
-export default async function ClubDashboardProgrammeSectionAsync(
+export async function loadClubDashboardProgrammeSectionAsyncNode(
   props: ClubDashboardSectionsBaseProps,
 ) {
   const [tProgramme, tSection, outcome] = await Promise.all([
@@ -80,4 +80,8 @@ export default async function ClubDashboardProgrammeSectionAsync(
       calendarMonth={programme.monthParam}
     />
   );
+}
+
+export default async function ClubDashboardProgrammeSectionAsync(props: ClubDashboardSectionsBaseProps) {
+  return loadClubDashboardProgrammeSectionAsyncNode(props);
 }

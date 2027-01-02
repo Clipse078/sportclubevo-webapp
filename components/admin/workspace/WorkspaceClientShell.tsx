@@ -3,7 +3,9 @@
 import { formatWorkspaceDateTime } from "./workspace-document-formatters";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useCallback } from "react";
+import { Suspense, lazy, useMemo, useState, useCallback } from "react";
+import { WorkspaceAccessManagementDialog, WorkspaceDocumentVersionHistoryDialog } from "./WorkspaceDeferredDialogs";
+import { WorkspaceDialogLoading } from "./WorkspaceDialogLoading";
 import { isExternalFileDrag } from "@/lib/workspace/drag-transfer";
 import { CalendarClock, FolderClosed } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -21,21 +23,26 @@ import { WorkspaceBreadcrumbs } from "./WorkspaceBreadcrumbs";
 import { WorkspaceDocumentTable } from "./WorkspaceDocumentTable";
 import { WorkspaceDocumentEmptyState } from "./WorkspaceDocumentEmptyState";
 import { WorkspaceUploadDropzone } from "./WorkspaceUploadDropzone";
-import { WorkspaceAccessManagementDialog } from "./WorkspaceAccessManagementDialog";
+
 import { WorkspaceAccessSummaryPanel } from "./WorkspaceAccessSummaryPanel";
-import { WorkspaceCommandBar } from "./WorkspaceCommandBar";
 import { WorkspaceUploadProvider } from "./WorkspaceUploadContext";
-import { WorkspaceDocumentVersionHistoryDialog } from "./WorkspaceDocumentVersionHistoryDialog";
+
 import { WorkspaceUploadProgress } from "./WorkspaceUploadProgress";
 import { WorkspaceDocumentInspectorActionsProvider } from "./inspector/WorkspaceDocumentInspectorActionsContext";
 import type { DocumentInspectorWorkflowCapabilitiesDto } from "@/lib/workspace/document-inspector/document-inspector-dto";
 import type { ContextualTaskCreateDialogProps } from "@/components/admin/aufgaben/contextual/ContextualTaskCreateDialog";
-import { WorkspaceDocumentInspectorSkeleton } from "./inspector/WorkspaceDocumentInspectorView";
+import { WorkspaceDocumentInspectorSkeleton } from "./inspector/WorkspaceDocumentInspectorSkeleton";
 import { useWorkspaceRecentRecorder } from "./useWorkspaceCollaboration";
 import { useOptionalWorkspaceCollaborationScope } from "./WorkspaceCollaborationProvider";
 import { WorkspaceFavoriteToggle } from "./WorkspaceFavoriteToggle";
 import { WorkspaceActiveBrowseLayout } from "./WorkspaceActiveBrowseLayout";
 import { WorkspaceInspectorToggleButton } from "./WorkspaceInspectorToggleButton";
+
+// A read-only folder with no selected document has no command controls to mount.
+// Keep the bar as a separate chunk; selecting a file or entering an editable
+// folder renders the existing action bar unchanged.
+const WorkspaceCommandBar = lazy(() => import("./WorkspaceCommandBar").then(module => ({default: module.WorkspaceCommandBar})));
+const WorkspaceFolderInspectorActions = lazy(() => import("./WorkspaceFolderInspectorActions").then(module => ({default: module.WorkspaceFolderInspectorActions})));
 
 export type WorkspaceClientShellPane = "all" | "main" | "inspector";
 
@@ -55,6 +62,8 @@ type WorkspaceClientShellProps = {
   canDelete?: boolean;
   lifecycleView?: WorkspaceLifecycleView;
   folderManagementSlot?: React.ReactNode;
+  /** Defined only by the authorized server route; null is a root parent. */
+  folderManagementParentId?: string | null;
   documentInspectorSlot?: React.ReactNode;
   documentWorkflowCapabilities?: DocumentInspectorWorkflowCapabilitiesDto;
   documentTaskCreateDialogProps?: Omit<
@@ -78,12 +87,14 @@ function WorkspaceClientShellInner({
   folderCreatedAt,
   folderUpdatedAt,
   folderPath,
+  canManage,
   canUpload = false,
   canCreateFolder = false,
   canManageFolderAccess = false,
   canDelete = false,
   lifecycleView = "active",
   folderManagementSlot,
+  folderManagementParentId,
   documentInspectorSlot,
   documentWorkflowCapabilities = { canCreateTask: false, canCreateRequirement: false },
   documentTaskCreateDialogProps = null,
@@ -185,6 +196,7 @@ function WorkspaceClientShellInner({
     [canUpload],
   );
 
+  const readOnlyBrowse = lifecycleView === "active" && !selectedDocument && !canUpload && !canCreateFolder;
   const docCount = documents.length;
   const hasDocuments = docCount > 0;
   const countLabel =
@@ -198,14 +210,19 @@ function WorkspaceClientShellInner({
           <div className="min-w-0">
             <WorkspaceBreadcrumbs path={folderPath} />
             <h2 className="mt-1 [overflow-wrap:anywhere] text-base font-semibold text-[var(--text)]">{folderName}</h2>
-            <p className="mt-0.5 text-xs text-[var(--muted)]">{countLabel}</p>
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--muted)]">
+              <p>{countLabel}</p>
+              {readOnlyBrowse ? <span data-testid="workspace-folder-read-only" className="inline-flex items-center gap-1 font-medium text-[var(--text-2)]" title={t("folderReadOnly.hint")}>
+                <span aria-hidden="true">·</span>{t("folderReadOnly.label")}<span className="sr-only">: {t("folderReadOnly.hint")}</span>
+              </span> : null}
+            </div>
           </div>
           <div className="flex max-w-full flex-wrap items-center gap-2">
             {resizableLayout ? <WorkspaceInspectorToggleButton /> : null}
           </div>
         </div>
 
-        <WorkspaceCommandBar
+        {!readOnlyBrowse ? <Suspense fallback={<div className="min-h-11 border-b border-[var(--border)] px-5 py-2.5 text-xs text-[var(--muted)]" role="status">{t("discovery.loading")}</div>}><WorkspaceCommandBar
           context={commandContext}
           selectedDocument={selectedDocument}
           onOpenVersionHistory={() => setVersionHistoryOpen(true)}
@@ -218,7 +235,7 @@ function WorkspaceClientShellInner({
           }
           folderTree={folderTree}
           currentFolderLabel={folderPath.map((p) => p.name).join(" / ") || folderName}
-        />
+        /></Suspense> : null}
 
         <div className="border-b border-[var(--border)] px-5 py-2 empty:hidden">
           <WorkspaceUploadProgress />
@@ -327,6 +344,13 @@ function WorkspaceClientShellInner({
 
                 {folderManagementSlot ? (
                   <div className="border-t border-[var(--border)] pt-3">{folderManagementSlot}</div>
+                ) : canManage && folderManagementParentId !== undefined ? (
+                  <div className="border-t border-[var(--border)] pt-3">
+                    <Suspense fallback={<p role="status" className="text-xs text-[var(--muted)]">{t("discovery.loading")}</p>}>
+                      <WorkspaceFolderInspectorActions folderId={folderId} folderName={folderName}
+                        currentParentId={folderManagementParentId} folders={folderTree} canDelete={canDelete} />
+                    </Suspense>
+                  </div>
                 ) : null}
 
                 <div>
@@ -390,24 +414,24 @@ function WorkspaceClientShellInner({
     <>
       {body}
 
-      {selectedDocument ? (
-        <WorkspaceDocumentVersionHistoryDialog
+      {selectedDocument && versionHistoryOpen ? (
+        <Suspense fallback={<WorkspaceDialogLoading />}><WorkspaceDocumentVersionHistoryDialog
           documentId={selectedDocument.id}
           documentName={selectedDocument.name}
           open={versionHistoryOpen}
           onClose={() => setVersionHistoryOpen(false)}
           canRestore={Boolean(selectedDocument.canEditDocument)}
-        />
+        /></Suspense>
       ) : null}
 
       {accessTarget ? (
-        <WorkspaceAccessManagementDialog
+        <Suspense fallback={<WorkspaceDialogLoading />}><WorkspaceAccessManagementDialog
           open
           onClose={() => setAccessTarget(null)}
           resourceType={accessTarget.resourceType}
           resourceId={accessTarget.resourceId}
           resourceName={accessTarget.resourceName}
-        />
+        /></Suspense>
       ) : null}
     </>
   );

@@ -319,6 +319,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: Prop
                   ) : null}
                 </div>
                 <TenantRoleAssignmentControl
+                  tenantId={tenantId}
                   userId={userId}
                   availableRoles={availableRoles}
                   initialRoleIds={user.userRoles.map((ur) => ur.role.id)}

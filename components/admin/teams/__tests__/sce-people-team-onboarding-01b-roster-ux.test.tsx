@@ -472,18 +472,23 @@ describe("Season roster directory", () => {
     expect(screen.getByRole("dialog")).toHaveTextContent("Léo Muster");
   });
 
-  it("shows inactive coaches and isolates other seasons by assignment id", () => {
+  it("loads inactive coaches on first disclosure and isolates other seasons by assignment id", async () => {
     const seasons = ["A", "B"].map((id) => ({
       ...teamSeason, id, websiteVisible: false, infoboardVisible: false, status: "ARCHIVED",
       displayName: "Team " + id,
       trainerTeamMembers: [{ ...sampleMember, status: "INACTIVE", roleLabel: "Coach " + id }],
     }));
     render(<TeamHistoricalSeasonRosters teamId="t1" teamAgeGroup={null} canManage seasons={seasons} mode="trainer" />);
-    fireEvent.click(screen.getByText(/Weitere Saisons/));
-    expect(screen.getByText("Coach A")).toBeInTheDocument();
+    expect(screen.queryByText("Coach A")).toBeNull();
+    const summary=screen.getByText(/Weitere Saisons/);
+    fireEvent.click(summary);
+    expect(await screen.findByText("Coach A")).toBeInTheDocument();
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "B" } });
     expect(screen.getByText("Coach B")).toBeInTheDocument();
     expect(screen.queryByText("Coach A")).toBeNull();
+    fireEvent.click(summary);
+    fireEvent.click(summary);
+    expect(screen.getByText("Coach B")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /entfernen|hinzufügen/i })).toBeNull();
   });
 });

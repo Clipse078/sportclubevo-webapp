@@ -1,7 +1,5 @@
 import { dashboardStartup } from "@/lib/dashboard/preview-startup";
-import { Suspense } from "react";
-import { PersonalDashboardCommandCenterLoadingSurface } from "./PersonalDashboardCommandCenterLoadingSurface";
-import type { ClubDashboardCommandCenterProps } from "./ClubDashboardCommandCenter";
+import { resolveBeforeInitialRenderDeadline } from "@/lib/sce/initial-render-budget";
 ﻿import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { getTranslations } from "next-intl/server";
 import type { Session } from "next-auth";
@@ -24,18 +22,21 @@ import {
   runWithSceHotfixLogin01Trace,
   sceHotfixLogin01TraceEnabled,
 } from "@/lib/incident/sce-hotfix-login-01-trace";
-import ClubDashboardCommandCenter from "./ClubDashboardCommandCenter";
+import ClubDashboardCommandCenter, { prepareClubDashboardWorkspace } from "./ClubDashboardCommandCenter";
 import { SCE_PAGE_SHELL_WIDTH_CLASS } from "@/lib/shell/sce-page-layout";
 
 type ClubDashboardViewProps = {
   calendarMonthParam?: string | null;
   /** When provided by the dashboard page, avoids a second auth() round-trip. */
   authenticatedSession?: Session | null;
+  /** Shared request-local initial render deadline, not a data load timeout. */
+  initialWorkspaceDeadline?: number;
 };
 
-export default async function ClubDashboardView({
+export async function loadClubDashboardViewNode({
   calendarMonthParam = null,
   authenticatedSession,
+  initialWorkspaceDeadline,
 }: ClubDashboardViewProps) {
   if (sceHotfixLogin01TraceEnabled()) {
     logSceHotfixLogin01Step("tenant");
@@ -53,15 +54,44 @@ export default async function ClubDashboardView({
   }
   const tenantId = ctx?.id;
 
+  const fmtCfg = {
+    locale: ctx?.locale ?? "de-CH",
+    timezone: ctx?.timezone ?? undefined,
+  };
+
   const actor = session?.user && tenantId ? getDashboardActor(session.user.id, tenantId) : null;
-  const [profile, tWelcome] = await Promise.all([
+  // Only the already resolved session, tenant and actor may start private reads.
+  // Let them run concurrently with the greeting/profile and translation work.
+  const dashboardUser = session?.user;
+  const preparedWorkspace = actor && tenantId && dashboardUser?.id ? actor.then(resolvedActor =>
+    prepareClubDashboardWorkspace({
+      tenantId,
+      userId: dashboardUser.effectiveUserId ?? dashboardUser.id,
+      tenantClubName: ctx?.name ?? "",
+      actor: resolvedActor,
+      permissionKeys: resolvedActor.permissionKeys as PermissionKey[],
+      fmtCfg,
+      calendarMonthParam,
+    }),
+  ) : null;
+  const [profile, tWelcome, resolvedActor, workspace] = await Promise.all([
     session?.user?.id && tenantId && tenantId === session.user.activeTenantId
       ? runWithSceHotfixLogin01Trace("person-first-name", () =>
           getPersonProfileByUserIdCached(session.user!.id, tenantId),
         )
       : null,
     getTranslations("PersonalDashboard.welcome"),
+    actor,
+    preparedWorkspace,
   ]);
+
+  // Join only an already authorized, in-flight workspace inside the same finite
+  // window. Slow work keeps its original pending/retry/error boundary.
+  if (workspace && initialWorkspaceDeadline !== undefined && !workspace.getReady()) {
+    await resolveBeforeInitialRenderDeadline(workspace.settled, initialWorkspaceDeadline);
+  }
+
+  if (resolvedActor && sceHotfixLogin01TraceEnabled()) logSceHotfixLogin01Milestone("T3_ACTOR");
 
   const firstName = resolveDashboardFirstName({
     linkedPersonFirstName: profile?.firstName,
@@ -76,16 +106,11 @@ export default async function ClubDashboardView({
     tenantName: ctx?.name,
   });
 
-  const fmtCfg = {
-    locale: ctx?.locale ?? "de-CH",
-    timezone: ctx?.timezone ?? undefined,
-  };
 
   const todayFormatted = formatTodayDate(fmtCfg);
   const greeting = getPersonalizedGreeting(firstName);
   const displayName = firstName?.trim() || undefined;
 
-  const contextLine = [todayFormatted, ctx?.name].filter(Boolean).join(" · ");
   const introLine = tWelcome("subtitle");
 
   if (sceHotfixLogin01TraceEnabled()) {
@@ -95,7 +120,7 @@ export default async function ClubDashboardView({
 
   return (
     <div
-      className={`sce-page-shell ${SCE_PAGE_SHELL_WIDTH_CLASS.dashboard} flex w-full min-w-0 flex-col gap-6`}
+      className={`sce-page-shell ${SCE_PAGE_SHELL_WIDTH_CLASS.dashboard} flex w-full min-w-0 flex-col gap-4 sm:gap-6`}
       data-sce-page-shell
       data-sce-page-width="dashboard"
       data-sce-startup={dashboardStartup()}
@@ -108,34 +133,25 @@ export default async function ClubDashboardView({
         } : undefined}
         greeting={greeting}
         highlightName={displayName}
-        contextLine={contextLine}
+        contextLine={todayFormatted}
+        contextSuffix={ctx?.name}
         introLine={introLine}
       />
 
-      {tenantId && session?.user?.id && actor ? (
-        <Suspense fallback={<PersonalDashboardCommandCenterLoadingSurface mode="workspace" />}>
-          <AuthorizedDashboardSections
-            tenantId={tenantId}
-            userId={session.user.effectiveUserId ?? session.user.id}
-            tenantClubName={ctx?.name ?? ""}
-            actorPromise={actor}
-            fmtCfg={fmtCfg}
-            calendarMonthParam={calendarMonthParam}
-          />
-        </Suspense>
+      {tenantId && session?.user?.id && resolvedActor ? (
+        <ClubDashboardCommandCenter
+          tenantId={tenantId}
+          userId={session.user.effectiveUserId ?? session.user.id}
+          tenantClubName={ctx?.name ?? ""}
+          actor={resolvedActor}
+          permissionKeys={resolvedActor.permissionKeys as PermissionKey[]}
+          fmtCfg={fmtCfg}
+          calendarMonthParam={calendarMonthParam}
+          preparedWorkspace={workspace ?? undefined}
+        />
       ) : null}
     </div>
   );
-}
-
-async function AuthorizedDashboardSections({
-  actorPromise, ...props
-}: Omit<ClubDashboardCommandCenterProps, "actor" | "permissionKeys"> & {
-  actorPromise: ReturnType<typeof getDashboardActor>;
-}) {
-  const actor = await actorPromise;
-  if (sceHotfixLogin01TraceEnabled()) logSceHotfixLogin01Milestone("T3_ACTOR");
-  return <ClubDashboardCommandCenter {...props} actor={actor} permissionKeys={actor.permissionKeys as PermissionKey[]} />;
 }
 
 // Dashboard sections consume permissions only. Never reuse this projection for visibility filters.
@@ -148,4 +164,8 @@ async function getDashboardActor(userId: string, tenantId: string) {
   } catch {
     return denied;
   }
+}
+
+export default async function ClubDashboardView(props: ClubDashboardViewProps) {
+  return loadClubDashboardViewNode(props);
 }

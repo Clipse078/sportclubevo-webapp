@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
-import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import { CD_VORHABEN_WORKSPACE_COPY } from "@/lib/club-development/product-copy";
 import type { SprintBoardFilterState } from "@/lib/club-development/sprints/sprint-board-filters";
 import { EMPTY_BOARD_FILTERS } from "@/lib/club-development/sprints/sprint-board-filters";
@@ -100,8 +100,8 @@ export default function SprintBoardWorkspaceToolbar({
 
       {secondaryFiltersOpen ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <label className="inline-flex items-center gap-2 text-sm sm:col-span-2 lg:col-span-3">
-            <SceCheckbox
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm sm:col-span-2 lg:col-span-3">
+            <NativeSwitch
               checked={filters.mineOnly}
               onChange={(e) => onFiltersChange({ ...filters, mineOnly: e.target.checked })}
             />
@@ -142,8 +142,8 @@ export default function SprintBoardWorkspaceToolbar({
               ))}
             </select>
           </label>
-          <label className="inline-flex items-center gap-2 text-sm">
-            <SceCheckbox
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+            <NativeSwitch
               checked={filters.groupByInitiative}
               onChange={(e) =>
                 onFiltersChange({ ...filters, groupByInitiative: e.target.checked })

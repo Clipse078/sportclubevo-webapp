@@ -51,9 +51,10 @@ browserTest('Sponsoring limits batch requests to visible eligible rows and reset
  const clear=page.getByRole("button",{name:"Auswahl aufheben"});
  const submit=page.getByRole("button",{name:/^\d+ anfordern/});
  const more=page.getByRole("button",{name:"Weitere anzeigen",exact:true});
- const first=page.getByRole("checkbox",{name:/SaisonSaison/});
+ const first=page.getByRole("switch",{name:/SaisonSaison/});
  const scope=page.getByLabel("Verein oder Anlass",{exact:true});
  await select.waitFor();
+ expect(await page.getByRole("checkbox").count()).toBe(0);
  expect(await page.getByText("Vertrag prüfen",{exact:true}).count()).toBeGreaterThan(0);
  await page.emulateMedia({forcedColors:"active"});
  await first.press("Space");
@@ -85,7 +86,7 @@ browserTest('Sponsoring limits batch requests to visible eligible rows and reset
  await page.getByText("Testfehler").waitFor();
  expect(await first.isChecked()).toBe(true);
  await more.press("Enter");
- expect(await page.locator('input[type=checkbox]:checked').count()).toBe(29);
+ expect(await page.locator('input[role=switch]:checked').count()).toBe(29);
  await page.evaluate("window.renderDesk(true,80000)");
  await submit.waitFor({state:"detached"});
  await page.evaluate("window.renderDesk()");
@@ -97,8 +98,8 @@ browserTest('Sponsoring limits batch requests to visible eligible rows and reset
  const capped=page.getByRole("button",{name:/Erste 100/});
  expect(await capped.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1),"cap button").toBe(true);
  await capped.press("Enter");
- expect(await page.locator('input[type=checkbox]:checked').count()).toBe(100);
- const extra=page.getByRole("checkbox",{name:/Position 101 ·/});
+ expect(await page.locator('input[role=switch]:checked').count()).toBe(100);
+ const extra=page.getByRole("switch",{name:/Position 101 ·/});
  expect(await extra.isDisabled()).toBe(true);
  await first.press("Space");
  expect(await extra.isEnabled()).toBe(true);
@@ -107,7 +108,7 @@ browserTest('Sponsoring limits batch requests to visible eligible rows and reset
  await extra.press("Space");
  await page.getByLabel("Engagement suchen").fill("Position 42");
  await submit.waitFor({state:"detached"});
- expect(await page.getByRole("checkbox").count()).toBe(1);
+ expect(await page.getByRole("switch").count()).toBe(1);
  // A different successful request must not reset the unsaved engagement.
  await page.getByText("+ Engagement hinzufügen").press("Enter");
  const draft=page.locator('input[name="title"]');
@@ -122,7 +123,7 @@ browserTest('Sponsoring limits batch requests to visible eligible rows and reset
  expect(await draft.isEnabled()).toBe(true);
  await page.evaluate("window.renderDesk(false)");
  await draft.waitFor({state:"detached"});
- await page.getByRole("checkbox").waitFor({state:"detached"});
+ await page.getByRole("switch").waitFor({state:"detached"});
  expect(await page.getByRole("button",{name:/anfordern|auswählen/}).count()).toBe(0);
  expect(await page.evaluate("window.calls.length")).toBe(2);
  expect(errors).toEqual([]);

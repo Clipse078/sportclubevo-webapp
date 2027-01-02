@@ -20,8 +20,9 @@ vi.mock("@/lib/db/prisma", () => ({
 }));
 
 import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { getTenantClubAdminRoleKey } from "@/lib/roles/tenant-role-keys";
 import { requireStrategicApiContext, resolveLiveTenantActor } from "@/lib/permissions/require-strategic-api-context";
-import { userHasVereinsleitungWorkspaceAccess } from "@/lib/permissions/vereinsleitung-workspace-access";
+import { userHasVereinsleitungWorkspaceAccess, userHasVereinsleitungNavigationAccess } from "@/lib/permissions/vereinsleitung-workspace-access";
 import { requireTargetAccess } from "@/lib/visibility/visibility-guards";
 
 const run = canRunDbMutatingIntegrationTests() ? describe : describe.skip;
@@ -91,6 +92,12 @@ run("strategic access across real synthetic tenant memberships", () => {
   }
   const read = () => requireStrategicApiContext([PERMISSIONS.TARGETS_VIEW, PERMISSIONS.TARGETS_MANAGE]);
   const manage = () => requireStrategicApiContext([PERMISSIONS.TARGETS_MANAGE]);
+  // Compare the shell's shared-role-read path with the independent canonical
+  // route gate on every state transition against actual migrated PostgreSQL.
+  async function expectWorkspaceAccess(userId:string, tenantId:string, expected:boolean) {
+    expect(await userHasVereinsleitungWorkspaceAccess(userId,tenantId)).toBe(expected);
+    expect(await userHasVereinsleitungNavigationAccess(userId,tenantId)).toBe(expected);
+  }
 
   it("uses real read authority but not scoped manage or stale JWT keys; masks private and foreign rows", async () => {
     select(reader, tenantA);
@@ -136,15 +143,21 @@ run("strategic access across real synthetic tenant memberships", () => {
   it("rejects inactive account, revoked membership and inactive tenant even with stale session claims", async () => {
     select(reader, tenantA);
     await db.user.update({ where: { id: reader }, data: { isActive: false } });
+    await expectWorkspaceAccess(reader,tenantA,false);
     expect((await read()).ok).toBe(false);
     expect(await resolveLiveTenantActor(tenantA, reader)).toBeNull();
     await db.user.update({ where: { id: reader }, data: { isActive: true } });
     await db.tenantMembership.update({ where: { tenantId_userId: { tenantId: tenantA, userId: reader } }, data: { isActive: false } });
+    await expectWorkspaceAccess(reader,tenantA,false);
     expect((await read()).ok).toBe(false);
     await db.tenantMembership.update({ where: { tenantId_userId: { tenantId: tenantA, userId: reader } }, data: { isActive: true } });
     await db.tenant.update({ where: { id: tenantA }, data: { status: "INACTIVE" } });
+    await expectWorkspaceAccess(reader,tenantA,false);
+    await expectWorkspaceAccess(platform,tenantA,false);
     expect((await read()).ok).toBe(false);
     await db.tenant.update({ where: { id: tenantA }, data: { status: "ACTIVE" } });
+    await expectWorkspaceAccess(reader,tenantA,true);
+    await expectWorkspaceAccess(platform,tenantA,true);
     expect((await read()).ok).toBe(true);
   });
 
@@ -159,10 +172,41 @@ run("strategic access across real synthetic tenant memberships", () => {
 
   it("does not convert an active platform workspace role into feature or private data access", async () => {
     select(platform, tenantA);
-    expect(await userHasVereinsleitungWorkspaceAccess(platform, tenantA)).toBe(true);
+    await expectWorkspaceAccess(platform,tenantA,true);
     expect((await read()).ok).toBe(false);
     await db.user.update({ where: { id: platform }, data: { isActive: false } });
-    expect(await userHasVereinsleitungWorkspaceAccess(platform, tenantA)).toBe(false);
+    await expectWorkspaceAccess(platform,tenantA,false);
     expect((await read()).ok).toBe(false);
+  });
+  it("keeps the combined workspace read identical for live canonical club admin and VL grants", async () => {
+    await expectWorkspaceAccess(stranger,tenantA,false);
+    await expectWorkspaceAccess(reader,tenantA,true);
+    await expectWorkspaceAccess(reader,tenantB,false);
+    const role = await db.role.create({data:{
+      key:getTenantClubAdminRoleKey(tenantA),name:"Synthetic materialized club admin",scope:"TENANT",
+      tenantId:tenantA,isSystem:true,isTemplate:false,isArchived:false,canAccessVereinsleitung:false,
+    }});
+    const grant=await db.userRole.create({data:{userId:stranger,tenantId:tenantA,roleId:role.id}});
+    const unit=await db.orgUnit.findFirstOrThrow({where:{tenantId:tenantA,key:prefix+"-unit"},select:{id:true}});
+    try {
+      await expectWorkspaceAccess(stranger,tenantA,true);
+      await expectWorkspaceAccess(stranger,tenantB,false);
+      await db.role.update({where:{id:role.id},data:{isArchived:true}});
+      await expectWorkspaceAccess(stranger,tenantA,false);
+      await db.role.update({where:{id:role.id},data:{isArchived:false,isSystem:false}});
+      await expectWorkspaceAccess(stranger,tenantA,false);
+      await db.role.update({where:{id:role.id},data:{isSystem:true}});
+      await db.userRole.update({where:{id:grant.id},data:{orgUnitId:unit.id,scopeMode:"THIS_ORG_UNIT"}});
+      await expectWorkspaceAccess(stranger,tenantA,false);
+      await db.userRole.update({where:{id:grant.id},data:{orgUnitId:null,scopeMode:null}});
+      await db.tenantMembership.update({where:{tenantId_userId:{tenantId:tenantA,userId:stranger}},data:{isActive:false}});
+      await expectWorkspaceAccess(stranger,tenantA,false);
+      await db.tenantMembership.update({where:{tenantId_userId:{tenantId:tenantA,userId:stranger}},data:{isActive:true}});
+      await expectWorkspaceAccess(stranger,tenantA,true);
+    } finally {
+      await db.tenantMembership.update({where:{tenantId_userId:{tenantId:tenantA,userId:stranger}},data:{isActive:true}});
+      await db.userRole.delete({where:{id:grant.id}});
+      await db.role.delete({where:{id:role.id}});
+    }
   });
 });

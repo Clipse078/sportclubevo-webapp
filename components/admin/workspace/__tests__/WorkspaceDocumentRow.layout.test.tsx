@@ -11,4 +11,13 @@ describe("WorkspaceDocumentRow layout", () => {
     expect(source).toContain("truncate");
     expect(source).toContain("min-w-0");
   });
+
+  it("mounts the canonical selection control only for active bulk rows", () => {
+    const source = readFileSync(resolve(process.cwd(), "components/admin/workspace/WorkspaceDocumentRow.tsx"), "utf8");
+    const row = source.slice(source.indexOf("export const WorkspaceDocumentRow"));
+    expect(row).toContain("bulkSelected !== undefined");
+    expect(row).toContain("<WorkspaceBulkRowSelection");
+    expect(row).not.toContain("useId()");
+    expect(source).toContain('aria-label={t("bulkSelectDocument", { name })}');
+  });
 });

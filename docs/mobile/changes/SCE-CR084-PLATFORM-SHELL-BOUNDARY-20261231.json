@@ -1,0 +1,8 @@
+{
+  "areas": ["membership", "module-review"],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "The normal club shell no longer statically imports the platform-only legacy client navigation implementation. The separate platform boundary retains SSR and original navigation behavior.",
+  "access": "Existing live session, workspace context and scope keys select the same navigation and remain the sole access inputs; no changes to role grants, sessions, routes or native API.",
+  "verification": "Existing club and platform projection tests, added real isolated platform desktop and mobile authenticated hydration and drawer journey, paired exact current STAGE baseline lab with unchanged hard budgets. Device/native acceptance is separate."
+}

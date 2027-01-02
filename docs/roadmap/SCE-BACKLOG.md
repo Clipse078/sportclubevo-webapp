@@ -2022,3 +2022,11 @@ Batch BE rechecks canonical current trainer/player, assignment and direct/person
 ### 28 December 2026 · Interim release checkpoint requested
 
 Michael requested an interim STAGE merge and PROD promotion and green checks. Treat as release intent, not waiver of exact-candidate, current-role, migration, isolated STAGE/UAT and quality gates. Live FC Allschwil remains linked to the STAGE Git branch; isolated STAGE alias is separate. Do not merge directly as a test. Record failures and remediate without reducing coverage. See the interim release request in the interactive CR history.
+
+### 31 December 2026 · CR017 Kader & Staff switch-only interaction
+
+Prepare the existing staff rights and roster note/transfer review surfaces for the 31 December owner toggle-only standard. Keep role/tenant/version checks and separate explicit writes, invalidate transfer confirmation after changed shirt number, and preserve private defaults. Local mounted/disposable authority checks passed; integrated signed-in desktop/mobile and independent quality acceptance remain HOLD. See [CR017 exact evidence record](SCE-CR017-ROSTER-STAFF-SWITCHES-20261231.md).
+
+### 31 December 2026 · CR058 direct season funding access
+
+Prepare direct native fragment links to the existing season and cross-year funding regions from the annual budget context so long account tables do not obstruct navigation on a phone. Preserve approved annual planning data and all authority; no automatic opening or write. Local regression and localized link labels passed; real exact integrated browser and independent quality remain HOLD. See [CR058 evidence](SCE-CR058-059-061-064-SEASON-FUNDING.md#cr058--direct-access-to-season-funding-31-december-2026).

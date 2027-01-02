@@ -259,8 +259,8 @@ One SCE form/control language — semantic controls for semantic jobs. Evolve ex
 | Search | `SceSearchField` (icon, placeholder, clear) — club/team selector wraps same primitive |
 | Select vs combobox | Bounded set → `SceToolbarSelect` / native select with tokens; discovery → `SceListSelectorPanel` / combobox popover |
 | Date / time | `SceActivityDateInput` · `SceActivityTimeInput` · `SceActivityDateTimeInput` — preserve smart activity semantics |
-| Binary ON/OFF settings | **`SwitchToggle` / `SwitchThumb` — Toggle First** (no new binary checkboxes) |
-| Multi-select / row select / consent | `SceCheckbox` — legitimate checkbox semantics only |
+| Binary ON/OFF settings | **`SwitchToggle` / `SwitchThumb` / `NativeSwitch` — Toggle Only** |
+| Multi-select / row select / consent | `SwitchThumb` / `NativeSwitch` — independent selection and explicit review |
 | Single visible choice (small set) | `SceSegmentedControl` — modes/views, not fake tabs |
 | Validation | Field errors via `SceFormField`; form-level `ValidationSummary` — **UNVISITED ≠ ERROR** |
 | Disabled vs read-only | Disabled = non-interactive; read-only = visible but not editable (distinct styling) |
@@ -354,7 +354,7 @@ One dense-information language for administrative tables, entity lists, and oper
 | Toolbar | `SceDenseToolbar` + DS-05 `SceSearchField` / filters |
 | Row actions | DS-06 `SceIconButton` · `SceOverflowMenu` · `SceActionLink` |
 | Status | Existing `AdminStatusPill` / Badge — no new pill family |
-| Selection | Checkboxes only for legitimate multi-select + bulk actions |
+| Selection | Canonical `SwitchToggle` / `SwitchThumb` for each selected/unselected row, including multi-select and bulk actions; no user-facing checkboxes |
 | DS-10 inventory | [`SCE-DESIGN-SYSTEM-08-DENSE-UI-INVENTORY.md`](./SCE-DESIGN-SYSTEM-08-DENSE-UI-INVENTORY.md) |
 
 Automated guardrails: `lib/design-system/__tests__/sce-design-system-08-dense-ui.test.ts` · `components/sce/dense/__tests__/SceDensePrimitives.test.tsx`.
@@ -840,16 +840,16 @@ Module: `lib/sporting-activity-presentation/canonical/activity-card-programme-sh
 
 ## Controls — binary state (Toggle First)
 
-**SCE Control Standard — Toggle First** (established with SCE-UI-ROLLOUT-01B closure, 2026-10-11):
+**SCE Control Standard — Toggle Only** (product-owner update 2026-12-31; supersedes the 2026-10-11 Toggle First rules):
 
-SCE must **not** introduce **checkboxes** for binary on/off **settings** or persistent boolean **application state**.
+SCE must **not** render user-facing checkboxes, including independent selections, bulk rows, review, consent and persistent Boolean settings. The only native checkbox input is internal to the visibly rendered, accessible `NativeSwitch` form control.
 
-Binary state and boolean settings must use the canonical SCE **Toggle/Switch** pattern (`SwitchToggle` / `SwitchThumb`).
+Binary state and boolean settings must use the canonical SCE **Toggle/Switch** pattern (`SwitchToggle` / `SwitchThumb` / `NativeSwitch`).
 
 ### Requirements
 
 1. **Toggle/Switch** is the SCE canonical binary-state control.
-2. **New binary checkboxes are prohibited** for settings (see compliance gate below).
+2. **All user-facing checkboxes are prohibited** (see compliance gate below).
 3. A toggle must communicate the **current state** clearly (on/off), not only the action.
 4. Labels must describe the **setting or state** (e.g. “Website sichtbar”), not merely “Yes/No”.
 5. State must remain understandable **without relying on colour alone** (label + switch position / `aria-checked`).
@@ -860,7 +860,7 @@ Binary state and boolean settings must use the canonical SCE **Toggle/Switch** p
 10. **Immediate effect** vs **save-required** effect must be behaviourally clear (copy, section context, or explicit save affordance — do not imply instant persistence when a form still requires “Speichern”).
 11. **Do not use toggles for navigation** (use routes, links, or context tabs).
 12. **Do not use toggles for tab / filter / view switching** (use context tabs, filters, or segmented controls).
-13. **Do not use toggles as a substitute for multi-selection** (see below).
+13. **Independent multi-selection uses individual switches** (see below); never turn a pick-N choice into one global Boolean.
 
 ### Good uses (toggle)
 
@@ -872,9 +872,9 @@ Binary state and boolean settings must use the canonical SCE **Toggle/Switch** p
 
 ### Do not use a checkbox for these
 
-### Multi-selection (not toggle)
+### Multi-selection (independent toggles)
 
-When the interaction is **selecting multiple independent items** (bulk table rows, choosing several recipients, pick-N lists), use the appropriate SCE **multi-selection** pattern (table selection checkboxes, picker lists, etc.).
+When selecting multiple independent items (bulk table rows, several recipients, pick-N lists), use individual canonical switches in the appropriate table or picker layout. Preserve explicit selection counts and bulk action confirmation.
 
 **Do not** misrepresent multi-selection as a single toggle.
 
@@ -886,16 +886,16 @@ When the interaction is **selecting multiple independent items** (bulk table row
 | **Context navigation** (detail sections) | **Context tabs** |
 | **Filter / view mode** | Filter rail, segmented control, or domain-appropriate filter |
 | **Single choice** (one of N) | Radio group, select, or menu |
-| **Multi-selection** | Checkbox lists / table selection where multi-select is the model |
+| **Multi-selection** | Independent switches in lists / tables; separate bulk action |
 | **Action** | Button or menu action |
 
 ### Legacy binary checkboxes
 
-Existing binary-setting checkboxes in the product are **legacy UI**. They should migrate to `SwitchToggle` during the relevant SCE-UI-ROLLOUT adoption package or **01N** cleanup — **not** as part of unrelated packages.
+Existing user-facing checkboxes in the product are **legacy UI**. They should migrate to `SwitchToggle` during the relevant SCE-UI-ROLLOUT adoption package or **01N** cleanup — **not** as part of unrelated packages.
 
 Inventory and migration tracking for control-level legacy lives in [`SCE-UI-LEGACY-REGISTER.md`](./SCE-UI-LEGACY-REGISTER.md) (**control backlog** — separate from the 01A register totals).
 
-Row-selection and bulk-operation checkboxes are **out of scope** for Toggle First migration.
+Row-selection and bulk-operation checkboxes are also migration debt. There is no multi-selection or consent exemption. Authored task/checklist items are document content, not application controls.
 
 ---
 
@@ -929,14 +929,14 @@ Every future SCE package must declare **`SCE_DESIGN_SYSTEM_COMPLIANCE`** in its 
 | **`ACCESSIBILITY_COMPLIANCE`** | PASS / deferred with package id |
 | **`PARALLEL_PATTERN_INTRODUCED`** | **YES/NO** |
 | **`BINARY_CONTROL_COMPLIANCE`** | **PASS** / **FAIL** |
-| **`NEW_BINARY_CHECKBOXES`** | Count; must be **0** unless an approved design-system exception exists |
+| **`NEW_BINARY_CHECKBOXES`** | Count; must be **0** unless the product owner explicitly approves a documented exception |
 | **`CANONICAL_TOGGLES_USED`** | **YES** / **NO** / **NOT_APPLICABLE** (when package introduces no binary settings) |
 | **`MULTI_SELECTION_PATTERN`** | **canonical** / **not_applicable** / **exception_documented** |
 | **`WORLD_CLASS_ACTIVITY_CARD_COMPLIANCE`** | **PASS** when surfaces consume the SCE activity card **family** (`SceMatchCard`, `SceTrainingCard`, `SceTournamentCard`, `SceClubEventCard`, tournament fixture presentation) — no parallel card framework |
 
 **Target gate:** `SCE_DESIGN_SYSTEM_COMPLIANCE = PASS`
 
-Any introduction of a **new binary checkbox** for settings must fail **`BINARY_CONTROL_COMPLIANCE`** unless an explicit architecture / design-system exception is approved and recorded (ADR or package closure exception).
+Any user-facing checkbox must fail **`BINARY_CONTROL_COMPLIANCE`**. The governance scanner rejects raw controls, checkbox roles and direct deprecated primitives. Any unavoidable exception needs explicit product-owner approval and documentation; none is assumed.
 
 Automated guardrails (01B / 01C + DS-11):
 
@@ -959,7 +959,7 @@ Practical checklist for feature packages — keep domain composition, consume ca
 | **In-workspace navigation?** | `SceContextTabs` when sections are **semantic** (person, billing, Aufgaben, activity detail). Do not invent parallel tab systems for flat lists. |
 | **Surface hierarchy?** | Dark functional layers via `SCE_FUNCTIONAL_PANEL_CLASS` / `var(--surface*)` — no nested border soup or decorative light admin panels. Semantic light previews (PDF, e-mail, documents) need a typed exception. |
 | **Forms?** | `SceFormField`, `SceTextInput`, `SceTextarea`, `SceToolbarSelect`, activity date/time inputs — see DS-05 foundations. |
-| **Binary ON/OFF settings?** | **`SwitchToggle` / `SwitchThumb` only** — mark rows with `data-sce-binary-setting-row`. Multi-select / row-select may use `SceCheckbox`. |
+| **Boolean settings, selections or review?** | **`SwitchToggle` / `SwitchThumb` only** — mark binary-setting rows with `data-sce-binary-setting-row`; use visibly rendered `NativeSwitch` for native form semantics. Multi-select, row-select and consent follow the same toggle-only standard. |
 | **Create entity?** | **Modal-first** — `Create*Trigger` with `data-sce-create-flow="modal"` + `*ComposerDialog`. `/new` routes remain deep-link / fallback only (activity composers excepted). |
 | **Activity cards?** | `SceMatchCard`, `SceTrainingCard`, `SceTournamentCard`, `SceClubEventCard` — purpose-built interiors, shared SCE language (not a parallel card framework). |
 | **Dialogs / confirms?** | `Dialog` / `SceConfirmDialog` patterns from DS-06 — mobile shell classes from responsive micro-UX. |

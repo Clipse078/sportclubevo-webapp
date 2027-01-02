@@ -38,7 +38,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
   },
   {
     "urlPattern": "/dashboard",
-    "sourceFile": "app/(admin)/dashboard/(personal-dashboard)/page.tsx",
+    "sourceFile": "app/(admin)/(personal-dashboard)/dashboard/page.tsx",
     "module": "dashboard",
     "requiredPermissions": [
       "dashboard.view"
@@ -49,19 +49,14 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "parallelSlot": null,
     "architectureAdoption": "IMPLEMENTED",
     "automatedChecks": "PASSED",
-    "desktop": "VERIFIED",
-    "compactDesktop": "VERIFIED",
-    "tablet": "VERIFIED",
-    "mobile": "VERIFIED",
+    "desktop": "PENDING",
+    "compactDesktop": "PENDING",
+    "tablet": "PENDING",
+    "mobile": "PENDING",
     "accessibility": "PENDING",
-    "functional": "VERIFIED",
+    "functional": "PENDING",
     "authenticatedVisual": "PENDING",
-    "evidenceReferences": [
-      "/opt/cursor/artifacts/sce-ds2-07g/_dashboard-desktop.png",
-      "/opt/cursor/artifacts/sce-ds2-07g/_dashboard-compactDesktop.png",
-      "/opt/cursor/artifacts/sce-ds2-07g/_dashboard-tablet.png",
-      "/opt/cursor/artifacts/sce-ds2-07g/_dashboard-mobile.png"
-    ],
+    "evidenceReferences": [],
     "defects": []
   },
   {
@@ -180,7 +175,8 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "sourceFile": "app/(admin)/dashboard/admin/branding/page.tsx",
     "module": "administration",
     "requiredPermissions": [
-      "users.manage"
+      "users.manage",
+      "users.manage_memberships"
     ],
     "testPersona": "Synthetic Tenant Admin",
     "pageArchetype": "form",
@@ -2136,7 +2132,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
   },
   {
     "urlPattern": "/dashboard/finance/budget",
-    "sourceFile": "app/(admin)/dashboard/finance/budget/page.tsx",
+    "sourceFile": "app/(admin)/(finance-budget)/dashboard/finance/budget/page.tsx",
     "module": "finance",
     "requiredPermissions": [
       "finance.view"
@@ -2147,19 +2143,14 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "parallelSlot": null,
     "architectureAdoption": "IMPLEMENTED",
     "automatedChecks": "PASSED",
-    "desktop": "VERIFIED",
-    "compactDesktop": "VERIFIED",
-    "tablet": "VERIFIED",
-    "mobile": "VERIFIED",
+    "desktop": "PENDING",
+    "compactDesktop": "PENDING",
+    "tablet": "PENDING",
+    "mobile": "PENDING",
     "accessibility": "PENDING",
-    "functional": "VERIFIED",
+    "functional": "PENDING",
     "authenticatedVisual": "PENDING",
-    "evidenceReferences": [
-      "/opt/cursor/artifacts/sce-ds2-07g/_dashboard_finance_budget-desktop.png",
-      "/opt/cursor/artifacts/sce-ds2-07g/_dashboard_finance_budget-compactDesktop.png",
-      "/opt/cursor/artifacts/sce-ds2-07g/_dashboard_finance_budget-tablet.png",
-      "/opt/cursor/artifacts/sce-ds2-07g/_dashboard_finance_budget-mobile.png"
-    ],
+    "evidenceReferences": [],
     "defects": []
   },
   {
@@ -6498,7 +6489,7 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
 export const SCE_DS2_07G_VERIFICATION_SUMMARY: SceDs207gVerificationSummary = {
   "matrixVersion": "2026-11-11-batch-11",
   "evidenceContractVersion": "2026-11-11-batch-11",
-  "generatedAt": "2026-12-30T21:06:13.493Z",
+  "generatedAt": "2027-01-01T03:52:28.251Z",
   "totalCanonicalRoutes": 234,
   "verifiedAuthenticatedVisualCount": 0,
   "pendingAuthenticatedVisualCount": 234,
@@ -6506,7 +6497,7 @@ export const SCE_DS2_07G_VERIFICATION_SUMMARY: SceDs207gVerificationSummary = {
   "automatedChecksPassedCount": 234,
   "highRiskBatchSize": 45,
   "highRiskVerifiedCount": 0,
-  "highRiskResponsiveVerifiedCount": 41,
+  "highRiskResponsiveVerifiedCount": 40,
   "dimensionClosureCompleteCount": 0,
   "dimensionAccessibilityPassCount": 0,
   "dimensionFunctionalPassCount": 135,

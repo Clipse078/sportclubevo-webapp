@@ -103,28 +103,28 @@ export default async function AufgabenPage({ searchParams }: Props) {
           : "meine";
 
   if (effectiveBereich === "meine") {
-    const linkedPerson = await getPersonNameByUserId(session.user.id);
-    const linkedPersonIdentity = await resolvePersonUserIdentityByUserId(tenantId, session.user.id);
+    // The route already resolved this user's platform and tenant permissions.
+    const actor = { tenantId, userId: session.user.id, permissionKeys: capabilities.permissionKeys };
+    const quickCreateCaps = resolveQuickCreateCapabilities(actor);
+    const canCreateTask = hasTaskPermission(actor, PERMISSIONS.TASKS_CREATE);
+    const canCreateReq = canCreateRequirement(actor);
+    const showTaskQuickCreate = canCreateTask && quickCreateCaps.canCreateSelf;
+
+    // The inbox and optional composer identity are independent authorized reads.
+    // Do not serialize the inbox behind identity lookups or load composer-only
+    // identity for users without the task quick-create control.
+    const [allActions, linkedPerson, linkedPersonIdentity] = await Promise.all([
+      loadPersonalActions({ tenantId, userId: session.user.id, permissionKeys: capabilities.permissionKeys }),
+      showTaskQuickCreate ? getPersonNameByUserId(session.user.id) : null,
+      showTaskQuickCreate ? resolvePersonUserIdentityByUserId(tenantId, session.user.id) : null,
+    ]);
     const identity = resolveAccountIdentityName({
       linkedPerson,
       sessionFirstName: session.user.firstName,
       sessionLastName: session.user.lastName,
       tenantName: tenant?.name,
     });
-
-    // The route already resolved this user's platform and tenant permissions.
-    const actor = { tenantId, userId: session.user.id, permissionKeys: capabilities.permissionKeys };
-    const quickCreateCaps = resolveQuickCreateCapabilities(actor);
-    const canCreateTask = hasTaskPermission(actor, PERMISSIONS.TASKS_CREATE);
-    const canCreateReq = canCreateRequirement(actor);
-
-    // This inbox already resolves every authorized action before limiting the display.
-    // Count the same deduplicated snapshot, avoiding a second pass over all sources.
-    const allActions = await loadPersonalActions({
-      tenantId,
-      userId: session.user.id,
-      permissionKeys: capabilities.permissionKeys,
-    });
+    // Count the same deduplicated snapshot before limiting the display.
     const rawActions = allActions.slice(0, PERSONAL_ACTION_INBOX_DEFAULT_LIMIT);
     const filtered = filterPersonalActionsForInbox(rawActions, inboxFilter);
     const items = filtered.map((action) =>
@@ -136,11 +136,11 @@ export default async function AufgabenPage({ searchParams }: Props) {
     const meineCreateChooser = (
       <AufgabenWorkspaceCreateChooser
         variant="meine"
-        canCreateTask={canCreateTask && quickCreateCaps.canCreateSelf}
+        canCreateTask={showTaskQuickCreate}
         canCreateRequirement={canCreateReq}
         timeZone={timeZone}
         meineQuickCreate={
-          quickCreateCaps.canCreateSelf
+          showTaskQuickCreate
             ? {
                 canCreateSelf: quickCreateCaps.canCreateSelf,
                 canAssignOthers: quickCreateCaps.canAssignOthers,

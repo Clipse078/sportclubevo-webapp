@@ -146,3 +146,18 @@ it("keeps mobile actions collapsed on first selection and resets after clearing"
   fireEvent.click(check);
   expect(screen.getByLabelText(/Auswahloptionen/)).toHaveAttribute("aria-expanded", "false");
 });
+
+
+it("uses binary switches with an explicit partial selection count and preserves Shift range selection",()=>{
+  const request=vi.fn();vi.stubGlobal("fetch",request);
+  render(<BacklogOrder rows={rows} onClose={vi.fn()} />);
+  const all=screen.getByRole("switch",{name:"Alle auswählen"});
+  const first=screen.getByRole("switch",{name:"Auswählen · Personal"});
+  const last=screen.getByRole("switch",{name:"Auswählen · Jugend"});
+  expect(screen.queryByRole("checkbox")).toBeNull();expect(all).not.toBeChecked();
+  fireEvent.click(first);expect(first).toBeChecked();expect(all).not.toBeChecked();
+  expect(screen.getByText("1 ausgewählt")).toBeInTheDocument();
+  fireEvent.click(last,{shiftKey:true});expect(all).toBeChecked();
+  fireEvent.click(all);expect(first).not.toBeChecked();expect(last).not.toBeChecked();
+  expect(request).not.toHaveBeenCalled();
+});

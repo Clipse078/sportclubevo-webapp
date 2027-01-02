@@ -1,4 +1,4 @@
-import { FinanceActivity } from "@/components/admin/finance/FinanceActivity";
+import { FinanceActivityPresentation, readFinanceActivity } from "@/components/admin/finance/FinanceActivity";
 import financeStyles from "@/components/admin/finance/overview.module.css";
 import { getTranslations } from "next-intl/server";
 import { PageShell } from "@/components/ui/page";
@@ -17,7 +17,7 @@ type PageProps = {
   searchParams: Promise<{ yearId?: string }>;
 };
 
-export async function FinanceBudgetPage({ inline=false, SceWorkspaceChrome:FrameSceWorkspaceChrome=SceWorkspaceChrome, FinanceWorkspaceTabs:FrameFinanceWorkspaceTabs=FinanceWorkspaceTabs, searchParams }: PageProps & {inline?:boolean;SceWorkspaceChrome?:typeof SceWorkspaceChrome;FinanceWorkspaceTabs?:typeof FinanceWorkspaceTabs}) {
+export async function loadFinanceBudgetPageNode({ inline=false, SceWorkspaceChrome:FrameSceWorkspaceChrome=SceWorkspaceChrome, FinanceWorkspaceTabs:FrameFinanceWorkspaceTabs=FinanceWorkspaceTabs, searchParams }: PageProps & {inline?:boolean;SceWorkspaceChrome?:typeof SceWorkspaceChrome;FinanceWorkspaceTabs?:typeof FinanceWorkspaceTabs}) {
   const [t, workspace, params] = await Promise.all([getTranslations("Finance"), loadFinanceWorkspaceContext(), searchParams]);
 
   const budgetingEnabled = workspace.enabledCapabilities.has("BUDGETING");
@@ -30,11 +30,20 @@ export async function FinanceBudgetPage({ inline=false, SceWorkspaceChrome:Frame
     redirect("/dashboard/finance");
   }
 
-  const { years, snapshot, hasAccounts, selectedYearId, baseCurrency, annualCreation } =
-    await loadBudgetWorkspaceSnapshot(prisma, workspace.ctx, params.yearId ?? null, workspace.snapshot.configuration);
+  // Prepare the authorised activity summary alongside the annual workspace.
+  // A separate async child would introduce another streamed content segment.
+  const [budget, initialActivity] = await Promise.all([
+    loadBudgetWorkspaceSnapshot(prisma, workspace.ctx, params.yearId ?? null, workspace.snapshot.configuration),
+    readFinanceActivity(workspace, params.yearId ?? null),
+  ]);
+  const { years, snapshot, hasAccounts, selectedYearId, baseCurrency, annualCreation } = budget;
+  const resolvedActivity = initialActivity && initialActivity.id !== selectedYearId
+    ? (selectedYearId ? await readFinanceActivity(workspace, selectedYearId) : null)
+    : initialActivity;
+  const activity = resolvedActivity?.id === selectedYearId ? resolvedActivity : null;
 
   const content = <>
-        <FinanceActivity workspace={workspace} yearId={selectedYearId}/>
+        <FinanceActivityPresentation activity={activity} locale={workspace.formattingLocale}/>
         <FinanceBudgetWorkspacePanel
           inline={inline}
           years={years.map((y) => ({ id: y.id, name: y.name }))}
@@ -90,4 +99,8 @@ export async function FinanceBudgetPage({ inline=false, SceWorkspaceChrome:Frame
     </FrameSceWorkspaceChrome>
     </PageShell>
   );
+}
+
+export async function FinanceBudgetPage(props: Parameters<typeof loadFinanceBudgetPageNode>[0]) {
+  return loadFinanceBudgetPageNode(props);
 }

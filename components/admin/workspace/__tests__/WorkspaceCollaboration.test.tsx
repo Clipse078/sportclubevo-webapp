@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
-import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { act, cleanup, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { useWorkspaceFavorites, useWorkspaceRecentList } from "../useWorkspaceCollaboration";
+import { WorkspaceCollaborationProvider } from "../WorkspaceCollaborationProvider";
+import { WorkspaceFavoriteToggle } from "../WorkspaceFavoriteToggle";
+vi.mock("next-intl",()=>({useTranslations:()=> (key:string)=>key}));
 
 const scope = { tenantId: "synthetic-a", actorUserId: "synthetic-user" };
 const item = (name: string) => ({ resourceType: "DOCUMENT", resourceId: "doc", name, lifecycle: "ACTIVE", parentFolderName: null });
@@ -56,4 +59,20 @@ it("does not load recent metadata in browse mode; fresh read when opening recent
   await act(async () => { await view.result.current.reload(); });
   expect(view.result.current.recent).toEqual([]);
   expect(view.result.current.error).toBe("load_failed");
+});
+
+
+it("keeps a refreshing favorite visible, explicitly disabled, then restores its confirmed pressed state", async () => {
+  let finish!: (value: Response) => void;
+  const fetcher = vi.fn().mockImplementationOnce(() => new Promise<Response>(resolve => { finish = resolve; }));
+  vi.stubGlobal("fetch", fetcher);
+  render(<WorkspaceCollaborationProvider scope={scope}><WorkspaceFavoriteToggle resourceType="DOCUMENT" resourceId="doc" /></WorkspaceCollaborationProvider>);
+  const button=screen.getByRole("button",{name:"add"}) as HTMLButtonElement;
+  expect(button.disabled).toBe(true);
+  expect(button.className).not.toContain("disabled:opacity");
+  expect(button.className).toContain("disabled:cursor-not-allowed");
+  await act(async()=>{finish(response("favorites",[item("Visible")]));});
+  await waitFor(()=>expect(button.disabled).toBe(false));
+  expect(button.getAttribute("aria-pressed")).toBe("true");
+  expect(button.getAttribute("aria-label")).toBe("remove");
 });

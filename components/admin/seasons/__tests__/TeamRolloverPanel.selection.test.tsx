@@ -29,14 +29,15 @@ it("scopes deselection to matches and reveals hidden choices before confirmation
   const search = await screen.findByLabelText("Teams suchen");
   expect(screen.getByText("Saison 2026/27")).toBeVisible();
   expect(screen.getByText("Hauptzuordnung prüfen")).toBeVisible();
-  expect(screen.getAllByRole("checkbox", { checked: true })).toHaveLength(6);
+  expect(screen.getAllByRole("switch", { name: /^(?!Sportangebot).* übernehmen$/, checked: true })).toHaveLength(6);
+  expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
   fireEvent.change(search, { target: { value: "junioren" } });
-  expect(screen.getAllByRole("checkbox")).toHaveLength(2);
+  expect(screen.getAllByRole("switch", { name: /^(?!Sportangebot).* übernehmen$/ })).toHaveLength(2);
   fireEvent.click(button("2 abwählen"));
   expect(screen.getByText(/4 ausserhalb des Filters/)).toBeTruthy();
   expect(screen.queryByRole("button", { name: "4 Teams übernehmen" })).toBeNull();
   fireEvent.click(button("Auswahl prüfen"));
-  expect(screen.getAllByRole("checkbox", { checked: true })).toHaveLength(4);
+  expect(screen.getAllByRole("switch", { name: /^(?!Sportangebot).* übernehmen$/, checked: true })).toHaveLength(4);
   expect(button("4 Teams übernehmen")).toBeEnabled();
   expect(request).toHaveBeenCalledTimes(1);
 });
@@ -49,11 +50,11 @@ it("keeps teams without previous units eligible and scopes selection to filtered
   fireEvent.click(button("6 abwählen"));
   fireEvent.change(filter, { target: { value: "missing" } });
   fireEvent.click(button("1 auswählen"));
-  expect(screen.getByRole("checkbox", { checked: true })).toBeEnabled();
+  expect(screen.getByRole("switch", { name: /^(?!Sportangebot).* übernehmen$/, checked: true })).toBeEnabled();
   expect(button("1 Team übernehmen")).toBeEnabled();
   fireEvent.click(button("Filter zurücksetzen"));
   fireEvent.change(screen.getByLabelText("Teams suchen"), { target: { value: "GROUP-5" } });
-  expect(screen.getByRole("checkbox", { checked: true })).toBeTruthy();
+  expect(screen.getByRole("switch", { name: /^(?!Sportangebot).* übernehmen$/, checked: true })).toBeTruthy();
 });
 
 it("clears stale results on reopen and permits a read retry", async () => {
@@ -67,11 +68,11 @@ it("clears stale results on reopen and permits a read retry", async () => {
   fireEvent.click(button("Schliessen"));
   fireEvent.click(button("Teams übernehmen"));
   await screen.findByRole("alert");
-  expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+  expect(screen.queryAllByRole("switch", { name: /^(?!Sportangebot).* übernehmen$/ })).toHaveLength(0);
   expect(screen.queryByRole("button", { name: "6 Teams übernehmen" })).toBeNull();
   fireEvent.click(button("Erneut laden"));
   await screen.findByLabelText("Teams suchen");
-  expect(screen.getAllByRole("checkbox")).toHaveLength(6);
+  expect(screen.getAllByRole("switch", { name: /^(?!Sportangebot).* übernehmen$/ })).toHaveLength(6);
   expect(request).toHaveBeenCalledTimes(3);
 });
 
@@ -128,13 +129,13 @@ it("discards an earlier season response even if the transport ignores cancellati
   ui.rerender(panel("later"));
   expect(request.mock.calls[0]![1].signal.aborted).toBe(true);
   fireEvent.click(button("Teams übernehmen"));
-  await screen.findByRole("checkbox");
+  await screen.findByRole("switch", { name: /^(?!Sportangebot).* übernehmen$/ });
   await act(async () => { resolve(response); await pending; });
-  expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+  expect(screen.getAllByRole("switch", { name: /^(?!Sportangebot).* übernehmen$/ })).toHaveLength(1);
   expect(button("1 Team übernehmen")).toBeEnabled();
 });
 
-it("limits mounted checkboxes and applies the stated scope across all matching pages", async () => {
+it("limits mounted team-selection toggles and applies the stated scope across all matching pages", async () => {
   const candidates = Array.from({ length: 1000 }, (_, i) => ({
     id: String(i), name: (i < 28 ? "West " : "Ost ") + i, slug: String(i), hasOrgUnitHistory: true, sourceSeasonName: "Saison 2026/27",
   }));
@@ -143,7 +144,7 @@ it("limits mounted checkboxes and applies the stated scope across all matching p
   render(panel());
   fireEvent.click(button("Teams übernehmen"));
   const search = await screen.findByLabelText("Teams suchen");
-  expect(screen.getAllByRole("checkbox")).toHaveLength(25);
+  expect(screen.getAllByRole("switch", { name: /^(?!Sportangebot).* übernehmen$/ })).toHaveLength(25);
   fireEvent.click(button("Nächste"));
   expect(screen.getByText("26–50 von 1000")).toBeTruthy();
   fireEvent.change(search, { target: { value: "West" } });
@@ -151,7 +152,7 @@ it("limits mounted checkboxes and applies the stated scope across all matching p
   expect(screen.getByRole("group", { name: /auf allen Seiten/ })).toBeTruthy();
   fireEvent.click(button("28 abwählen"));
   fireEvent.click(button("Nächste"));
-  expect(screen.getAllByRole("checkbox", { checked: false })).toHaveLength(3);
+  expect(screen.getAllByRole("switch", { name: /^(?!Sportangebot).* übernehmen$/, checked: false })).toHaveLength(3);
   expect(screen.getByText(/972 ausserhalb des Filters/)).toBeTruthy();
   fireEvent.click(button("Auswahl prüfen"));
   expect(screen.getByText("1–25 von 972")).toBeTruthy();
@@ -182,9 +183,9 @@ it("keeps inactive or missing seasonal sources out of default and bulk selection
   vi.stubGlobal("fetch", request);
   render(panel());
   fireEvent.click(button("Teams übernehmen"));
-  const activeBox = await screen.findByRole("checkbox", {name:/Aktive Quelle/});
-  const inactiveBox = screen.getByRole("checkbox", {name:/Inaktive Saison/});
-  const unassignedBox = screen.getByRole("checkbox", {name:/Ohne Saison/});
+  const activeBox = await screen.findByRole("switch", {name:/Aktive Quelle/});
+  const inactiveBox = screen.getByRole("switch", {name:/Inaktive Saison/});
+  const unassignedBox = screen.getByRole("switch", {name:/Ohne Saison/});
   expect(activeBox).toBeChecked();
   expect(inactiveBox).not.toBeChecked();
   expect(unassignedBox).not.toBeChecked();

@@ -23,6 +23,7 @@ function mapMoveError(error: WorkspaceDocumentMoveServiceError): number {
     case "TENANT_FORBIDDEN":
       return 403;
     case "INVALID_LIFECYCLE_STATE":
+    case "SOURCE_FOLDER_CHANGED":
       return 409;
     case "MOVE_DENIED":
       return 403;
@@ -59,11 +60,25 @@ export async function POST(request: NextRequest, { params }: Params) {
     throw error;
   }
 
-  let body: { folderId?: string | null };
+  let body: { folderId?: string | null; expectedSourceFolderId?: unknown };
   try {
-    body = (await request.json()) as { folderId?: string | null };
+    body = (await request.json()) as { folderId?: string | null; expectedSourceFolderId?: unknown };
   } catch {
     return NextResponse.json({ error: "Ungültiger JSON-Body." }, { status: 400 });
+  }
+
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json({ error: "Ungültiger JSON-Body." }, { status: 400 });
+  }
+  const expectedSourceFolderId = body.expectedSourceFolderId;
+  if (expectedSourceFolderId !== undefined && expectedSourceFolderId !== null &&
+      (typeof expectedSourceFolderId !== "string" || !expectedSourceFolderId.trim() || expectedSourceFolderId.trim() !== expectedSourceFolderId)) {
+    return NextResponse.json({ error: "Ungültiger Quellordner." }, { status: 400 });
+  }
+
+  if (expectedSourceFolderId !== undefined &&
+      (typeof body.folderId !== "string" || !body.folderId.trim() || body.folderId.trim() !== body.folderId || body.folderId === expectedSourceFolderId)) {
+    return NextResponse.json({ error: "Ungültiger Zielordner." }, { status: 400 });
   }
 
   const newFolderId =
@@ -78,6 +93,7 @@ export async function POST(request: NextRequest, { params }: Params) {
       actor: access.actor,
       documentId,
       newFolderId,
+      expectedSourceFolderId,
     });
     return NextResponse.json({ success: true, document: result });
   } catch (error) {

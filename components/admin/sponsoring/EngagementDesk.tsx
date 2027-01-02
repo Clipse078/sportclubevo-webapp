@@ -3,7 +3,7 @@ import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {useState,useMemo,useTransition,useEffect,useRef,useId} from "react";
 import {SceTextInput as Input} from "@/components/sce/forms/SceTextInput";
-import {SceCheckbox} from "@/components/sce/forms/SceCheckbox";
+import {NativeSwitch} from "@/components/ui/SwitchToggle";
 import Select from "@/components/ui/SceToolbarSelect";
 import Pill from "@/components/admin/shared/AdminStatusPill";
 import {changeDeal,previewDealInvoice} from "@/lib/sponsoring/engagements/actions";
@@ -438,7 +438,7 @@ export function EngagementDesk({profile,loadPricesAction,canCampaign,simulate,de
  return <div key={key(r)} className="border-t border-[var(--border)] py-3">
  <div className="flex flex-wrap items-center gap-3">
  {manage&&r.status==="Zu fakturieren"&&<label className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--sce-color-focus)]">
- <SceCheckbox aria-label={[r.d.sponsor.name,r.d.title,dateLabel(r.period),amounts[index]].join(" · ")}
+ <NativeSwitch aria-label={[r.d.sponsor.name,r.d.title,dateLabel(r.period),amounts[index]].join(" · ")}
  checked={checked} disabled={picked.length>=maxBatch&&!checked}
  onChange={e=>choose(e.target.checked?[...selected,rowKey]:selected.filter(k=>k!==rowKey))}/>
  </label>}

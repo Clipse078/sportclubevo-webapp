@@ -43,6 +43,17 @@ describe("SCE-RESPONSIVE-01 responsive-layout contract", () => {
     expect(css).toContain("background: var(--sce-modal-backdrop)");
   });
 
+  it("gives full-height phone dialogs a flush mobile viewport, with safe area padding and a desktop-only gutter", () => {
+    const dialog = readSource("components/ui/Dialog.tsx");
+    const css = readSource("app/globals.css");
+    expect(dialog).toContain('cn("sce-modal-overlay-dialog-viewport"');
+    expect(css).toMatch(/@media \(width < 48rem\)\s*\{\s*\.sce-modal-overlay-content-viewport\.sce-modal-overlay-dialog-viewport\s*\{[\s\S]*?padding: 0;/);
+    expect(css).toContain(".sce-modal-overlay-dialog-viewport > .sce-modal-overlay-panel-host");
+    expect(css).toContain('data-sce-dialog-mobile-adaptive="true"');
+    expect(css).toContain("padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom)");
+    expect(css).toContain("padding-inline: env(safe-area-inset-left) env(safe-area-inset-right)");
+  });
+
   it("admin layout uses SCE_APP_MAIN_COLUMN", () => {
     const layout = readSource("app/(admin)/layout.tsx");
     expect(layout).toContain("SCE_APP_MAIN_COLUMN");

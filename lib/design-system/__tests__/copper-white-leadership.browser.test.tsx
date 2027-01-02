@@ -120,7 +120,7 @@ function fixture() {
         <UserForm mode="create" />
         {[true,false].map(manage => (
           <div key={String(manage)} data-testid={manage ? "role-edit" : "role-read"} style={{maxWidth:280}}>
-            <TenantRoleAssignmentControl userId="demo" canManage={manage} initialRoleIds={["demo"]}
+            <TenantRoleAssignmentControl tenantId="tenant-1" userId="demo" canManage={manage} initialRoleIds={["demo"]}
               availableRoles={[{id:"demo",name:"Beispielrolle".repeat(7),isSystem:false}]} />
           </div>
         ))}

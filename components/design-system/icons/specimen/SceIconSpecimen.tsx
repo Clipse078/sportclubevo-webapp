@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import { SceIcon } from "../SceIcon";
 import {
   SCE_ICON_REGISTRY,
@@ -385,11 +386,9 @@ export function SceIconSpecimen() {
           ). V1 multicolour artwork remains historical baseline only.
         </p>
         <label className="mt-4 flex min-h-11 max-w-md cursor-pointer items-center gap-2 text-sm text-[var(--text-2)]">
-          <input
-            type="checkbox"
+          <NativeSwitch
             checked={monochromePreview}
             onChange={(e) => setMonochromePreview(e.target.checked)}
-            className="h-4 w-4 rounded border-[var(--border)]"
           />
           Monochrome preview mode (silhouette assessment)
         </label>

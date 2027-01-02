@@ -5,6 +5,7 @@
  */
 
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import RegistrationInbox from "@/components/admin/registrations/RegistrationInbox";
 import type { RegistrationListItem } from "@/lib/registrations/queries";
@@ -94,6 +95,22 @@ describe("RegistrationInbox R9 UX", () => {
     expect(screen.queryByText("Ben Zuweisen")).toBeNull();
   });
 
+  it("applies and clears an independent filter using a labelled keyboard switch", async () => {
+    const user=userEvent.setup();
+    render(<RegistrationInbox tenantSlug="fc-test" initialRegistrations={FIXTURES} canEdit />);
+    await user.click(screen.getByRole("button",{name:"Weitere Filter"}));
+    const duplicate=await screen.findByRole("switch",{name:"Hat Duplikat"});
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(duplicate).toHaveAttribute("aria-checked","false");
+    duplicate.focus();await user.keyboard(" ");
+    expect(duplicate).toHaveAttribute("aria-checked","true");
+    expect(screen.getByText("Clara Duplikat")).toBeTruthy();
+    expect(screen.queryByText("Anna Neu")).toBeNull();
+    await user.click(duplicate);
+    expect(duplicate).toHaveAttribute("aria-checked","false");
+    expect(screen.getByText("Anna Neu")).toBeTruthy();
+  });
+
   it("filters by search query", () => {
     render(
       <RegistrationInbox tenantSlug="fc-test" initialRegistrations={FIXTURES} canEdit />,
@@ -139,8 +156,20 @@ it("renders 30 rows at a time but searches all 1,000 applicants and opens an off
   }));
   const ui = render(<RegistrationInbox tenantSlug="test" initialRegistrations={rows} canEdit={false} />);
   expect(ui.container.querySelectorAll("tbody tr")).toHaveLength(30);
-  fireEvent.click(ui.getByText("Weitere anzeigen (30)"));
-  expect(ui.container.querySelectorAll("tbody tr")).toHaveLength(60);
+  // JSDOM has no layout/scrollIntoView; assert the actual UI requests scroll
+  // and focuses the first newly revealed applicant without altering production.
+  const previous=Object.getOwnPropertyDescriptor(HTMLElement.prototype,"scrollIntoView");
+  const scroll=vi.fn();
+  Object.defineProperty(HTMLElement.prototype,"scrollIntoView",{configurable:true,value:scroll});
+  try{
+    fireEvent.click(ui.getByText("Weitere anzeigen (30)"));
+    expect(ui.container.querySelectorAll("tbody tr")).toHaveLength(60);
+    expect(ui.getByRole("button",{name:"Details öffnen für Test Person-30"})).toHaveFocus();
+    expect(scroll).toHaveBeenCalledWith({block:"nearest",inline:"nearest"});
+  }finally{
+    if(previous)Object.defineProperty(HTMLElement.prototype,"scrollIntoView",previous);
+    else Reflect.deleteProperty(HTMLElement.prototype,"scrollIntoView");
+  }
   const search = ui.getByPlaceholderText("Suche Anmeldungen…");
   fireEvent.change(search, { target: { value: "Person-999" } });
   expect(ui.container.querySelectorAll("tbody tr")).toHaveLength(1);

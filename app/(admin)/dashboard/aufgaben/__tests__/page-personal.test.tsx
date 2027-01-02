@@ -131,3 +131,46 @@ it("counts the complete inbox in one pass while showing at most 50 items", async
   expect(loadPersonalActions).toHaveBeenCalledOnce();
   expect(countPersonalActions).not.toHaveBeenCalled();
 });
+
+
+it("does not resolve composer identity for a parent who cannot create tasks", async () => {
+  const { getPersonNameByUserId } = await import("@/lib/people/queries");
+  const { resolvePersonUserIdentityByUserId } = await import("@/lib/people/person-user-identity");
+  vi.clearAllMocks();
+  render(await AufgabenPage({ searchParams: Promise.resolve({}) }));
+  expect(screen.getByTestId("personal-actions-inbox")).toBeInTheDocument();
+  expect(screen.queryByTestId("aufgaben-workspace-create-open")).toBeNull();
+  expect(getPersonNameByUserId).not.toHaveBeenCalled();
+  expect(resolvePersonUserIdentityByUserId).not.toHaveBeenCalled();
+});
+
+it("starts the authorized inbox and both composer reads without waiting for either identity read", async () => {
+  const { requirePersonalActionsModuleAccess } = await import("@/lib/personal-actions/require-module-access");
+  const { loadPersonalActions } = await import("@/lib/personal-actions");
+  const { getPersonNameByUserId } = await import("@/lib/people/queries");
+  const { resolvePersonUserIdentityByUserId } = await import("@/lib/people/person-user-identity");
+  const gate = await requirePersonalActionsModuleAccess();
+  vi.clearAllMocks();
+  vi.mocked(requirePersonalActionsModuleAccess).mockResolvedValueOnce({
+    ...gate,
+    capabilities: { ...gate.capabilities, permissionKeys: ["tasks.view", "tasks.create"] },
+  });
+  let releaseName!: (value: null) => void;
+  let releaseIdentity!: (value: null) => void;
+  vi.mocked(getPersonNameByUserId).mockImplementationOnce(() => new Promise(resolve => { releaseName = resolve; }));
+  vi.mocked(resolvePersonUserIdentityByUserId).mockImplementationOnce(() => new Promise(resolve => { releaseIdentity = resolve; }));
+  const page = AufgabenPage({ searchParams: Promise.resolve({}) });
+  try {
+    await vi.waitFor(() => {
+      expect(loadPersonalActions).toHaveBeenCalledWith({ tenantId: "tenant-1", userId: "parent-user", permissionKeys: ["tasks.view", "tasks.create"] });
+      expect(getPersonNameByUserId).toHaveBeenCalledWith("parent-user");
+      expect(resolvePersonUserIdentityByUserId).toHaveBeenCalledWith("tenant-1", "parent-user");
+    });
+  } finally {
+    releaseName?.(null);
+    releaseIdentity?.(null);
+  }
+  render(await page);
+  expect(screen.getByTestId("personal-actions-inbox")).toBeInTheDocument();
+  expect(screen.getByTestId("aufgaben-workspace-create-open")).toBeVisible();
+});

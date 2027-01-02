@@ -1,5 +1,3 @@
-"use client";
-
 type PlanningHubLoadingStatusProps = {
   className?: string;
 };

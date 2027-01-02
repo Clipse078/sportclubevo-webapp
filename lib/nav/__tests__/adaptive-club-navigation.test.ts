@@ -62,7 +62,10 @@ describe("CR084 canonical adaptive projection",()=>{
   });
   it("wires only the authenticated club shell and resets on effective identity scope changes",()=>{
     const layout=readFileSync("app/(admin)/layout.tsx","utf8");
-    expect(layout).toContain('identity.workspaceContext === "platform" ? AppShellNavigation : AdaptiveClubNavigation');
+    expect(layout).toContain('identity.workspaceContext === "platform" ? PlatformAppShellNavigation : AdaptiveClubNavigation');
+    expect(layout).not.toContain('import AppShellNavigation from');
+    const platform=readFileSync("components/admin/layout/PlatformAppShellNavigation.tsx","utf8");
+    expect(platform).toContain('import("./AppShellNavigation")');
     expect(layout).toContain("session.user.id, actorUserId, activeTenantId, session.user.activeMembershipId, workspaceContext");
     const css=readFileSync("app/(admin)/adaptive-club-navigation.css","utf8");
     expect(css).toContain("margin-inline-start: var(--sce-adaptive-inset)");

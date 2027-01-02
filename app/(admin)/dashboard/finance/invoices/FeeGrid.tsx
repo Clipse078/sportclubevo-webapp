@@ -1,6 +1,6 @@
 "use client";
 import {useMemo} from "react";
-import {SceCheckbox} from "@/components/sce/forms/SceCheckbox";
+import {NativeSwitch} from "@/components/ui/SwitchToggle";
 import {money,rappen,type Contact} from "@/lib/finance/invoicing/model";
 import {catalog,applicable,type Tariff} from "@/lib/finance/invoicing/pricing";
 import s from "./invoices.module.css";
@@ -51,7 +51,7 @@ export function FeeGrid({people,season,saved,edits,update,save,close,advanced}:{
     <strong>{group}</strong><span>{persons.length} <small>Mitglieder</small></span>
     {locked?<span className={s.locked}>Erweiterte Regel</span>:<>
     <label><input aria-label={group+" · Beitrag in CHF"} aria-invalid={bad} disabled={value.free} inputMode="decimal" onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();const inputs=Array.from(e.currentTarget.closest("section")!.querySelectorAll<HTMLInputElement>("input[inputmode]:enabled"));inputs[inputs.indexOf(e.currentTarget)+1]?.focus()}}} placeholder="Betrag" value={value.free?"":value.price} onChange={e=>patch({price:e.target.value})}/>{bad&&<small>Betrag prüfen</small>}</label>
-    <label><SceCheckbox checked={value.free} aria-label={group+" beitragsfrei"} onChange={e=>patch({free:e.target.checked})}/> Befreit</label></>}
+    <label><NativeSwitch checked={value.free} aria-label={group+" beitragsfrei"} onChange={e=>patch({free:e.target.checked})}/> Befreit</label></>}
    </div>
  });
  const parsed=catalog.safeParse(next);

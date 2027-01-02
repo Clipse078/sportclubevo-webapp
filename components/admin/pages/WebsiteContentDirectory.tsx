@@ -2,7 +2,7 @@
 import { WebsiteContentTable, WebsiteContentRow } from "@/components/admin/pages/WebsiteContentTable";
 import type { ReactNode, ComponentType } from "react";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import Link from "next/link";
 import { Blocks, PenLine, Plus, Eye, EyeOff, Trash2, RefreshCw, AlertTriangle } from "lucide-react";
 import { SectionCard, EmptyState } from "@/components/ui/page";
@@ -117,7 +117,9 @@ export function WebsiteContentDirectory({kind, icon, Badge, canDelete=false, can
     return ()=>{disposed=true;clearTimeout(timer);controller.abort();};
   },[query,status,offset,directory,isNews,label,endpoint]);
 
-  useEffect(()=>{
+  // The page count and keyboard focus must be committed together; a passive
+  // effect can leave focus on the removed pager until after the new list paints.
+  useLayoutEffect(()=>{
     if(!ready || !restoreFocus.current) return;
     restoreFocus.current=false;
     heading.current?.focus();

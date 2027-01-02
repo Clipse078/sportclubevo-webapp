@@ -1,7 +1,7 @@
 "use client";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Save, Shield } from "lucide-react";
 import { SwitchThumb } from "@/components/ui/SwitchToggle";
@@ -13,13 +13,23 @@ type RoleOption = {
 };
 
 type Props = {
+  tenantId: string;
   userId: string;
   availableRoles: RoleOption[];
   initialRoleIds: string[];
   canManage: boolean;
 };
 
-export default function TenantRoleAssignmentControl({
+export default function TenantRoleAssignmentControl(props: Props) {
+  // Reset on tenant, subject, persisted roles, role catalog or authority changes;
+  // stable value-equivalent rerenders retain the unsaved choices.
+  const scope = JSON.stringify([props.tenantId, props.userId, props.canManage,
+    [...props.initialRoleIds].sort(), props.availableRoles.map(role => role.id).sort()]);
+  return <TenantRoleAssignmentEditor key={scope} {...props} />;
+}
+
+function TenantRoleAssignmentEditor({
+  tenantId,
   userId,
   availableRoles,
   initialRoleIds,
@@ -31,6 +41,8 @@ export default function TenantRoleAssignmentControl({
   );
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
 
   const isDirty =
     selectedIds.size !== initialRoleIds.length ||
@@ -59,15 +71,20 @@ export default function TenantRoleAssignmentControl({
   }
 
   function save() {
+    if (!canManage || !isDirty || request.current) return;
+    const controller = new AbortController();
+    request.current = controller;
     startTransition(async () => {
       setError(null);
       try {
         const res = await fetch(`/api/admin/users/${userId}/roles`, {
           method: "PUT",
+          signal: controller.signal,
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ roleIds: Array.from(selectedIds) }),
+          body: JSON.stringify({ roleIds: Array.from(selectedIds), expectedTenantId: tenantId }),
         });
         const data = await res.json();
+        if (controller.signal.aborted) return;
         if (!res.ok) {
           const message =
             typeof data?.error === "string"
@@ -78,7 +95,9 @@ export default function TenantRoleAssignmentControl({
         }
         router.refresh();
       } catch {
-        setError("Netzwerkfehler. Bitte versuche es erneut.");
+        if (!controller.signal.aborted) setError("Netzwerkfehler. Bitte versuche es erneut.");
+      } finally {
+        if (request.current === controller) request.current = null;
       }
     });
   }

@@ -41,12 +41,14 @@ function facilityGroupsForTypes(
 export async function loadClubEventComposerCreateSurfaceProps({
   tenantId,
   timeZone,
+  facilityRead = getFacilitiesForTenant,
 }: {
   tenantId: string;
   timeZone: string;
+  facilityRead?: typeof getFacilitiesForTenant;
 }): Promise<ClubEventComposerCreateSurfaceProps> {
   const [facilities, effectiveGovernance] = await Promise.all([
-    getFacilitiesForTenant(tenantId),
+    facilityRead(tenantId),
     loadClubEventEffectiveGovernanceForSession({ tenantId }),
   ]);
 

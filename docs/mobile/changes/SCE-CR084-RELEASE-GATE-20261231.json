@@ -1,0 +1,9 @@
+{
+  "areas": ["membership", "module-review", "native", "api"],
+  "impact": "follow-up",
+  "compatibility": "unchanged",
+  "reason": "CR084 adaptive navigation and shared web root CSS delivery, CR081 document metadata search plan recovery, and canonical native read-only server verification. No native screen or runtime API change; work command proposal is unchanged and separately preserved. Web-only styles and metadata search do not supply native permissions or new native data. Native device/export acceptance remains open.",
+  "access": "Canonical same-tenant exact current document/version/clean scan and resource authorization unchanged. Native own-account exact active membership, separate player and trainer authority, no guardian inference, no command activation, current assigned task only and fresh snapshot revocation. No grants, schema changes, data writes, privacy/legal policy activation or external delivery.",
+  "verification": "Published web tree cdeb23b10743c28f0918af8a8bd5774a370c5998: 192/192 local search/access cases, 53/53 mounted web navigation, 4281 ordered compiled stylesheet rules parity. New test-only source: actual work HTTP handlers plus canonical service with simulated dependencies, 26 route and four snapshot cases; 20 disposable branding and 49 migrated privacy/notice cases, all local green. Separate actual Auth.js and physical PostgreSQL CI, real devices, native export and independent rating remain mandatory; current server-source suite not a substitute for actual native acceptance.",
+  "backlog": "docs/roadmap/SCE-CR084-ADAPTIVE-NAVIGATION.md"
+}

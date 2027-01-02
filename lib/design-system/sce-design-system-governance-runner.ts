@@ -98,35 +98,28 @@ function pushViolation(
 }
 
 function scanCheckboxBaseline(violations: SceGovernanceViolation[], file: string, src: string): void {
-  if (!src.includes('type="checkbox"') && !src.includes("type='checkbox'")) return;
-
+  if (!file.endsWith(".tsx")) return;
   const normalized = file.replace(/\\/g, "/");
-  if (normalized.startsWith("lib/design-system/")) return;
-
-  if (SCE_GOVERNANCE_CHECKBOX_BASELINE_PATHS.includes(normalized as (typeof SCE_GOVERNANCE_CHECKBOX_BASELINE_PATHS)[number])) {
-    if (
-      /data-sce-binary-setting-row/.test(src) &&
-      /type=(["'])checkbox\1/.test(src) &&
-      !/SwitchThumb|SwitchToggle/.test(src)
-    ) {
-      pushViolation(
-        violations,
-        "SCE-DS-GOV-CONTROL-002",
-        file,
-        "Checkbox appears alongside binary-setting row marker — binary settings must use SwitchToggle.",
-      );
-    }
-    return;
-  }
-
-  if (normalized.endsWith("components/sce/forms/SceCheckbox.tsx")) return;
+  const rawControl = /\b(?:type|role)\s*=\s*(?:\{\s*)?["']checkbox["']/.test(src);
+  const directPrimitive = /<SceCheckbox\b|import\s+[^;]*\bSceCheckbox\b[^;]*\bfrom\s*["']/.test(src);
+  const nativeInput = SCE_GOVERNANCE_CHECKBOX_BASELINE_PATHS.includes(normalized as (typeof SCE_GOVERNANCE_CHECKBOX_BASELINE_PATHS)[number]);
+  const canonicalConsumer = normalized === "components/ui/SwitchToggle.tsx";
+  if ((!rawControl || nativeInput) && (!directPrimitive || canonicalConsumer)) return;
 
   pushViolation(
     violations,
     "SCE-DS-GOV-CONTROL-001",
     file,
-    "New raw checkbox usage outside DS-10 baseline allowlist.",
+    "User-facing raw checkbox, checkbox role or direct SceCheckbox use is prohibited.",
   );
+  if (rawControl && /data-sce-binary-setting-row/.test(src)) {
+    pushViolation(
+      violations,
+      "SCE-DS-GOV-CONTROL-002",
+      file,
+      "Checkbox appears alongside binary-setting row marker — use a canonical switch.",
+    );
+  }
 }
 
 function scanContextualCreateOverlays(
@@ -446,8 +439,8 @@ export function runSceDesignSystemGovernance(options?: {
       const r = rel(abs);
       return (
         r.startsWith("components/") ||
-        r.startsWith("app/(admin)/") ||
-        r.startsWith("lib/design-system/") ||
+        r.startsWith("app/") ||
+        r.startsWith("lib/") ||
         r.startsWith("prisma/") ||
         r.startsWith("scripts/")
       );
@@ -463,6 +456,11 @@ export function runSceDesignSystemGovernance(options?: {
     }
 
     scanCheckboxBaseline(violations, file, src);
+    // Other established rule families keep their existing scope.
+    if (!options?.files && !(
+      file.startsWith("components/") || file.startsWith("app/(admin)/") ||
+      file.startsWith("lib/design-system/") || file.startsWith("prisma/") || file.startsWith("scripts/")
+    )) continue;
     scanContextualCreateOverlays(violations, file, src);
     scanVereinsentwicklungVisualStandard(violations, file, src);
     scanCreateTriggers(violations, file, src);

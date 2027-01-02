@@ -107,7 +107,7 @@ export const SCE_DESIGN_SYSTEM_10R2_MIGRATION_DEBT: SceDs10R2MigrationDebtItem[]
     currentProblem: "Channel selection vs binary setting audit",
     debtCategory: "FORM_CONTROL",
     currentComponentPattern: "CampaignComposer checkboxes",
-    targetCanonicalPattern: "SceCheckbox multi-selection + SwitchToggle for binary flags",
+    targetCanonicalPattern: "NativeSwitch / SwitchThumb for independent selections and binary flags",
     expectedAction: "Preserve multi-selection; toggles for on/off settings",
     resolution: "RESOLVED",
     resolutionNotes: "Multi-selection semantics retained; binary flags use SwitchToggle",

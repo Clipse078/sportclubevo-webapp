@@ -54,16 +54,18 @@ export async function loadTrainingComposerCreateSurfaceProps({
   tenantId,
   userId,
   timeZone,
+  facilityRead = getFacilitiesForTenant,
 }: {
   tenantId: string;
   userId: string;
   timeZone: string;
+  facilityRead?: typeof getFacilitiesForTenant;
 }): Promise<TrainingComposerCreateSurfaceProps> {
   const policy = createPlanningAuthorizationPolicy(prisma);
 
   const [facilities, teamSeasons, operationalDurationPolicy, effectiveGovernance] =
     await Promise.all([
-      getFacilitiesForTenant(tenantId),
+      facilityRead(tenantId),
       policy.getWritableTeamIds({ userId, tenantId }, "training").then(ids =>
         ids.length ? prisma.teamSeason.findMany({
           where: { ...trainingSeriesTeamSeasonEligibilityWhere(tenantId), teamId: { in: ids } },

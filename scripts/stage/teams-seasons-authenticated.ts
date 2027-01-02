@@ -6,6 +6,7 @@ import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
 import { chromium, type Page } from "playwright";
+import { emitSyntheticVisualEvidence } from "./emit-synthetic-visual-evidence";
 import { hashPassword } from "@/lib/auth/password";
 import { assertSafeVerificationDatabase, assertVerificationMutationAuthorized } from "@/lib/test/safe-verification-database";
 import { SCE_DS2_07G_VERIFICATION_TENANT_ID as tenantId, SCE_DS2_07G_VERIFICATION_PERSONA_EMAIL as email,
@@ -26,6 +27,8 @@ const currentTeam=team+"-current", futureTeam=team+"-future";
 const planning="/dashboard/org-units?view=kaderplanung&from="+current+"&to="+future;
 const rollover=base+"/api/seasons/"+future+"/team-rollover";
 const publication=(id=team,season=currentTeam)=>base+"/api/teams/"+id+"/team-seasons/"+season+"/publication";
+const staffEndpoint=(id=team,season=currentTeam)=>base+"/api/teams/"+id+"/team-seasons/"+season+"/staff";
+const staffId="team-qa-staff-assignment";
 async function login(page:Page,loginEmail=email){
   const csrf=await page.request.get(base+"/api/auth/csrf");assert(csrf.ok());
   assert((await page.request.post(base+"/api/auth/callback/credentials",{form:{csrfToken:(await csrf.json()).csrfToken,email:loginEmail,password:password!,json:"true"}})).ok());
@@ -35,6 +38,33 @@ async function shot(page:Page,name:string){
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Overflow "+name);
   await page.screenshot({path:out+"/"+name+".png",fullPage:true});
 }
+async function verifyMobileRosterNav(page:Page,returnWidth:number){
+  const nav=page.getByRole("navigation",{name:"Kader & Staff",exact:true});
+  await nav.waitFor();
+  for(const width of [320,390,430]){
+    await page.setViewportSize({width,height:900});
+    const geometry=()=>nav.evaluate(el=>{
+      const bounds=el.getBoundingClientRect();
+      const links=[];
+      for(const a of el.querySelectorAll("a")){
+        const b=a.getBoundingClientRect();links.push({x:b.x-bounds.x,y:b.y-bounds.y,w:b.width,h:b.height});
+      }
+      return {height:bounds.height,links,overflow:document.documentElement.scrollWidth>innerWidth+1};
+    });
+    const actual=await geometry();
+    assert(!actual.overflow&&actual.links.length>=2);
+    assert(Math.abs(actual.links[0].y-actual.links[1].y)<=1&&actual.links[0].h>=44&&actual.links[1].h>=44);
+    if(actual.links.length===3)assert(actual.links[2].y>actual.links[0].y&&actual.links[2].h>=44);
+    const original=await nav.evaluate(el=>{const previous=el.style.fontFamily;el.style.fontFamily="Arial, sans-serif";return previous;});
+    try{
+      const fallback=await geometry();
+      assert.equal(fallback.height,actual.height,"Mobile subnavigation cannot change rows when font metrics change");
+      assert.deepEqual(fallback.links,actual.links);
+    }finally{await nav.evaluate((el,value)=>{el.style.fontFamily=value;},original);}
+  }
+  await page.setViewportSize({width:returnWidth,height:900});
+}
+
 async function main(){
   await db.tenant.update({where:{id:tenantId},data:{websiteEnabled:true}});
   await db.tenant.create({data:{id:foreign,key:foreign,name:"Synthetic Foreign Team Club"}});
@@ -80,6 +110,9 @@ async function main(){
   await db.user.create({data:{id:readOnly,tenantId,email:readOnlyEmail,firstName:"Synthetic",lastName:"Reader",passwordHash:await hashPassword(password!)}});
   await db.tenantMembership.create({data:{tenantId,userId:readOnly,isActive:true}});
   await db.userRole.create({data:{tenantId,userId:readOnly,roleId:role.id}});
+  await db.person.create({data:{id:"team-qa-staff-person",tenantId,userId:readOnly,firstName:"Synthetic",lastName:"Staff",isActive:true}});
+  await db.teamStaffAssignment.create({data:{id:staffId,teamSeasonId:currentTeam,personId:"team-qa-staff-person",role:"CARE",updatedBy:userId}});
+
   mkdirSync(out,{recursive:true});
   const browser=await chromium.launch({headless:true});
   const timings:{width:number;route:string;ms:number;lcp:number|null}[]=[];
@@ -113,8 +146,13 @@ async function main(){
       await header.waitFor();
       const summary=header.locator("summary");
       assert((await summary.textContent())?.includes("Intern"));
+      assert.equal(await header.getByRole("switch",{name:"Website",includeHidden:true}).count(),0,"Closed header does not mount visibility controls");
       await summary.click();
       const website=header.getByRole("switch",{name:"Website"});
+      await website.waitFor({state:"visible"});
+      assert.equal(await website.getAttribute("data-sce-switch-control"),"true");
+      const websiteBox=await website.boundingBox();
+      assert(websiteBox&&websiteBox.width>=44&&websiteBox.height>=44,"Canonical visibility switch touch target");
       const next=await website.getAttribute("aria-checked")!=="true";
       const change=page.waitForResponse(r=>r.url()===publication()&&r.request().method()==="PATCH");
       await website.click();
@@ -157,16 +195,117 @@ async function main(){
       assert.equal(await page.getByText("Synthetic November Training",{exact:true}).count(),0);
 
       assert.equal((await page.request.patch(publication(foreign,foreign+"-current"),{data:{websiteVisible:true}})).status(),404);
+      // CR017: switch-only staff rights on the real authenticated route. Draft
+      // changes do not affect the database, and only an explicit Save persists.
+      await page.goto(base+"/dashboard/teams/"+team+"/trainerteam");
+      await verifyMobileRosterNav(page,width);
+      const staffPanel=page.getByRole("region",{name:"Staff-Rollen"});
+      await staffPanel.getByRole("button",{name:"Synthetic Staff · Betreuung bearbeiten",exact:true}).click();
+      const documents=staffPanel.getByRole("switch",{name:"Teamdokumente lesen",exact:true});
+      const attendance=staffPanel.getByRole("switch",{name:"Anwesenheit erfassen",exact:true});
+      const savedStaff=await db.teamStaffAssignment.findUniqueOrThrow({where:{id:staffId}});
+      assert.equal(await documents.getAttribute("aria-checked"),String(savedStaff.readDocuments));
+      assert.equal(await attendance.getAttribute("aria-checked"),String(savedStaff.recordAttendance));
+      assert.equal(await staffPanel.getByRole("checkbox").count(),0);
+      for(const size of [1440,390,320]) {
+        await page.setViewportSize({width:size,height:900});
+        for(const control of [documents,attendance]) {
+          const box=await control.boundingBox();
+          assert(box&&box.width>=44&&box.height>=44,JSON.stringify({scope:"staff rights",size,box}));
+        }
+        assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Staff rights fit the viewport");
+      }
+      await page.setViewportSize({width,height:900});
+      await documents.focus();await page.keyboard.press("Space");
+      assert.equal(await documents.getAttribute("aria-checked"),String(!savedStaff.readDocuments));
+      await attendance.focus();await page.keyboard.press("Enter");
+      assert.equal(await attendance.getAttribute("aria-checked"),String(!savedStaff.recordAttendance));
+      assert.equal((await db.teamStaffAssignment.findUniqueOrThrow({where:{id:staffId}})).revision,savedStaff.revision);
+      await shot(page,"staff-rights-switches-"+width);
+      await emitSyntheticVisualEvidence(page,"staff-"+width,"/dashboard/teams/"+team+"/trainerteam");
+      await staffPanel.getByRole("button",{name:"Speichern",exact:true}).click();
+      await staffPanel.getByText("Rolle gespeichert.",{exact:true}).waitFor();
+      const savedNext=await db.teamStaffAssignment.findUniqueOrThrow({where:{id:staffId}});
+      assert.equal(savedNext.revision,savedStaff.revision+1);
+      assert.equal(savedNext.readDocuments,!savedStaff.readDocuments);
+      assert.equal(savedNext.recordAttendance,!savedStaff.recordAttendance);
+      assert.equal(await db.auditLog.count({where:{tenantId,actorUserId:userId,entityType:"TeamStaffAssignment",entityId:staffId}}),width===1440?1:2);
+      const foreignStaff=await page.request.post(staffEndpoint(foreign,foreign+"-current"),{data:{action:"update",id:staffId,revision:savedNext.revision,role:"CARE",readDocuments:true,recordAttendance:true}});
+      assert.equal(foreignStaff.status(),404);
+
+      // The real roster editor uses review switches without submitting a
+      // transfer during this unrelated roster-planning fixture.
+      const rosterId="team-qa-player-"+width+"-primary";
+      await page.goto(base+"/dashboard/teams/"+team+"/kader");
+      await verifyMobileRosterNav(page,width);
+      const historySummary=page.getByText(/^Weitere Saisons \(/,{exact:false});
+      await historySummary.waitFor({state:"visible"});
+      const history=historySummary.locator("xpath=..");
+      assert.equal(await history.getByText("Synthetic Future Season",{exact:true}).count(),0,"Closed archive does not mount a roster");
+      await historySummary.click();
+      await history.getByText("Synthetic Future Season",{exact:true}).first().waitFor({state:"visible"});
+      await historySummary.click();
+      await page.getByRole("button",{name:"Synthetic Roster"+width+" bearbeiten",exact:true}).click();
+      const rosterSheet=page.getByRole("dialog",{name:"Spielerprofil"});
+      await rosterSheet.waitFor({state:"visible"});
+      await rosterSheet.getByRole("combobox",{name:"Aktion",exact:true}).selectOption("transfer");
+      await rosterSheet.getByRole("combobox",{name:"Zielkader",exact:true}).selectOption(secondary+"-current");
+      const confirmation=rosterSheet.getByRole("switch",{name:/Teamwechsel bestätigen · /});
+      assert.equal(await confirmation.getAttribute("aria-checked"),"false");
+      assert(await rosterSheet.getByRole("button",{name:"Wechseln",exact:true}).isDisabled());
+      await confirmation.focus();await page.keyboard.press("Space");
+      assert.equal(await confirmation.getAttribute("aria-checked"),"true");
+      await rosterSheet.getByLabel("Rückennummer (optional)",{exact:true}).fill("19");
+      assert.equal(await confirmation.getAttribute("aria-checked"),"false");
+      await rosterSheet.getByLabel("Bemerkung für das neue Team (optional)",{exact:true}).fill("Synthetic review note");
+      const noteShare=rosterSheet.getByRole("switch",{name:"Im Spielaufgebot für Teamverwaltung und Trainer dieses Teams anzeigen",exact:true});
+      assert.equal(await noteShare.getAttribute("aria-checked"),"false");
+      await confirmation.click();await noteShare.focus();await page.keyboard.press("Enter");
+      assert.equal(await noteShare.getAttribute("aria-checked"),"true");
+      assert.equal(await confirmation.getAttribute("aria-checked"),"false");
+      assert(await rosterSheet.getByRole("button",{name:"Wechseln",exact:true}).isDisabled());
+      assert.equal(await rosterSheet.getByRole("checkbox").count(),0);
+      for(const size of [1440,390,320]) {
+        await page.setViewportSize({width:size,height:900});
+        for(const control of [confirmation,noteShare]) {
+          const box=await control.boundingBox();
+          assert(box&&box.width>=44&&box.height>=44,JSON.stringify({scope:"roster review",size,box}));
+        }
+        assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Roster review fits the viewport");
+      }
+      await page.setViewportSize({width,height:900});
+      await shot(page,"roster-transfer-switches-"+width);
+      await emitSyntheticVisualEvidence(page,"roster-"+width,"/dashboard/teams/"+team+"/kader");
+      await rosterSheet.getByRole("button",{name:"Abbrechen",exact:true}).click();
+      await rosterSheet.waitFor({state:"hidden"});
+      assert.equal((await db.playerSquadMember.findUniqueOrThrow({where:{id:rosterId}})).teamSeasonId,currentTeam);
+      assert.equal((await db.playerSquadMember.findUniqueOrThrow({where:{id:rosterId}})).shirtNumber,null);
+
       // The exact review revision rejects a changed source without registering it.
       if(width===1440){
         await page.goto(base+"/dashboard/seasons");
         await page.getByRole("searchbox",{name:"Saison suchen",exact:true}).fill("Synthetic Future Season");
         await page.getByRole("button",{name:"Teams übernehmen",exact:true}).click();
         await page.getByText("Synthetic Sporting Unit · Hauptzuordnung").waitFor();
-        assert.equal(await page.getByRole("checkbox",{name:/Synthetic Inactive/}).isChecked(),false);
-        assert.equal(await page.getByRole("checkbox",{name:/Synthetic Unassigned/}).isChecked(),false);
-        assert.equal(await page.getByRole("checkbox",{name:/Synthetic Secondary/}).isChecked(),true);
+        const selectedTeam=page.getByRole("switch",{name:/Synthetic Secondary/});
+        assert.equal(await page.getByRole("switch",{name:/Synthetic Inactive/}).getAttribute("aria-checked"),"false");
+        assert.equal(await page.getByRole("switch",{name:/Synthetic Unassigned/}).getAttribute("aria-checked"),"false");
+        assert.equal(await selectedTeam.getAttribute("aria-checked"),"true");
+        await selectedTeam.focus();await page.keyboard.press("Space");
+        assert.equal(await selectedTeam.getAttribute("aria-checked"),"false");
+        await page.keyboard.press("Enter");
+        assert.equal(await selectedTeam.getAttribute("aria-checked"),"true");
+        const rolloverList=page.getByRole("list",{name:"Teams für die Übernahme"});
+        assert.equal(await rolloverList.getByRole("checkbox").count(),0);
         await shot(page,"rollover-review");
+        await emitSyntheticVisualEvidence(page,"rollover-1440","/dashboard/seasons");
+        await page.setViewportSize({width:390,height:900});
+        assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+        await selectedTeam.scrollIntoViewIfNeeded();
+        assert(await selectedTeam.isVisible());
+        await shot(page,"rollover-review-mobile");
+        await emitSyntheticVisualEvidence(page,"rollover-390","/dashboard/seasons");
+        await page.setViewportSize({width:1440,height:900});
         const candidates=await(await page.request.get(rollover)).json();
         const picked=candidates.candidates.find((c:{id:string})=>c.id===secondary);
         assert(picked?.sourceRevision && picked.hasImmediateActiveSource);
@@ -222,6 +361,16 @@ async function main(){
     const restricted=await browser.newPage();await login(restricted,readOnlyEmail);
     assert.equal((await restricted.request.get(rollover)).status(),403);
     assert.equal((await restricted.request.patch(publication(),{data:{websiteVisible:true}})).status(),403);
+    const staffAfterBoth=await db.teamStaffAssignment.findUniqueOrThrow({where:{id:staffId}});
+    assert.equal(staffAfterBoth.revision,3);
+    assert.equal(staffAfterBoth.readDocuments,false);assert.equal(staffAfterBoth.recordAttendance,false);
+    assert.equal((await restricted.request.post(staffEndpoint(),{data:{action:"update",id:staffId,revision:staffAfterBoth.revision,role:"CARE",readDocuments:true,recordAttendance:true}})).status(),403);
+    await restricted.goto(base+"/dashboard/teams/"+team+"/trainerteam");
+    const restrictedStaff=restricted.getByRole("region",{name:"Staff-Rollen"});
+    await restrictedStaff.waitFor();
+    assert.equal(await restrictedStaff.getByRole("switch").count(),0);
+    assert.equal(await restrictedStaff.getByRole("button",{name:/bearbeiten|Rolle zuweisen/}).count(),0);
+
     await restricted.goto(base+planning);assert.equal(await restricted.getByRole("button",{name:"Kader übernehmen"}).count(),0);
     await restricted.goto(base+"/dashboard/teams/"+team+"/programm");
     await restricted.getByTestId("team-programme-capabilities").waitFor();

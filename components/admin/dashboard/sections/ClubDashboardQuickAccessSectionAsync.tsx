@@ -3,7 +3,8 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { ReportSceIcon } from "@/components/icons/domain-sce-icon-components";
 import { CalendarDays } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { PersonalQuickAccess, PersonalDashboardSecondary } from "@/components/ui/dashboard";
+import { PersonalQuickAccess } from "@/components/ui/dashboard/PersonalQuickAccess";
+import { PersonalDashboardSecondary } from "@/components/ui/dashboard/PersonalDashboardSecondary";
 import type { DashboardActivityItem } from "@/components/ui/dashboard";
 import { formatSecondaryActivityPresentation } from "@/lib/dashboard/secondary-activity-presentation";
 import type { PersonalDashboardSecondaryActivity } from "@/lib/dashboard/secondary-activity-facts";
@@ -26,7 +27,7 @@ import {
   type ClubDashboardSectionsBaseProps,
 } from "./ClubDashboardSectionContext";
 
-export default async function ClubDashboardQuickAccessSectionAsync(
+export async function loadClubDashboardQuickAccessSectionAsyncNode(
   props: ClubDashboardSectionsBaseProps,
 ) {
   const locale = props.fmtCfg.locale ?? "de-CH";
@@ -152,4 +153,8 @@ async function loadDashboardCreateMenu(props: ClubDashboardSectionsBaseProps) {
   }
 
   return dashboardCreateMenu;
+}
+
+export default async function ClubDashboardQuickAccessSectionAsync(props: ClubDashboardSectionsBaseProps) {
+  return loadClubDashboardQuickAccessSectionAsyncNode(props);
 }

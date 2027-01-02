@@ -133,6 +133,18 @@
     letter-spacing: -.035em;
   }
 
+  /* Reserve one stable mobile line before Inter finishes downloading. The heading
+     retains its complete accessible text and title for long names. */
+  @media (max-width: 39.999rem) {
+    [data-sce-theme="white"] .sce-dashboard-greeting h1 {
+      font-size: clamp(1.125rem, 5.5vw, 1.5rem);
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
   [data-sce-theme="white"] .sce-dashboard-greeting a:focus-visible {
     outline: 3px solid var(--sce-color-focus);
   }

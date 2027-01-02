@@ -75,7 +75,10 @@ browserTest("visible match selection expires on filter and access changes, witho
     readFileSync(resolve("node_modules/tailwindcss", part + ".css"), "utf8")).join("\n");
   const compiler = await compile(base);
   const sources = ["SpieleManagementUpcomingList.tsx", "SpieleManagementMatchRow.tsx"].map(name =>
-    readFileSync(resolve(folder, name), "utf8")).join(" ");
+    readFileSync(resolve(folder, name), "utf8")).concat(readFileSync("components/ui/SwitchToggle.tsx", "utf8")).join(" ");
+  const globals=readFileSync("app/globals.css","utf8");
+  const sharedSwitch=globals.slice(globals.indexOf('/* Canonical shared switch;'));
+  expect(sharedSwitch).toContain('data-sce-switch-track');
   const css = compiler.build(sources.split(/[\s"'<>\x60]+/));
   const browser = await chromium.launch({executablePath});
   try {
@@ -85,18 +88,23 @@ browserTest("visible match selection expires on filter and access changes, witho
     page.on("pageerror", error => failures.push(error.message));
     await page.route("**/*", route => {failures.push(route.request().url()); return route.abort();});
     await page.setContent('<!doctype html><html lang="de"><body><div id="root"></div></body></html>');
-    await page.addStyleTag({content: css + " body {padding:12px; --border:#e2e5e9;--surface:#fff;--surface-2:#f1f5f9;--text-2:#18304a;--muted:#52647a;--sce-primary:#a3501a;color:#18304a;} main{max-width:1160px;margin:auto;} .fca-button-secondary{padding:6px 10px;border:1px solid #e2e5e9;border-radius:12px}"} );
+    await page.addStyleTag({content: css + sharedSwitch + " body {padding:12px; --sce-color-text-muted:#52647a;--sce-color-accent-primary:#a3501a; --border:#e2e5e9;--surface:#fff;--surface-2:#f1f5f9;--text-2:#18304a;--muted:#52647a;--sce-primary:#a3501a;color:#18304a;} main{max-width:1160px;margin:auto;} .fca-button-secondary{padding:6px 10px;border:1px solid #e2e5e9;border-radius:12px}"} );
     await page.addScriptTag({content: bundle.outputFiles[0]!.text});
     await page.getByTestId("matchcenter-bulk-toggle").press("Enter");
     await page.getByTestId("matchcenter-bulk-select-all").press("Enter");
+    expect(await page.getByRole("checkbox").count()).toBe(0);
+    expect(await page.getByTestId("spiele-select-A").getAttribute("role")).toBe("switch");
+    expect(await page.getByRole("switch").count()).toBe(2);
     for (const width of [320,390,768,1180,1600,2560,3440,5120]) {
       await page.setViewportSize({width,height:900});
       const sizes = await page.evaluate(() => ({
         fits: document.documentElement.scrollWidth <= innerWidth,
-        targetHeights: Array.from(document.querySelectorAll("[data-testid^=matchcenter-bulk-] button,button[data-testid^=matchcenter-bulk-]")).map(el=>el.getBoundingClientRect().height),
+        targetHeights: Array.from(document.querySelectorAll("[data-testid^=matchcenter-bulk-] button,button[data-testid^=matchcenter-bulk-],button[data-testid^=spiele-select-]")).map(el=>el.getBoundingClientRect().height),
+        tracks: Array.from(document.querySelectorAll('[data-testid^=spiele-select-] [data-sce-switch-track]')).map(el=>[el.getBoundingClientRect().width,el.getBoundingClientRect().height]),
       }));
       expect(sizes.fits, String(width)).toBe(true);
       expect(sizes.targetHeights.every(h=>h>=44), String(width)).toBe(true);
+      expect(sizes.tracks, String(width)).toEqual([[40,22],[40,22]]);
     }
     await page.setViewportSize({width:768,height:900});
     await page.evaluate(()=>{document.body.style.zoom="2"});
@@ -114,10 +122,12 @@ browserTest("visible match selection expires on filter and access changes, witho
     // Read-only transition drops the draft; restoring manage must not rearm it.
     await page.getByRole("button",{name:"Testrolle Leser"}).click();
     expect(await page.getByRole("checkbox").count()).toBe(0);
+    expect(await page.getByRole("switch").count()).toBe(0);
     expect(await page.getByTestId("matchcenter-bulk-toggle").count()).toBe(0);
     await page.getByRole("button",{name:"Testrolle Manager"}).click();
     await page.getByTestId("matchcenter-bulk-toggle").press("Enter");
-    expect(await page.getByRole("checkbox",{checked:true}).count()).toBe(0);
+    expect(await page.getByRole("checkbox").count()).toBe(0);
+    expect(await page.getByRole("switch",{checked:true}).count()).toBe(0);
     // Empty scope offers no select-all or batch action.
     await page.getByLabel("Testfilter").selectOption("");
     expect(await page.getByTestId("matchcenter-bulk-select-all").isDisabled()).toBe(true);

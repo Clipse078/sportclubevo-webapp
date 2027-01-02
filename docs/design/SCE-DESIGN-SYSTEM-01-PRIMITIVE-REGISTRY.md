@@ -131,7 +131,7 @@ Repository evidence mapped onto existing DS-01 primitives. Prefer **refinement a
 | Button | `components/ui/Button.tsx` | **CANONICAL_REFINE** | Destructive/loading consistency audit in DS-05 |
 | Icon button | Local `button` + lucide patterns | **CANONICAL_REFINE** | Extract shared icon-button sizes in DS-05 |
 | Toggle / switch | `SwitchToggle`, `SwitchThumb` | **CANONICAL** | Toggle First for binary settings |
-| Checkbox | Native + Tailwind in forms/tables | **DOMAIN** / **LEGACY_MIGRATE** | Multi-select OK; binary settings → toggle |
+| Checkbox | Historical native + Tailwind controls in forms/tables | **LEGACY_MIGRATE** | Superseded 31 Dec 2026: canonical `SwitchToggle` / `SwitchThumb` for all Boolean selections including multi-select; `NativeSwitch` for native form semantics. No user-facing checkboxes. |
 | Select | `SceToolbarSelect`, native `<select>`, combobox patterns | **CANONICAL_REFINE** | Unify combobox in DS-05 |
 | Text input / textarea | Mixed `.fca-*` and Tailwind | **CANONICAL_REFINE** | |
 | Date/time (activity) | `SceActivityDateTimeInput`, calendar popover | **CANONICAL** | Composer-owned |

@@ -1,0 +1,23 @@
+/* First-paint planner chrome. Editor-only grids, metrics and graphs remain in budgetReview.module.css. */
+.plan{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:clamp(16px,2vw,30px);color:var(--foreground);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;container-type:inline-size}
+.plan summary{display:flex;align-items:center;gap:9px;font-weight:650}
+.plan summary svg{flex:none;color:var(--sce-primary)}
+.plan p{color:var(--muted);font-size:14px}
+.plan button:not([role="switch"]){min-height:44px;border-radius:12px;padding:10px 16px;font-weight:600;font-size:14px;justify-content:center}
+.plan summary{cursor:pointer;min-height:44px;flex-wrap:wrap}
+.plan summary::-webkit-details-marker{display:none}
+.plan summary span{margin-left:auto}
+.plan[open] summary svg{transform:rotate(180deg)}
+.plan p{margin:8px 0 18px}
+.plan button:disabled{opacity:.56;cursor:default}
+.plan input[aria-invalid=true]{border-color:#ae3125}
+.plan p[role=alert]{color:#ae3125}
+@media(max-width:620px){.plan summary span{margin-left:0}}
+@container(max-width:560px){.plan summary span{margin-left:0}}
+.teamReviewHeader{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.teamReviewHeader h3{font-size:15px;font-weight:650}
+.teamReviewHeader button{display:inline-flex;align-items:center;gap:7px;color:var(--sce-primary)}
+@container(max-width:480px){.teamReviewHeader button{padding-inline:0}}
+.seasonFunding h2{display:flex;align-items:center;gap:8px}
+.seasonFunding h2 svg{color:var(--sce-primary);flex:none}
+.seasonFunding .teamReviewHeader button{padding-inline:0}

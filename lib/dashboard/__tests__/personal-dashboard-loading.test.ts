@@ -15,6 +15,12 @@ describe("Personal dashboard loading UX", () => {
     expect(skeleton).not.toContain("DashboardCockpitCard");
     expect(skeleton).toContain("SCE_WORKSPACE_SECTION_SHELL_CLASS");
     expect(skeleton).toContain("personal-dashboard-programme-tasks-grid-loading");
+    expect(skeleton).toContain("@min-[52rem]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]");
+    for (const [order, section] of [[1, "attention"], [2, "programme"], [3, "tasks"], [4, "quick-access"]]) {
+      const target = section === "programme" ? "ProgrammeSkeleton" : section === "quick-access" ? "QuickAccessSkeleton" : `testId="personal-dashboard-${section}-section-loading"`;
+      const expected = new RegExp(`order-${order}[^>]*>[^>]*${target}`);
+      expect(skeleton).toMatch(expected);
+    }
     expect(routeLoading).toContain("PersonalDashboardCommandCenterLoadingSurface");
     expect(routeLoading).not.toContain("ClubDashboardCommandCenterSkeleton");
   });
@@ -27,6 +33,14 @@ describe("Personal dashboard loading UX", () => {
     expect(commandCenter).toContain('mode="workspace"');
     expect(commandCenter.match(/<Suspense /g)).toHaveLength(1);
     expect(commandCenter).toContain("Suspense");
+    expect(commandCenter).toContain("const [programme, tasks, attention, quickAccess] = await Promise.all(");
+    expect(commandCenter).toContain("<ResolvedClubDashboardWorkspace");
+    expect(commandCenter).not.toMatch(/<ClubDashboard(?:Attention|Programme|Tasks|QuickAccess)SectionAsync/);
+    expect(commandCenter).toContain("prepared.getReady()");
+    expect(commandCenter).toContain("ready ? renderClubDashboardWorkspace(ready)");
+    const view = read("components/admin/dashboard/ClubDashboardView.tsx");
+    expect(view.indexOf("prepareClubDashboardWorkspace({")).toBeLessThan(view.indexOf("const [profile, tWelcome, resolvedActor, workspace]"));
+    expect(view).toContain("preparedWorkspace={workspace ?? undefined}");
   });
 
   it("dedupes work-section fetch between attention and tasks", () => {

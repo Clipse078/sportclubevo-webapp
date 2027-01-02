@@ -1,10 +1,10 @@
 "use client";
 
 import { Menu, PanelRightClose, PanelRightOpen } from "lucide-react";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
-import { Sheet } from "@/components/ui/Sheet";
+import { WorkspaceDialogLoading } from "../WorkspaceDialogLoading";
 import {
   clampWorkspaceInspectorWidth,
   clampWorkspaceNavWidth,
@@ -16,6 +16,12 @@ import {
 } from "@/lib/workspace/ui/workspace-pane-preferences";
 
 import { WorkspacePaneResizeHandle } from "./WorkspacePaneResizeHandle";
+
+// The regular folder list has no open overlay. Load the same canonical sheet
+// only on actual drawer/inspector intent, not with initial folder hydration.
+const loadSheet = () => import("@/components/ui/Sheet").then(module => ({default: module.Sheet}));
+const Sheet = lazy(loadSheet);
+function warmSheet() { void loadSheet().catch(() => undefined); }
 
 type WorkspaceThreePaneLayoutProps = {
   nav: ReactNode;
@@ -42,22 +48,24 @@ export function WorkspaceThreePaneLayout({
     readStoredWorkspaceInspectorWidth(),
   );
   const [navDrawerOpen, setNavDrawerOpen] = useState(false);
-  const [isXl, setIsXl] = useState(true);
   const [isLg, setIsLg] = useState(true);
+  const [isXl, setIsXl] = useState(true);
 
   useEffect(() => {
-    const xlQuery = window.matchMedia("(min-width: 1280px)");
     const lgQuery = window.matchMedia("(min-width: 1024px)");
+    const xlQuery = window.matchMedia("(min-width: 1280px)");
     const sync = () => {
-      setIsXl(xlQuery.matches);
       setIsLg(lgQuery.matches);
+      setIsXl(xlQuery.matches);
+      // An abandoned phone drawer must not reopen after a desktop resize.
+      if (lgQuery.matches) setNavDrawerOpen(false);
     };
     sync();
-    xlQuery.addEventListener("change", sync);
     lgQuery.addEventListener("change", sync);
+    xlQuery.addEventListener("change", sync);
     return () => {
-      xlQuery.removeEventListener("change", sync);
       lgQuery.removeEventListener("change", sync);
+      xlQuery.removeEventListener("change", sync);
     };
   }, []);
 
@@ -82,17 +90,17 @@ export function WorkspaceThreePaneLayout({
 
   const showInlineInspector = isXl && inspectorOpen;
   const showInspectorSheet = !isXl && inspectorOpen;
-  const gridStyle = isXl
-    ? {
-        gridTemplateColumns: showInlineInspector
-          ? `${navWidth}px 8px minmax(0, 1fr) 8px ${inspectorWidth}px`
-          : `${navWidth}px 8px minmax(0, 1fr)`,
-      }
-    : isLg
-      ? {
-          gridTemplateColumns: `${navWidth}px 8px minmax(0, 1fr)`,
-        }
-      : undefined;
+  // A viewport-independent SSR snapshot must never force desktop columns
+  // onto a mobile first paint. CSS media queries own the geometry; JS only
+  // chooses inline inspector vs sheet and persists the user-adjusted widths.
+  const gridStyle = {
+    "--workspace-nav-width": `${navWidth}px`,
+    "--workspace-inspector-width": `${inspectorWidth}px`,
+  } as CSSProperties;
+  const gridClass = [
+    "grid grid-cols-1 gap-0 lg:grid-cols-[var(--workspace-nav-width)_8px_minmax(0,1fr)]",
+    showInlineInspector ? "xl:grid-cols-[var(--workspace-nav-width)_8px_minmax(0,1fr)_8px_var(--workspace-inspector-width)]" : "",
+  ].join(" ");
 
   return (
     <div className="min-h-[620px]">
@@ -100,6 +108,8 @@ export function WorkspaceThreePaneLayout({
         <button
           type="button"
           className="inline-flex h-9 items-center gap-2 rounded-lg border border-[var(--border)] px-3 text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
+          onPointerEnter={warmSheet}
+          onFocus={warmSheet}
           onClick={() => setNavDrawerOpen(true)}
           aria-label={t("openNavDrawer")}
         >
@@ -109,6 +119,8 @@ export function WorkspaceThreePaneLayout({
         <button
           type="button"
           className="inline-flex h-9 items-center gap-2 rounded-lg border border-[var(--border)] px-3 text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
+          onPointerEnter={warmSheet}
+          onFocus={warmSheet}
           onClick={() => {
             onInspectorOpenChange(true);
             persistWorkspaceInspectorOpen(true);
@@ -126,45 +138,29 @@ export function WorkspaceThreePaneLayout({
       </div>
 
       <div
-        className="grid gap-0 lg:grid-cols-[minmax(0,220px)_minmax(0,1fr)] xl:grid-cols-none"
+        className={gridClass}
         style={gridStyle}
         data-testid="workspace-three-pane-layout"
       >
         <aside
-          className={`hidden min-h-0 flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] lg:flex ${
-            isXl ? "" : "col-span-1"
-          }`}
+          className="hidden min-h-0 flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] lg:flex"
         >
-          {nav}
+          {/* The server snapshot retains desktop geometry. After hydration the
+              hidden rail must not mount a second folder tree beside its drawer. */}
+          {isLg ? nav : null}
         </aside>
 
-        {isXl ? (
-          <WorkspacePaneResizeHandle
-            label={t("resizeNav")}
-            onResizeDelta={(delta) => {
-              setNavWidth((w) => clampWorkspaceNavWidth(w + delta));
-            }}
-            onResizeEnd={() => {
-              setNavWidth((w) => {
-                persistNav(w);
-                return w;
-              });
-            }}
-          />
-        ) : isLg ? (
-          <WorkspacePaneResizeHandle
-            label={t("resizeNav")}
-            onResizeDelta={(delta) => {
-              setNavWidth((w) => clampWorkspaceNavWidth(w + delta));
-            }}
-            onResizeEnd={() => {
-              setNavWidth((w) => {
-                persistNav(w);
-                return w;
-              });
-            }}
-          />
-        ) : null}
+        <WorkspacePaneResizeHandle
+          label={t("resizeNav")}
+          visibleFrom="lg"
+          onResizeDelta={(delta) => setNavWidth((w) => clampWorkspaceNavWidth(w + delta))}
+          onResizeEnd={() => {
+            setNavWidth((w) => {
+              persistNav(w);
+              return w;
+            });
+          }}
+        />
 
         <div className="min-w-0 lg:col-span-1">{main}</div>
 
@@ -184,7 +180,7 @@ export function WorkspaceThreePaneLayout({
               }}
             />
             <aside
-              className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]"
+              className="hidden min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] xl:flex"
               data-testid="workspace-inspector-pane"
             >
               <div className="flex shrink-0 items-center justify-end border-b border-[var(--border)] px-3 py-2">
@@ -206,18 +202,20 @@ export function WorkspaceThreePaneLayout({
       </div>
 
       {showInspectorSheet ? (
-        <Sheet
+        <Suspense fallback={<WorkspaceDialogLoading />}><Sheet
           open={showInspectorSheet}
           onClose={closeInspectorSheet}
           title={t("inspectorSheetTitle")}
         >
           <div className="-mx-6 -my-5 min-h-[50vh]">{inspector}</div>
-        </Sheet>
+        </Sheet></Suspense>
       ) : null}
 
-      <Sheet open={navDrawerOpen} onClose={() => setNavDrawerOpen(false)} title={navDrawerTitle}>
-        <div className="-mx-6 -my-5">{nav}</div>
-      </Sheet>
+      {!isLg && navDrawerOpen ? (
+        <Suspense fallback={<WorkspaceDialogLoading />}><Sheet open={true} onClose={() => setNavDrawerOpen(false)} title={navDrawerTitle}>
+          <div className="-mx-6 -my-5">{nav}</div>
+        </Sheet></Suspense>
+      ) : null}
     </div>
   );
 }

@@ -1,0 +1,13 @@
+{
+  "areas": [
+    "membership",
+    "module-review",
+    "schedule"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Responsive web toolbar and floating theme plus dashboard quick-access customizer delivery and bounded pure finance formatter reuse, reconciled dockable sidebar/inline search and coalesced authenticated shell rendering; native discovery, money display semantics, and API contracts remain identical. Shared web Sheet handles focused Escape once; desktop search fixture follows the new inline control. Workspace now uses canonical accessible row-selection switches, CSS-first responsive pane geometry and progressive native-compatible GET navigation. Twenty-row responsive pagination and consistently visible 44px mobile row actions.",
+  "access": "The existing server permission-filtered workspace search, allowed scope, direct result links and authorized quick-access catalog/write API, actor checks and shell identity boundaries are unchanged. Selected-folder document/scan reads remain gated by the verified authorized folder; direct-file-only fallback retained. Bounded move source/tenant/actor guards separately documented. Full authorized result filtering/counts and cross-page selection retain the existing selection cap; deep links reveal the matching page.",
+  "verification": "Exact mounted form, themed preferences and quick-access lifecycle checks including immediate focus and independently persisted switches; exact authenticated responsive geometry, existing ACL and real browser interaction evidence remain mandatory. Exact focused-panel Escape and responsive global search still require CI. Exact 163+ focused workspace tests across 17 suites with no skipped tests, strict touched-file lint, 1440/1024/390/320 actual geometry, and exact paired workspace base/candidate lab (in addition to navigation/finance) are mandatory. Full 50-result traversal at 1440/390/320, cross-page selection, existing benchmark and separate 100ms page-transition gate.",
+  "backlog": "docs/roadmap/SCE-CR068-069-COMPACT-SEARCH-20270101.md"
+}

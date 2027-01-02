@@ -1,0 +1,9 @@
+{
+  "areas": ["schedule"],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "The existing staff rights editor and player roster administration sheet are web management surfaces; native work and calendar APIs, permissions, and contracts are unchanged.",
+  "access": "Tenant and team-season staff and roster authority remain in the existing server services. A draft switch only changes local state; Save is separate, and roster transfer confirmation resets after payload edits.",
+  "verification": "34/34 local focused mounted and disposable authority tests passed; existing integrated workflow gains desktop/mobile synthetic authenticated keyboard, confirmation and real staff write checks. Exact CI, hosted smoke and independent quality acceptance remain pending.",
+  "backlog": "docs/roadmap/SCE-CR017-ROSTER-STAFF-SWITCHES-20261231.md"
+}

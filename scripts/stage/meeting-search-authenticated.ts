@@ -67,10 +67,16 @@ async function main() {
         {kind:"meetings",title:"Synthetic Board Review Private",href:"/vereinsleitung/meetings/"+privateSlug,reference:null,status:"Geplant"},
       ]);
       assert.deepEqual(await search(page,"Sitzung PRIVATE CONTENT"),[]);
-      const trigger=page.getByRole("button",{name:"Verein durchsuchen",exact:true});
-      await trigger.click();
-      const input=page.getByRole("combobox",{name:"Verein durchsuchen"});
+      // Club desktop search is an inline combobox; mobile retains the native modal.
+      const input=width===1440
+        ? page.locator(".sce-header-search").getByRole("combobox",{name:"Verein durchsuchen",exact:true})
+        : page.getByRole("dialog",{name:"Verein durchsuchen",exact:true}).getByRole("combobox",{name:"Verein durchsuchen",exact:true});
+      if(width===390) await page.getByRole("button",{name:"Verein durchsuchen",exact:true}).click();
       await input.fill("Sitzung Synthetic Board Review");
+      if(width===1440) {
+        await page.getByRole("listbox",{name:"Suchergebnisse",exact:true}).waitFor();
+        assert.equal(await page.getByRole("dialog",{name:"Verein durchsuchen",exact:true}).count(),0);
+      } else await page.getByRole("dialog",{name:"Verein durchsuchen",exact:true}).waitFor();
       const option=page.getByRole("option",{name:/^Synthetic Board Review Sitzung Geplant/});
       await option.waitFor();
       assert.equal(await page.getByRole("option",{name:/Hidden/}).count(),0);
@@ -92,7 +98,7 @@ async function main() {
     await page.getByRole("button",{name:"Verein durchsuchen",exact:true}).click();
     await Promise.all([
       page.waitForResponse(r=>r.url().endsWith("/api/sce/search")&&r.request().method()==="POST"),
-      page.getByRole("combobox",{name:"Verein durchsuchen"}).fill("Sitzung Synthetic Board Review"),
+      page.getByRole("dialog",{name:"Verein durchsuchen",exact:true}).getByRole("combobox",{name:"Verein durchsuchen",exact:true}).fill("Sitzung Synthetic Board Review"),
     ]);
     assert.equal(await page.getByRole("option",{name:/Synthetic Board Review/}).count(),0);
     await page.screenshot({path:out+"/denied-390.png",fullPage:true});

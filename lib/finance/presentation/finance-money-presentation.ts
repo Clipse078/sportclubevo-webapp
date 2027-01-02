@@ -23,6 +23,10 @@ type FinanceMoneyFormatters = {
 };
 
 const formatterCache = new Map<string, FinanceMoneyFormatters>();
+// Currency fraction digits are invariant for the lifetime of the Intl runtime.
+// Cache only bounded three-letter codes, never tenant identifiers or values.
+const currencyFractionDigits = new Map<string, number>();
+const CURRENCY_FRACTION_CACHE_LIMIT = 256;
 
 function formatterCacheKey(currency: string | null, locale: string, fractional: boolean): string {
   return `${locale}\u0000${currency?.toUpperCase() ?? ""}\u0000${fractional ? "frac" : "whole"}`;
@@ -30,12 +34,17 @@ function formatterCacheKey(currency: string | null, locale: string, fractional: 
 
 export function resolveIso4217FractionDigits(currencyCode: string): number {
   try {
-    return (
-      new Intl.NumberFormat("en", {
-        style: "currency",
-        currency: currencyCode.toUpperCase(),
-      }).resolvedOptions().maximumFractionDigits ?? 2
-    );
+    const code = currencyCode.toUpperCase();
+    const cached = currencyFractionDigits.get(code);
+    if (cached !== undefined) return cached;
+    const digits = new Intl.NumberFormat("en", {
+      style: "currency",
+      currency: code,
+    }).resolvedOptions().maximumFractionDigits ?? 2;
+    if (/^[A-Z]{3}$/.test(code) && currencyFractionDigits.size < CURRENCY_FRACTION_CACHE_LIMIT) {
+      currencyFractionDigits.set(code, digits);
+    }
+    return digits;
   } catch {
     return 2;
   }
@@ -116,11 +125,12 @@ export function roundAmountMinorToWholeMajorPresentation(
   currencyCode: string | null,
 ): number {
   if (!Number.isFinite(amountMinor)) return amountMinor;
-  const factor = iso4217MinorUnitsPerMajor(currencyCode);
+  return roundWithFactor(amountMinor, iso4217MinorUnitsPerMajor(currencyCode));
+}
+
+function roundWithFactor(amountMinor: number, factor: number): number {
   const major = amountMinor / factor;
-  if (major >= 0) {
-    return Math.round(major) * factor;
-  }
+  if (major >= 0) return Math.round(major) * factor;
   return -Math.round(Math.abs(major)) * factor;
 }
 
@@ -130,7 +140,7 @@ function formatWholeMajorFromMinorPresentation(
   locale: string,
 ): string {
   const factor = iso4217MinorUnitsPerMajor(currencyCode);
-  const roundedMajor = roundAmountMinorToWholeMajorPresentation(amountMinor, currencyCode) / factor;
+  const roundedMajor = roundWithFactor(amountMinor, factor) / factor;
   return getFinanceMoneyFormatters(null, locale, false).wholeMajorNumber.format(roundedMajor);
 }
 

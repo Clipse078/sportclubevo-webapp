@@ -1,0 +1,9 @@
+{
+  "areas": ["module-review", "membership", "branding"],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "The authenticated web personal dashboard index and its existing loading skeleton move to a sibling route group with the same URL; common root and navigation remain. No native screen, shared service or API contract change.",
+  "access": "Existing authenticated root, platform redirect, active tenant/effective actor resolution, section-specific guards and rights remain unchanged. No grants, data mutations, schema or delivery changes.",
+  "verification": "Canonical route scanner, Next route typegen, 59/60 focused cases (one local Chromium launch unavailable), scoped lint and lifecycle governance passed; historical evidence preserved and new source visual/functional status reset to PENDING. Existing exact signed-in role and paired performance checks remain mandatory. No native device or hosted acceptance claimed.",
+  "backlog": "docs/roadmap/SCE-CR084-ADAPTIVE-NAVIGATION.md"
+}

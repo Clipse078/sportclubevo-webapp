@@ -19,6 +19,42 @@ export type SceDs206RouteInventoryEntry = {
 
 export const SCE_DS2_06_ROUTE_INVENTORY: SceDs206RouteInventoryEntry[] = [
   {
+    "route": "/dashboard/finance/budget",
+    "source": "app/(admin)/(finance-budget)/dashboard/finance/budget/page.tsx",
+    "pageArchitecture": "canonical",
+    "headerFinanceAligned": true,
+    "tabsFinanceAligned": true,
+    "typographyConsistent": true,
+    "colorsContrastRisk": false,
+    "interactionsLegacy": false,
+    "priority": "Low",
+    "action": "none"
+  },
+  {
+    "route": "/dashboard",
+    "source": "app/(admin)/(personal-dashboard)/dashboard/page.tsx",
+    "pageArchitecture": "canonical",
+    "headerFinanceAligned": true,
+    "tabsFinanceAligned": false,
+    "typographyConsistent": true,
+    "colorsContrastRisk": false,
+    "interactionsLegacy": false,
+    "priority": "Low",
+    "action": "DS2-07: align header/tabs tokens"
+  },
+  {
+    "route": "/dashboard/workspace",
+    "source": "app/(admin)/(workspace-index)/dashboard/workspace/page.tsx",
+    "pageArchitecture": "canonical",
+    "headerFinanceAligned": true,
+    "tabsFinanceAligned": false,
+    "typographyConsistent": true,
+    "colorsContrastRisk": false,
+    "interactionsLegacy": true,
+    "priority": "Low",
+    "action": "DS2-07: align header/tabs tokens"
+  },
+  {
     "route": "/admin",
     "source": "app/(admin)/admin/page.tsx",
     "pageArchitecture": "canonical",
@@ -41,18 +77,6 @@ export const SCE_DS2_06_ROUTE_INVENTORY: SceDs206RouteInventoryEntry[] = [
     "interactionsLegacy": false,
     "priority": "Low",
     "action": "redirect alias → /login?callbackUrl=:param (not a visual surface)"
-  },
-  {
-    "route": "/dashboard",
-    "source": "app/(admin)/dashboard/(personal-dashboard)/page.tsx",
-    "pageArchitecture": "canonical",
-    "headerFinanceAligned": true,
-    "tabsFinanceAligned": false,
-    "typographyConsistent": true,
-    "colorsContrastRisk": false,
-    "interactionsLegacy": false,
-    "priority": "Low",
-    "action": "DS2-07: align header/tabs tokens"
   },
   {
     "route": "/dashboard/account",
@@ -1025,18 +1049,6 @@ export const SCE_DS2_06_ROUTE_INVENTORY: SceDs206RouteInventoryEntry[] = [
     "interactionsLegacy": false,
     "priority": "Low",
     "action": "DS2-07: align header/tabs tokens"
-  },
-  {
-    "route": "/dashboard/finance/budget",
-    "source": "app/(admin)/dashboard/finance/budget/page.tsx",
-    "pageArchitecture": "canonical",
-    "headerFinanceAligned": true,
-    "tabsFinanceAligned": true,
-    "typographyConsistent": true,
-    "colorsContrastRisk": false,
-    "interactionsLegacy": false,
-    "priority": "Low",
-    "action": "none"
   },
   {
     "route": "/dashboard/finance/commitments/approvals",
@@ -2607,18 +2619,6 @@ export const SCE_DS2_06_ROUTE_INVENTORY: SceDs206RouteInventoryEntry[] = [
     "typographyConsistent": true,
     "colorsContrastRisk": false,
     "interactionsLegacy": false,
-    "priority": "Low",
-    "action": "DS2-07: align header/tabs tokens"
-  },
-  {
-    "route": "/dashboard/workspace",
-    "source": "app/(admin)/dashboard/workspace/page.tsx",
-    "pageArchitecture": "canonical",
-    "headerFinanceAligned": true,
-    "tabsFinanceAligned": false,
-    "typographyConsistent": true,
-    "colorsContrastRisk": false,
-    "interactionsLegacy": true,
     "priority": "Low",
     "action": "DS2-07: align header/tabs tokens"
   },

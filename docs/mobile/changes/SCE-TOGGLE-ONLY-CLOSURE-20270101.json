@@ -1,0 +1,9 @@
+{
+  "areas": ["membership", "schedule", "branding", "module-review"],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Web management, local workspace preferences, existing selection state and canonical design controls only. No native API or client contract changes.",
+  "access": "Existing tenant and team scope, required and disabled form controls, explicit confirmation and write boundaries are preserved; no new data authority.",
+  "verification": "Local static governance and mounted selection tests pass; an unavailable local guarded database test is explicitly not acceptance. Exact focused, browser, hosted smoke and independent quality evidence remain mandatory.",
+  "backlog": "docs/roadmap/SCE-TOGGLE-ONLY-CLOSURE-20270101.md"
+}

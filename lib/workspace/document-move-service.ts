@@ -19,6 +19,7 @@ export type WorkspaceDocumentMoveServiceErrorCode =
   | "INVALID_LIFECYCLE_STATE"
   | "INVALID_DESTINATION"
   | "MOVE_DENIED"
+  | "SOURCE_FOLDER_CHANGED"
   | "MOVE_FAILED";
 
 export class WorkspaceDocumentMoveServiceError extends Error {
@@ -43,6 +44,7 @@ export async function moveWorkspaceDocument(input: {
   actor: WorkspaceActorContext;
   documentId: string;
   newFolderId: string | null;
+  expectedSourceFolderId?: string | null;
 }): Promise<{ documentId: string; folderId: string | null }> {
   const tenantId = input.tenantId.trim();
   const actorUserId = input.actorUserId.trim();
@@ -54,6 +56,21 @@ export async function moveWorkspaceDocument(input: {
       "INVALID_INPUT",
       "Ungültige Eingabe.",
     );
+  }
+
+  // Defense in depth: the API actor, graph and audit actor must describe the
+  // same effective tenant/user even for existing single-file clients.
+  if (input.actor.identity.tenantId !== tenantId ||
+      input.actor.graph.tenantId !== tenantId ||
+      input.actor.identity.userId !== actorUserId) {
+    throw new WorkspaceDocumentMoveServiceError(
+      "TENANT_FORBIDDEN",
+      "Der Mandanten- oder Benutzerkontext ist ungültig.",
+    );
+  }
+  const graphDocument = input.actor.graph.documents.get(documentId);
+  if (!graphDocument) {
+    throw new WorkspaceDocumentMoveServiceError("DOCUMENT_NOT_FOUND", "Dokument nicht gefunden.");
   }
 
   const existing = await prisma.workspaceDocument.findUnique({
@@ -90,8 +107,16 @@ export async function moveWorkspaceDocument(input: {
     );
   }
 
-  if (existing.folderId === newFolderId) {
-    return { documentId: existing.id, folderId: existing.folderId };
+  // The move evaluator must compare the actual source envelope, regardless
+  // of whether the client supplied the optional source precondition. Never
+  // authorize against a graph captured before a concurrent folder change.
+  if (graphDocument.folderId !== existing.folderId ||
+      (input.expectedSourceFolderId !== undefined &&
+       existing.folderId !== input.expectedSourceFolderId)) {
+    throw new WorkspaceDocumentMoveServiceError(
+      "SOURCE_FOLDER_CHANGED",
+      "Das Dokument wurde zwischenzeitlich verschoben. Bitte aktualisieren.",
+    );
   }
 
   if (newFolderId) {
@@ -128,6 +153,10 @@ export async function moveWorkspaceDocument(input: {
     throw error;
   }
 
+  if (existing.folderId === newFolderId) {
+    return { documentId: existing.id, folderId: existing.folderId };
+  }
+
   const duplicate = await prisma.workspaceDocument.findFirst({
     where: {
       tenantId,
@@ -151,6 +180,7 @@ export async function moveWorkspaceDocument(input: {
       where: {
         id: documentId,
         tenantId,
+        folderId: existing.folderId,
         status: WorkspaceDocumentStatus.ACTIVE,
         trashedAt: null,
         archivedAt: null,
@@ -163,8 +193,8 @@ export async function moveWorkspaceDocument(input: {
 
     if (result.count !== 1) {
       throw new WorkspaceDocumentMoveServiceError(
-        "MOVE_FAILED",
-        "Das Dokument konnte nicht verschoben werden.",
+        input.expectedSourceFolderId !== undefined ? "SOURCE_FOLDER_CHANGED" : "MOVE_FAILED",
+        "Das Dokument konnte nicht verschoben werden. Bitte aktualisieren.",
       );
     }
 

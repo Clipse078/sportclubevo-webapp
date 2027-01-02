@@ -1,5 +1,9 @@
 {
   "Workspace": {
+    "folderReadOnly": {
+      "label": "Sola lettura",
+      "hint": "Puoi consultare questa cartella. Il caricamento e la creazione di cartelle richiedono il diritto di modifica."
+    },
     "table": {
       "fileTypeLabel": "Tipo di file",
       "nameHeader": "Nome",
@@ -24,14 +28,20 @@
       "clearFilters": "Ripristina filtri",
       "bulkSelection": "Selezione multipla",
       "bulkSelectedCount": "{count, plural, one {# file selezionato} other {# file selezionati}}",
-      "bulkSelectVisible": "Seleziona tutti i visibili",
+      "paginationLabel": "Pagine dei file",
+      "paginationRange": "{first}–{last} di {total} file",
+      "paginationPrevious": "Pagina precedente dei file",
+      "paginationNext": "Pagina successiva dei file",
+      "bulkSelectVisible": "Seleziona tutti i risultati",
       "bulkClear": "Cancella selezione",
       "bulkCopyLinks": "Copia link",
       "bulkLinkHint": "I link interni funzionano solo con i diritti di accesso esistenti.",
       "bulkLimit": "Massimo {count} file per selezione.",
       "bulkCopied": "{count, plural, one {# link copiato} other {# link copiati}}",
       "bulkCopyFailed": "Impossibile copiare i link. Riprova.",
-      "bulkSelectDocument": "Seleziona file: {name}"
+      "bulkSelectDocument": "Seleziona file: {name}",
+      "bulkMove": "Sposta file",
+      "bulkMoveLimit": "Seleziona da 2 a {count} file modificabili nella stessa cartella."
     },
     "preview": {
       "retryPreview": "Riprova",
@@ -110,6 +120,30 @@
     "access": {
       "whoHasAccessHeading": "Chi ha accesso?",
       "directGrantsHeading": "Diretto su questa risorsa"
+    },
+    "batchMove": {
+      "title": "Sposta {count} file",
+      "description": "Scegli una cartella di destinazione e verifica gli accessi prima di spostare i file.",
+      "selectedFiles": "File selezionati",
+      "destination": "Cartella di destinazione",
+      "chooseFolder": "Scegli una cartella",
+      "cancel": "Annulla",
+      "check": "Verifica accessi",
+      "confirm": "Conferma spostamento",
+      "closeRefresh": "Chiudi e aggiorna",
+      "scopeChanged": "I file o le autorizzazioni sono cambiati. Chiudi la finestra e seleziona di nuovo i file.",
+      "checking": "Verifica degli accessi…",
+      "denied": "Almeno un file non può essere spostato. Nessun file è stato spostato.",
+      "unavailable": "Impossibile confermare la verifica. Nessun file è stato spostato.",
+      "ready": "Accessi verificati per {count} file.",
+      "reduction": "Gli accessi potrebbero essere ridotti per {count} file.",
+      "confirmHint": "I file vengono spostati uno alla volta e le autorizzazioni vengono verificate di nuovo. In caso di errore l’operazione si interrompe; i file già spostati restano nella destinazione.",
+      "progress": "{count} di {total} file spostati…",
+      "moved": "{count} di {total} file spostati.",
+      "rejected": "Non spostato: {name}. Operazione interrotta.",
+      "unconfirmed": "Spostamento non confermato: {name}. Verifica la posizione attuale.",
+      "notAttempted": "{count, plural, one {# file non elaborato.} other {# file non elaborati.}}",
+      "refreshHint": "Aggiorna l’elenco per verificare lo stato attuale. Nessun nuovo tentativo automatico."
     }
   },
   "PersonalDashboard": {
@@ -715,6 +749,9 @@
     "budget": {
       "pageTitle": "Budget",
       "pageDescription": "Importi pianificati per conto e anno finanziario. L'approvazione stabilisce la baseline protetta.",
+      "fundingNavigation": "Navigazione dei budget stagionali",
+      "seasonFundingJump": "Pianificare i budget stagionali",
+      "crossYearFundingJump": "Budget stagionali su più esercizi",
       "yearLabel": "Anno finanziario",
       "currencyLabel": "Valuta",
       "currencyUnsetHint": "Imposta una valuta base nella configurazione finanziaria così gli importi pianificati sono inequivocabili.",

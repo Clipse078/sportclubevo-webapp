@@ -4,7 +4,7 @@
 
 SCE implements the [Tulip Digital manifest](../TULIP-DIGITAL-MANIFEST.md) §§6.5–6.6 and §8.4.1. The [SCE appendix](../roadmap/SCE-Manifest-v2.md) defines product-specific access and release controls. All colour literals and references to copper below describe default theme values. Resolve shared defaults, then project colours, then validated customer overrides. Keep geometry, typography hierarchy, navigation, toggles, focus behaviour and interaction patterns consistent. Preserve original tenant logos.
 
-**Selection controls:** New user-facing binary settings use the shared labelled toggle/switch. For explicit multi-file or multi-row selection, use a keyboard-accessible pressed-state selection toggle with visible state and a 44px touch target, rather than a checkbox control. Keep row navigation and selection separate. An authored task/checklist item remains content and is not a form-setting control.
+**Selection controls:** Every independent user-facing Boolean state, including multi-file/multi-row selection and interactive checklist completion, uses the canonical labelled switch (`SwitchToggle`, `SwitchThumb` or `NativeSwitch`) with accessible checked state, keyboard operation and a 44px touch target. Keep row navigation and selection separate. Non-interactive text/list markers are content, not form controls; they must not become clickable checkboxes. See the toggle-only interaction standard below.
 
 Use Sunrise gradient accents for signature vector icons and restrained surface gradients for hierarchy. Use currentColor for small utility glyphs. Test solid fallbacks and contrast across each gradient. Keep status chips flat with a label and icon.
 
@@ -71,8 +71,9 @@ The product owner requires **toggles, never checkboxes** across SportClubEvo, in
 
 - Use clear on/off or selected/unselected labels; preserve independent and bulk selection, clear/reset, keyboard, focus, disabled and required behaviour. No selection based on visual colour alone.
 - For consequential actions (publication, consent, review, finance), default confirmation off, disclose the effect and require a separate explicit commit action. Changing reviewed inputs invalidates confirmation.
+- The canonical minimum is measured on the actual control (44×44 CSS px); use `touchTarget="comfortable"` on dense staff, roster, registration and rollover controls for a 48×48 hit area while retaining the switch's painted track and thumb. Verify the actual bounding box and horizontal fit at 320, 390 and desktop widths, not just a CSS class.
 - Check desktop, phone, touch and keyboard, native form submission/validation if applicable, accessible names and switch state, focus, long labels and tenant themes. Report actual workflow evidence. Do not weaken tests, grant permissions, auto-confirm or mutate stored values during migration.
-- Historic DS checkbox allowlists exist only for legacy migration tracking. The stronger rule in AGENTS.md is authoritative for changed and new product UI.
+- The current governance permits only the private native input implementation used by NativeSwitch; historical DS package snapshots are migration history, not exemptions. The rule in AGENTS.md and the canonical SCE-DESIGN-SYSTEM.md is authoritative.
 
 ## Layout and interactions
 

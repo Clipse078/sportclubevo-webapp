@@ -1,6 +1,6 @@
 "use client";
 
-import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import { memo, useCallback, useLayoutEffect, useMemo, useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Check, GripVertical, X, ChevronDown } from "lucide-react";
 import { clubDevelopmentFetchJson } from "@/lib/club-development/client-fetch";
@@ -161,9 +161,8 @@ export default function BacklogOrder({ rows, onClose, targetId, kind = "backlog"
       <div className="sr-only" role="status">{message}</div>
       <div className="sticky top-28 z-10 [@media(max-height:680px)]:gap-1 [@media(max-height:680px)]:py-1 flex flex-wrap items-center gap-2 border-y border-[var(--border)] bg-white py-2">
         <label className="flex min-h-11 items-center gap-2 px-1 text-sm font-semibold [@media(max-height:680px)]:text-xs">
-          <SceCheckbox aria-label="Alle auswählen" className="size-4 accent-[var(--sce-primary)]"
-            ref={input => { if (input) input.indeterminate = selected.size > 0 && selected.size < order.length; }}
-            checked={selected.size === order.length} disabled={locked}
+          <NativeSwitch aria-label="Alle auswählen"
+            checked={order.length > 0 && selected.size === order.length} disabled={locked || order.length === 0}
             onChange={event => { anchor.current = null; setToolsOpen(false); setSelected(new Set(event.target.checked ? order.map(row => row.id) : [])); }} />
           <span aria-live="polite" className={selected.size && !reload ? "max-sm:sr-only [@media(max-height:680px)]:sr-only" : undefined}>{selected.size ? selected.size + " ausgewählt" : order.length + " " + noun}</span>
         </label>
@@ -227,9 +226,9 @@ export default function BacklogOrder({ rows, onClose, targetId, kind = "backlog"
               ${preview?.from === i ? "bg-[var(--surface-2)]" : ""}
               ${preview?.to === i && landing !== -1 && i !== preview.from ? (i < preview.from ? "shadow-[inset_0_3px_var(--sce-primary)]" : "shadow-[inset_0_-3px_var(--sce-primary)]") : ""}`}>
             <div className="flex min-w-0 flex-1 items-center gap-1">
-              <SceCheckbox className="ml-2 size-4 shrink-0 accent-[var(--sce-primary)]" checked={selected.has(row.id)}
+              <label className="ml-2 inline-flex min-h-11 items-center shrink-0"><NativeSwitch checked={selected.has(row.id)}
                 aria-label={"Auswählen · " + row.title} disabled={locked} onChange={() => {}}
-                onClick={event => select(i, event.shiftKey, true)} />
+                onClick={event => select(i, event.shiftKey, true)} /></label>
               <button type="button" aria-label={"Verschieben · " + row.title}
                 title="Ziehen oder mit Pfeiltasten verschieben"
                 disabled={pending || reload || !!position}

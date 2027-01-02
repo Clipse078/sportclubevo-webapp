@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { PersonalAttention } from "@/components/ui/dashboard";
+import { PersonalAttention } from "@/components/ui/dashboard/PersonalAttention";
 import SceWorkspaceSectionShell from "@/components/sce/workspace/SceWorkspaceSectionShell";
 import { loadPersonalDashboardAttentionSectionOutcome } from "@/lib/dashboard/personal-dashboard-section-status";
 import { PersonalDashboardSectionRetry } from "../PersonalDashboardSectionRetry";
@@ -8,7 +8,7 @@ import {
   type ClubDashboardSectionsBaseProps,
 } from "./ClubDashboardSectionContext";
 
-export default async function ClubDashboardAttentionSectionAsync(
+export async function loadClubDashboardAttentionSectionAsyncNode(
   props: ClubDashboardSectionsBaseProps,
 ) {
   const [tAttention, tSection, outcome] = await Promise.all([
@@ -61,4 +61,8 @@ export default async function ClubDashboardAttentionSectionAsync(
       </div>
     </SceWorkspaceSectionShell>
   );
+}
+
+export default async function ClubDashboardAttentionSectionAsync(props: ClubDashboardSectionsBaseProps) {
+  return loadClubDashboardAttentionSectionAsyncNode(props);
 }

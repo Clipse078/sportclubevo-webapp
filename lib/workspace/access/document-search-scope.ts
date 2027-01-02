@@ -39,16 +39,24 @@ const literal = (value: string) => value.replace(/[\\%_]/g, "\\$&");
  */
 async function loadSearchGraph(tenantId: string, kind: "document" | "folder", text: string) {
   const conditions = text.trim().split(/\s+/).map(word => Prisma.sql`r."name" ILIKE ${"%" + literal(word) + "%"}`);
+  // Current version IDs and scan version IDs are unique. Use null-safe set
+  // membership for the exact (version, document) and clean-scan checks.
+  // COALESCE keeps membership as a subplan instead of a flattenable join;
+  // this avoids repeated tenant-wide index scans on poorly estimated corpora.
+  // A missing current version, missing scan, or wrong tenant never matches.
   const candidates = kind === "document" ? Prisma.sql`
     SELECT r."id", r."name", r."folderId", r."accessInheritanceMode"
     FROM "WorkspaceDocument" r
-    JOIN "WorkspaceDocumentVersion" v ON v."id" = r."currentVersionId"
-      AND v."documentId" = r."id" AND v."tenantId" = r."tenantId"
-    JOIN "WorkspaceDocumentVersionScan" s ON s."workspaceDocumentVersionId" = v."id"
-      AND s."tenantId" = r."tenantId"
     WHERE r."tenantId" = ${tenantId} AND r."status" = 'ACTIVE'
       AND r."archivedAt" IS NULL AND r."trashedAt" IS NULL
-      AND v."status" = 'CURRENT' AND s."state" = 'CLEAN'
+      AND COALESCE((r."currentVersionId", r."id") IN (
+        SELECT v."id", v."documentId" FROM "WorkspaceDocumentVersion" v
+        WHERE v."tenantId" = ${tenantId} AND v."status" = 'CURRENT'
+          AND COALESCE(v."id" IN (
+            SELECT s."workspaceDocumentVersionId" FROM "WorkspaceDocumentVersionScan" s
+            WHERE s."tenantId" = ${tenantId} AND s."state" = 'CLEAN'
+          ), FALSE)
+      ), FALSE)
       AND ${Prisma.join(conditions, " AND ")}
   ` : Prisma.sql`
     SELECT r."id", r."name", r."parentId", r."accessInheritanceMode"
@@ -76,10 +84,10 @@ async function loadSearchGraph(tenantId: string, kind: "document" | "folder", te
       WHERE g."tenantId" = ${tenantId}
         AND (g."folderId" IN (SELECT "id" FROM ancestors) ${documentGrants})
     )
-    SELECT jsonb_build_object(
-      'candidates', COALESCE((SELECT jsonb_agg(to_jsonb(c)) FROM candidates c), '[]'::jsonb),
-      'folders', COALESCE((SELECT jsonb_agg(to_jsonb(a)) FROM ancestors a), '[]'::jsonb),
-      'grants', COALESCE((SELECT jsonb_agg(to_jsonb(g)) FROM grants g), '[]'::jsonb)
+    SELECT json_build_object(
+      'candidates', COALESCE((SELECT json_agg(c) FROM candidates c), '[]'::json),
+      'folders', COALESCE((SELECT json_agg(a) FROM ancestors a), '[]'::json),
+      'grants', COALESCE((SELECT json_agg(g) FROM grants g), '[]'::json)
     ) AS payload
   `);
   const graph = createEmptyWorkspaceResourceGraph(tenantId);

@@ -1,5 +1,24 @@
 {
-  "lifecycle": [],
+  "lifecycle": [
+    {
+      "sourceFile": "app/(admin)/dashboard/(personal-dashboard)/page.tsx",
+      "change": "MOVED",
+      "destinationSource": "app/(admin)/(personal-dashboard)/dashboard/page.tsx",
+      "rationale": "Keep the authenticated dashboard URL and route-specific loading UI while removing the redundant neutral ancestor loading boundary from the personal index only."
+    },
+    {
+      "sourceFile": "app/(admin)/dashboard/finance/budget/page.tsx",
+      "change": "MOVED",
+      "destinationSource": "app/(admin)/(finance-budget)/dashboard/finance/budget/page.tsx",
+      "rationale": "Preserve the authenticated finance budget URL, season provider, permission checks and neutral loading UI while resolving season and page data together without the redundant async layout fragment."
+    },
+    {
+      "sourceFile": "app/(admin)/dashboard/workspace/page.tsx",
+      "change": "MOVED",
+      "destinationSource": "app/(admin)/(workspace-index)/dashboard/workspace/page.tsx",
+      "rationale": "Preserve the authenticated workspace URL, permissions and inspector routes; move only the index outside the redundant ancestor loading boundary so fast data can render immediately."
+    }
+  ],
   "recordOverrides": {
     "app/(admin)/dashboard/dokumentation/p/[pageId]/v/[versionId]/page.tsx": {
       "architecture": "NOT_APPLICABLE",

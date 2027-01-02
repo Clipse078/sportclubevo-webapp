@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import PlanningHubLoadingShell from "@/components/admin/planning-hub/loading/PlanningHubLoadingShell";
 import PlanningHubLoadingRing from "@/components/admin/planning-hub/loading/PlanningHubLoadingRing";
 import PlanningHubLoadingProgressRail from "@/components/admin/planning-hub/loading/PlanningHubLoadingProgressRail";
+import { SceRouteLoadingShell } from "@/components/sce/route-loading/SceRouteLoadingShell";
 import styles from "@/components/admin/planning-hub/loading/planning-hub-loading.module.css";
 
 describe("PLANNING-HUB-03D2 planner loading", () => {
@@ -54,6 +55,14 @@ describe("PLANNING-HUB-03D2 planner loading", () => {
     const rail = screen.getByTestId("planning-hub-loading-progress-rail");
     expect(rail.querySelector("[aria-valuenow]")).toBeNull();
     expect(screen.queryByText(/%/)).toBeNull();
+  });
+
+  it("announces the destination, not Wochenplaner, in a generic module loading state", () => {
+    render(<SceRouteLoadingShell title="Finanzen werden geladen …" testId="finance-loading" />);
+    const rail = screen.getByRole("progressbar", { name: "Finanzen werden geladen …" });
+    expect(rail).toHaveAttribute("aria-valuetext", "Finanzen werden geladen …");
+    expect(rail).not.toHaveAttribute("aria-valuenow");
+    expect(screen.getByRole("status")).toHaveAttribute("aria-label", "Finanzen werden geladen …");
   });
 
   it("does not show fake loading stages", () => {

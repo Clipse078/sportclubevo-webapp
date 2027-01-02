@@ -24,7 +24,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireApiPermission } from "@/lib/permissions/require-api-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { getTenantFromSession } from "@/lib/tenants/queries";
-import { logAction } from "@/lib/audit/log-action";
 import {
   registerTeamSeason,
   type RegisterTeamInput,
@@ -63,10 +62,13 @@ export async function POST(request: NextRequest) {
   }
 
   const b = body as Record<string, unknown>;
-  const mode = b.registrationMode;
-  if (mode !== undefined && mode !== "ACTIVE" && mode !== "DRAFT") return NextResponse.json({ error: "Ungültiger Registrierungsstatus." }, { status: 400 });
-  const editor = mode ? seasonEditor(access.session.user) : null;
-  if (mode && (!editor || editor.tenantId !== tenant.id || tenant.status !== "ACTIVE")) return NextResponse.json({ error: "Eigene Sitzung im aktiven Mandanten erforderlich." }, { status: 403 });
+  const requestedMode = b.registrationMode;
+  if (requestedMode !== undefined && requestedMode !== "ACTIVE" && requestedMode !== "DRAFT") return NextResponse.json({ error: "Ungültiger Registrierungsstatus." }, { status: 400 });
+  // Older HTTP clients still create active private teams, but cannot bypass
+  // the same fresh own-session and publication-review transaction.
+  const mode = requestedMode ?? "ACTIVE";
+  const editor = seasonEditor(access.session.user);
+  if (!editor || editor.tenantId !== tenant.id || tenant.status !== "ACTIVE") return NextResponse.json({ error: "Eigene Sitzung im aktiven Mandanten erforderlich." }, { status: 403 });
 
   // ── Input extraction and basic coercion ──────────────────────────────────────
 
@@ -79,11 +81,14 @@ export async function POST(request: NextRequest) {
   }
 
   const rawOrgUnitIds = Array.isArray(b.orgUnitIds) ? b.orgUnitIds : [];
-  const orgUnitIds = rawOrgUnitIds
+  const normalizedOrgUnitIds = rawOrgUnitIds
     .filter((id): id is string => typeof id === "string" && id.trim().length > 0)
     .map((id) => id.trim());
+  // Legacy private clients did not supply the explicit primary and may have
+  // repeated an identifier. Preserve first-occurrence order, never a new grant.
+  const orgUnitIds = requestedMode === undefined ? [...new Set(normalizedOrgUnitIds)] : normalizedOrgUnitIds;
 
-  if (mode && (rawOrgUnitIds.length !== orgUnitIds.length || !validOrderedUnits(orgUnitIds, b.primaryOrgUnitId))) return NextResponse.json({ error: "Eine eindeutige Hauptorganisationseinheit muss zuerst stehen." }, { status: 400 });
+  if (requestedMode !== undefined && (rawOrgUnitIds.length !== orgUnitIds.length || !validOrderedUnits(orgUnitIds, b.primaryOrgUnitId))) return NextResponse.json({ error: "Eine eindeutige Hauptorganisationseinheit muss zuerst stehen." }, { status: 400 });
   if (orgUnitIds.length === 0) {
     return NextResponse.json(
       { error: "Mindestens eine Organisationseinheit ist erforderlich." },
@@ -127,7 +132,7 @@ export async function POST(request: NextRequest) {
   const websiteVisible = b.websiteVisible === true;
   const infoboardVisible = b.infoboardVisible === true;
   if (mode === "DRAFT" && (websiteVisible || infoboardVisible)) return NextResponse.json({ error: "Entwürfe bleiben intern." }, { status: 400 });
-  if (mode && (typeof b.websiteVisible !== "boolean" || typeof b.infoboardVisible !== "boolean")) return NextResponse.json({ error: "Ungültige Veröffentlichungseinstellungen." }, { status: 400 });
+  if (requestedMode !== undefined && (typeof b.websiteVisible !== "boolean" || typeof b.infoboardVisible !== "boolean")) return NextResponse.json({ error: "Ungültige Veröffentlichungseinstellungen." }, { status: 400 });
 
   // ── Participation type (TEAM-CREATE-02) ───────────────────────────────────
 
@@ -214,7 +219,8 @@ export async function POST(request: NextRequest) {
     tenantId: tenant.id,
     seasonId,
     orgUnitIds,
-    ...(mode && editor ? { registrationMode: mode, editor, primaryOrgUnitId: orgUnitIds[0], publicationReview: b.publicationReview } : {}),
+    registrationMode: mode, editor, primaryOrgUnitId: orgUnitIds[0], publicationReview: b.publicationReview,
+    ...(requestedMode === undefined && { legacyHttpSportDefaults: true }),
     existingTeamId,
     team: {
       name: teamName,
@@ -263,44 +269,19 @@ export async function POST(request: NextRequest) {
             registrationResult.code === "ORG_UNIT_TENANT_MISMATCH" ||
             registrationResult.code === "COMPETITION_TENANT_MISMATCH"
           ? 403
-          : validationCodes.includes(registrationResult.code)
-            ? 400
-            : 400;
+          : registrationResult.code === "UNKNOWN_ERROR"
+            ? 500
+            : validationCodes.includes(registrationResult.code)
+              ? 400
+              : 400;
 
     return NextResponse.json(
-      { error: registrationResult.message, code: registrationResult.code },
+      { error: status === 500 ? "Team konnte nicht registriert werden." : registrationResult.message, code: registrationResult.code },
       { status },
     );
   }
 
-  // ── Audit ─────────────────────────────────────────────────────────────────
-
-  await logAction({
-    actorUserId:
-      access.session.user?.effectiveUserId ?? access.session.user?.id ?? null,
-    moduleKey: "teams",
-    entityType: registrationResult.createdTeamIdentity ? "Team" : "TeamSeason",
-    entityId: registrationResult.createdTeamIdentity
-      ? registrationResult.teamId
-      : registrationResult.teamSeasonId,
-    action: "CREATE",
-      afterJson: {
-        teamId: registrationResult.teamId,
-        teamSeasonId: registrationResult.teamSeasonId,
-        slug: registrationResult.slug,
-        createdTeamIdentity: registrationResult.createdTeamIdentity,
-        seasonId,
-        orgUnitIds,
-        ...(mode && { registrationMode: mode, primaryOrgUnitId: orgUnitIds[0] }),
-        participationType,
-        ...sportOffer,
-        competitionId,
-        websiteVisible,
-        infoboardVisible,
-        hasFederationMapping: federationMapping !== null,
-        tenantId: tenant.id,
-      },
-  });
+  // The authenticated registration service already committed the audit record atomically.
 
   return NextResponse.json(
     {

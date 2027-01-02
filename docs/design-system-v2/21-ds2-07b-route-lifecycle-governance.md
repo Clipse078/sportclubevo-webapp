@@ -22,7 +22,7 @@ Authenticated browser coverage for this package: **none**.
 | Public renderable pages | 42 |
 | Public redirect aliases | 1 |
 | Route handlers | 746 |
-| Special Next.js framework files | 42 |
+| Special Next.js framework files | 41 |
 
 Redirect aliases reference a destination and are excluded from visual completion. Public pages keep public design-system rules and are not forced into authenticated workspace chrome. Print documents are an approved semantic exception.
 
@@ -130,7 +130,7 @@ None.
 | URL pattern | Architecture | Status | Priority | Source |
 | --- | --- | --- | --- | --- |
 | `/admin` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/admin/page.tsx` |
-| `/dashboard` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/(personal-dashboard)/page.tsx` |
+| `/dashboard` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/(personal-dashboard)/dashboard/page.tsx` |
 | `/dashboard/account` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/account/page.tsx` |
 | `/dashboard/activity/event/[eventId]` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/activity/event/[eventId]/page.tsx` |
 | `/dashboard/activity/training-session/[sessionId]` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/activity/training-session/[sessionId]/page.tsx` |
@@ -204,7 +204,7 @@ None.
 | `/dashboard/events/trainings/new` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/events/trainings/new/page.tsx` |
 | `/dashboard/finance` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/page.tsx` |
 | `/dashboard/finance/actuals` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/actuals/page.tsx` |
-| `/dashboard/finance/budget` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/budget/page.tsx` |
+| `/dashboard/finance/budget` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/(finance-budget)/dashboard/finance/budget/page.tsx` |
 | `/dashboard/finance/commitments` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/commitments/page.tsx` |
 | `/dashboard/finance/commitments/approvals` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/commitments/approvals/page.tsx` |
 | `/dashboard/finance/forecast` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/forecast/page.tsx` |
@@ -315,7 +315,7 @@ None.
 | `/dashboard/website/review` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/website/review/page.tsx` |
 | `/dashboard/website/settings` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/website/settings/page.tsx` |
 | `/dashboard/wochenplan` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/wochenplan/page.tsx` |
-| `/dashboard/workspace` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/workspace/page.tsx` |
+| `/dashboard/workspace` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/(workspace-index)/dashboard/workspace/page.tsx` |
 | `/dashboard/workspace/audit` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/workspace/audit/page.tsx` |
 | `/dashboard/workspace/governance/break-glass` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/workspace/governance/break-glass/page.tsx` |
 | `/tenant/[tenantSlug]/anliegen` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/tenant/[tenantSlug]/anliegen/page.tsx` |

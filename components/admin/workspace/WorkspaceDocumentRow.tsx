@@ -1,7 +1,10 @@
 "use client";
 
-import { Pencil, ToggleLeft, ToggleRight } from "lucide-react";
-import { useState } from "react";
+import { Pencil } from "lucide-react";
+import { Suspense, memo, useId, useState } from "react";
+import { WorkspaceDocumentRenameDialog } from "./WorkspaceDeferredDialogs";
+import { WorkspaceDialogLoading } from "./WorkspaceDialogLoading";
+import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import { useTranslations } from "next-intl";
 
 import type { WorkspaceDocumentListItemDto } from "@/lib/workspace/document-dto";
@@ -13,7 +16,7 @@ import type { WorkspaceListColumnPrefs } from "@/lib/workspace/ui/workspace-view
 import type { WorkspaceListDensity } from "@/lib/workspace/ui/workspace-view-preferences";
 
 import { WorkspaceDocumentActions } from "./WorkspaceDocumentActions";
-import { WorkspaceDocumentRenameDialog } from "./WorkspaceDocumentRenameDialog";
+
 import { WorkspaceFileIcon } from "./WorkspaceFileIcon";
 import {
   formatWorkspaceDate,
@@ -24,6 +27,7 @@ import { WorkspaceVersionScanBadge } from "./WorkspaceVersionScanBadge";
 type WorkspaceDocumentRowProps = {
   document: WorkspaceDocumentListItemDto;
   isSelected?: boolean;
+  rowIndex?: number;
   /** Separate explicit multi-selection toggle; never changes inspector selection. */
   bulkSelected?: boolean;
   bulkDisabled?: boolean;
@@ -34,6 +38,7 @@ type WorkspaceDocumentRowProps = {
   currentFolderLabel?: string;
   density?: WorkspaceListDensity;
   columns?: WorkspaceListColumnPrefs;
+  showInlineRename?: boolean;
   workflowCapabilities?: DocumentInspectorWorkflowCapabilitiesDto;
   taskCreateDialogProps?: Omit<
     ContextualTaskCreateDialogProps,
@@ -50,9 +55,20 @@ function renameAffordanceClass(isSelected: boolean): string {
   ].join(" ");
 }
 
-export function WorkspaceDocumentRow({
+function WorkspaceBulkRowSelection({ name, checked, disabled, onChange }: {
+  name: string; checked: boolean; disabled: boolean; onChange: () => void;
+}) {
+  const t = useTranslations("Workspace.table");
+  const id = useId();
+  return <SwitchThumb id={id} checked={checked} disabled={disabled}
+    aria-label={t("bulkSelectDocument", { name })} onChange={onChange}
+    data-testid="workspace-bulk-document-toggle" />;
+}
+
+export const WorkspaceDocumentRow = memo(function WorkspaceDocumentRow({
   document,
   isSelected = false,
+  rowIndex,
   bulkSelected,
   bulkDisabled = false,
   onToggleBulk,
@@ -62,13 +78,12 @@ export function WorkspaceDocumentRow({
   currentFolderLabel = "",
   density = "comfortable",
   columns,
+  showInlineRename = true,
   workflowCapabilities = { canCreateTask: false, canCreateRequirement: false },
   taskCreateDialogProps = null,
   onCreateRequirement,
 }: WorkspaceDocumentRowProps) {
-  const ft = useTranslations("Workspace.fileTypes");
-  const tActions = useTranslations("Workspace.actions");
-  const tTable = useTranslations("Workspace.table");
+  const t = useTranslations("Workspace");
   const [renameOpen, setRenameOpen] = useState(false);
   const currentVersion = document.currentVersion;
   const mimeType = currentVersion?.mimeType ?? "application/octet-stream";
@@ -86,25 +101,25 @@ export function WorkspaceDocumentRow({
   function getCategoryLabel(): string {
     switch (fileTypeInfo.category) {
       case "pdf":
-        return ft("pdf");
+        return t("fileTypes.pdf");
       case "word":
-        return ft("word");
+        return t("fileTypes.word");
       case "excel":
-        return ft("excel");
+        return t("fileTypes.excel");
       case "powerpoint":
-        return ft("powerpoint");
+        return t("fileTypes.powerpoint");
       case "image":
-        return ft("image");
+        return t("fileTypes.image");
       case "video":
-        return ft("video");
+        return t("fileTypes.video");
       case "audio":
-        return ft("audio");
+        return t("fileTypes.audio");
       case "archive":
-        return ft("archive");
+        return t("fileTypes.archive");
       case "text":
-        return ft("text");
+        return t("fileTypes.text");
       default:
-        return ft("unknown");
+        return t("fileTypes.unknown");
     }
   }
 
@@ -126,6 +141,7 @@ export function WorkspaceDocumentRow({
     <>
       <tr
         role="row"
+        aria-rowindex={rowIndex}
         aria-selected={isSelected}
         tabIndex={0}
         data-row-selected={isSelected ? "true" : "false"}
@@ -142,13 +158,8 @@ export function WorkspaceDocumentRow({
       >
         <td className={`w-10 pl-4 pr-1 ${cellPy}`}>
           {bulkSelected !== undefined ? (
-            <button type="button" aria-pressed={bulkSelected} disabled={bulkDisabled}
-              aria-label={tTable("bulkSelectDocument", { name: displayName })}
-              onClick={event => { event.stopPropagation(); onToggleBulk?.(document.id); }}
-              className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--text-2)] aria-pressed:border-[var(--sce-primary)] aria-pressed:text-[var(--sce-primary)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] disabled:opacity-50"
-              data-testid="workspace-bulk-document-toggle">
-              {bulkSelected ? <ToggleRight data-icon-tone="inherit" className="size-6" aria-hidden /> : <ToggleLeft data-icon-tone="inherit" className="size-6" aria-hidden />}
-            </button>
+            <WorkspaceBulkRowSelection name={displayName} checked={bulkSelected}
+              disabled={bulkDisabled} onChange={() => onToggleBulk?.(document.id)} />
           ) : <WorkspaceFileIcon category={fileTypeInfo.category} size="md" />}
         </td>
 
@@ -168,16 +179,16 @@ export function WorkspaceDocumentRow({
               </p>
               <p className="mt-0.5 text-xs text-[var(--muted)]">{getCategoryLabel()}</p>
             </div>
-            {document.canEditDocument ? (
+            {document.canEditDocument && showInlineRename ? (
               <button
                 type="button"
-                aria-label={tActions("rename")}
-                title={tActions("rename")}
+                aria-label={t("actions.rename")}
+                title={t("actions.rename")}
                 onClick={(event) => {
                   event.stopPropagation();
                   setRenameOpen(true);
                 }}
-                className={`mt-0.5 inline-flex size-11 sm:size-9 shrink-0 items-center justify-center rounded-md text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)] ${renameAffordanceClass(isSelected)}`}
+                className={`mt-0.5 hidden size-9 shrink-0 sm:inline-flex sm:pointer-coarse:size-11 items-center justify-center rounded-md text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)] ${renameAffordanceClass(isSelected)}`}
                 data-testid="workspace-row-rename"
               >
                 <Pencil className="h-3.5 w-3.5" aria-hidden />
@@ -202,7 +213,7 @@ export function WorkspaceDocumentRow({
           <td className={`hidden whitespace-nowrap px-4 text-xs tabular-nums text-[var(--muted)] lg:table-cell ${cellPy}`}>
             <div className="flex flex-col items-start gap-1">
               <span>{currentVersion ? `v${currentVersion.versionNumber}` : "—"}</span>
-              <WorkspaceVersionScanBadge scan={currentVersion?.scan} compact />
+              {currentVersion?.scan && currentVersion.scan.contentAvailabilityReason !== "AVAILABLE" ? <WorkspaceVersionScanBadge scan={currentVersion.scan} compact /> : null}
             </div>
           </td>
         ) : null}
@@ -230,13 +241,13 @@ export function WorkspaceDocumentRow({
       </tr>
 
       {document.canEditDocument && renameOpen ? (
-        <WorkspaceDocumentRenameDialog
+        <Suspense fallback={<WorkspaceDialogLoading />}><WorkspaceDocumentRenameDialog
           open={renameOpen}
           onClose={() => setRenameOpen(false)}
           documentId={document.id}
           currentName={document.name}
-        />
+        /></Suspense>
       ) : null}
     </>
   );
-}
+});

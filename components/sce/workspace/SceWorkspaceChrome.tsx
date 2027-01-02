@@ -5,6 +5,8 @@ import { SceWorkspaceHeader, type SceWorkspaceHeaderProps } from "./SceWorkspace
 
 export type SceWorkspaceChromeProps = {
   breadcrumbs?: SceBreadcrumbItem[];
+  /** Responsive presentation for a root workspace with equivalent navigation in the app shell. */
+  breadcrumbsClassName?: string;
   header?: SceWorkspaceHeaderProps;
   contextTabs?: ReactNode;
   children?: ReactNode;
@@ -20,6 +22,7 @@ export type SceWorkspaceChromeProps = {
  */
 export function SceWorkspaceChrome({
   breadcrumbs,
+  breadcrumbsClassName,
   header,
   contextTabs,
   children,
@@ -34,7 +37,7 @@ export function SceWorkspaceChrome({
       data-testid="sce-workspace-chrome"
     >
       {breadcrumbs && breadcrumbs.length > 0 ? (
-        <SceBreadcrumbs items={breadcrumbs} />
+        <SceBreadcrumbs items={breadcrumbs} className={breadcrumbsClassName} />
       ) : null}
       {header ? <SceWorkspaceHeader {...header} /> : null}
       {contextTabs ? (

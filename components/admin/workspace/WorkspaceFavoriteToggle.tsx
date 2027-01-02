@@ -38,7 +38,7 @@ export function WorkspaceFavoriteToggle({
         event.stopPropagation();
         void toggleFavorite(resourceType, resourceId);
       }}
-      className={`inline-flex items-center gap-1.5 rounded-lg text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)] disabled:opacity-50 ${
+      className={`inline-flex items-center gap-1.5 rounded-lg text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)] disabled:cursor-not-allowed disabled:text-[var(--muted)] ${
         iconOnly
           ? "h-8 w-8 justify-center text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
           : "px-2 py-1.5 text-[var(--text-2)] hover:bg-[var(--surface-2)]"
