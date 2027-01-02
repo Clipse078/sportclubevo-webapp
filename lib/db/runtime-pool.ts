@@ -1,3 +1,4 @@
+import { verifiedRuntimeUrl } from "./verified-runtime-url";
 import { Pool } from "@/lib/db/driver";
 import { capacityPreview, startupTimingPreview, monitorPool, poolLimits } from "./preview-capacity";
 import { requireSafeTestDatabaseUrlForPrisma } from "@/lib/test/safe-test-database";
@@ -28,7 +29,7 @@ export function getPool(): Pool {
 
   const poolInitStartedMs = sceHotfixLogin01TraceEnabled() ? Date.now() : 0;
   const limited = capacityPreview();
-  const pool = new Pool({ connectionString, ...(limited ? poolLimits : {}) });
+  const pool = new Pool({ connectionString: runtimeConnection.variable === "TEST_DATABASE_URL" ? connectionString : verifiedRuntimeUrl(connectionString), ...(limited ? poolLimits : {}) });
   if (limited) monitorPool(pool);
   if (sceHotfixLogin01TraceEnabled()) {
     pool.once("connect", () => {
