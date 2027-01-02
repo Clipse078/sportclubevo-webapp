@@ -561,6 +561,8 @@ jobs:
             node -e 'const r=require("/tmp/sce-directory-postgres.json"); if(r.numPassedTests!==5 || r.numTotalTests!==5 || !r.success)process.exit(1); console.log("Structured directory exact PostgreSQL: 5 passed, none skipped.")'
             TEST_DATABASE_URL="$DATABASE_URL_VERIFICATION" SCE_PERMISSION_RENDER_REAL_POSTGRES=1 node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile=/tmp/sce-render-permissions-postgres.json lib/permissions/services/__tests__/render-permission-snapshot-db.test.ts
             node -e 'const r=require("/tmp/sce-render-permissions-postgres.json"); if(r.numPassedTests!==8 || r.numTotalTests!==8 || !r.success)process.exit(1); console.log("Render permission and linked person exact PostgreSQL: 8 passed, none skipped.")'
+            TEST_DATABASE_URL="$DATABASE_URL_VERIFICATION" SCE_PERMISSION_RENDER_REAL_POSTGRES=1 node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile=/tmp/sce-context-identity-postgres.json lib/dashboard/personal-context/__tests__/live-context-identity-db.test.ts
+            node -e 'const r=require("/tmp/sce-context-identity-postgres.json"); if(r.numPassedTests!==7 || r.numTotalTests!==7 || !r.success)process.exit(1); console.log("Personal context exact PostgreSQL: 7 passed, none skipped.")'
           fi
           SH
       - uses: actions/upload-artifact@v4
@@ -3366,8 +3368,10 @@ jobs:
             lib/dashboard/__tests__/live-dashboard-projection-scope.test.ts \
             lib/dashboard/__tests__/sce-activity-ux-01r5-read-model-presentation.test.ts \
             lib/dashboard/__tests__/sce-perf-dashboard-02-read-model.test.ts \
+            lib/dashboard/personal-context/__tests__/personal-context.test.ts \
+            lib/dashboard/personal-context/__tests__/live-personal-context-db.test.ts \
             'app/(admin)/dashboard/__tests__/superadmin-shell-01b-dashboard-routing.test.tsx'
-          node -e 'const r=require(process.argv[1]); if(r.numPassedTests!==139 || r.numTotalTests!==139 || !r.success)process.exit(1)' "$output"
+          node -e 'const r=require(process.argv[1]); if(r.numPassedTests!==174 || r.numTotalTests!==174 || !r.success)process.exit(1)' "$output"
 
   adaptive-navigation-authenticated:
     if: >-
@@ -3446,9 +3450,10 @@ jobs:
         if: ${{ github.event.pull_request.head.ref == 'codex/stage-release-overlap-reconciliation-0101' && !cancelled() && steps.nav-candidate-build.outcome == 'success' }}
         run: |
           mkdir -p /tmp/sce-nav-paired
-          node --test scripts/stage/navigation-search-phase-probe.test.mjs
+          node --test scripts/stage/navigation-search-phase-probe.test.mjs scripts/stage/navigation-server-phase-report.test.mjs
           cp scripts/stage/adaptive-navigation-paired-lab.ts /tmp/sce-nav-paired/lab.ts
           cp scripts/stage/navigation-search-phase-probe.mjs /tmp/sce-nav-paired/navigation-search-phase-probe.mjs
+          cp scripts/stage/navigation-server-phase-{diagnostic.ts,report.mjs} /tmp/sce-nav-paired/
           cp scripts/stage/compare-adaptive-navigation-lab.mjs /tmp/sce-nav-paired/compare.mjs
       - name: Exact candidate signed-in comparative navigation lab
         id: nav-paired-candidate
@@ -3493,6 +3498,21 @@ jobs:
           curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null
           node_modules/.bin/tsx scripts/stage/adaptive-navigation-paired-lab.ts || { tail -80 /tmp/sce-nav-paired-candidate.log; exit 1; }
           cp .tmp/adaptive-navigation-paired/lab.json /tmp/sce-nav-paired/candidate.json
+          # Optional numeric phase evidence on a separate traced process AFTER all scored samples.
+          kill "$server" 2>/dev/null || true
+          wait "$server" 2>/dev/null || true
+          SCE_HOTFIX_LOGIN_01_TRACE=1 node_modules/.bin/next start --hostname 127.0.0.1 --port 3000 > /tmp/sce-nav-server-phase.log 2>&1 &
+          server=$!
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null; then break; fi
+            if ! kill -0 "$server"; then break; fi
+            sleep 1
+          done
+          if curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null; then
+            node_modules/.bin/tsx scripts/stage/navigation-server-phase-diagnostic.ts || echo 'Optional server phase diagnostic unavailable.'
+          else
+            echo 'Optional traced server unavailable.'
+          fi
           SH
       - uses: actions/upload-artifact@v4
         if: ${{ always() && github.event.pull_request.head.ref == 'codex/stage-release-overlap-reconciliation-0101' }}
@@ -3517,6 +3537,7 @@ jobs:
           bash scripts/stage/feature-build-ci.sh build
           cp /tmp/sce-nav-paired/lab.ts scripts/stage/adaptive-navigation-paired-lab.ts
           cp /tmp/sce-nav-paired/navigation-search-phase-probe.mjs scripts/stage/navigation-search-phase-probe.mjs
+          cp /tmp/sce-nav-paired/navigation-server-phase-{diagnostic.ts,report.mjs} scripts/stage/
           env -i PATH="$PATH" HOME="$HOME" CI=true APP_ENV=local NEXT_TELEMETRY_DISABLED=1 SCE_NAV_LAB_MODE=baseline SCE_NAV_LAB_SHA="$SCE_NAV_LAB_SHA" bash -euo pipefail <<'SH'
           export DATABASE_URL_VERIFICATION='postgresql://fca:fca_dev@127.0.0.1:5432/sce_ds2_07g_verification'
           export DATABASE_URL="$DATABASE_URL_VERIFICATION" DIRECT_URL="$DATABASE_URL_VERIFICATION"
@@ -3554,6 +3575,21 @@ jobs:
           curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null
           node_modules/.bin/tsx scripts/stage/adaptive-navigation-paired-lab.ts || { tail -80 /tmp/sce-nav-paired-baseline.log; exit 1; }
           cp .tmp/adaptive-navigation-paired/lab.json /tmp/sce-nav-paired/baseline.json
+          # Optional numeric phase evidence on a separate traced process AFTER all scored samples.
+          kill "$server" 2>/dev/null || true
+          wait "$server" 2>/dev/null || true
+          SCE_HOTFIX_LOGIN_01_TRACE=1 node_modules/.bin/next start --hostname 127.0.0.1 --port 3000 > /tmp/sce-nav-server-phase.log 2>&1 &
+          server=$!
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null; then break; fi
+            if ! kill -0 "$server"; then break; fi
+            sleep 1
+          done
+          if curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null; then
+            node_modules/.bin/tsx scripts/stage/navigation-server-phase-diagnostic.ts || echo 'Optional server phase diagnostic unavailable.'
+          else
+            echo 'Optional traced server unavailable.'
+          fi
           SH
       - name: Compare exact CR084 lab budgets and paired signals
         if: ${{ !cancelled() && steps.nav-paired-baseline.outcome == 'success' }}

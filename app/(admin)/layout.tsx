@@ -38,26 +38,22 @@ type AdminLayoutProps = {
 
 export const dynamic = "force-dynamic";
 
+function traceNavigationRead<T>(step: string, read: () => Promise<T>): Promise<T> {
+  return sceHotfixLogin01TraceEnabled() ? runWithSceHotfixLogin01Trace(step, read) : read();
+}
+
 function loadNavigation(userId: string, actorUserId: string, activeTenantId: string | null) {
   // Start the identity and permission reads together with the tenant context. Retain early failures until joined.
   return Promise.all([
-    getPersonProfileByUserIdCached(userId, activeTenantId),
-    resolveShellNavigationPermissionKeys({ effectiveUserId: actorUserId, activeTenantId }),
+    traceNavigationRead("layout-nav-profile", () => getPersonProfileByUserIdCached(userId, activeTenantId)),
+    traceNavigationRead("layout-nav-permissions", () =>
+      resolveShellNavigationPermissionKeys({ effectiveUserId: actorUserId, activeTenantId })),
     activeTenantId
-      ? sceHotfixLogin01TraceEnabled()
-        ? runWithSceHotfixLogin01Trace("layout-participation-nav", () =>
-            resolvePersonalParticipationNavCapability({
-              tenantId: activeTenantId,
-              userId,
-            }),
-          )
-        : resolvePersonalParticipationNavCapability({
-            tenantId: activeTenantId,
-            userId,
-          })
+      ? traceNavigationRead("layout-participation-nav", () =>
+          resolvePersonalParticipationNavCapability({ tenantId: activeTenantId, userId }))
       : Promise.resolve(false),
     activeTenantId
-      ? userHasVereinsleitungNavigationAccess(actorUserId, activeTenantId)
+      ? traceNavigationRead("layout-nav-vereinsleitung", () => userHasVereinsleitungNavigationAccess(actorUserId, activeTenantId))
       : Promise.resolve(false),
   ]).then(values => ({ values }), (error: unknown) => ({ error }));
 }
@@ -136,6 +132,7 @@ async function AuthenticatedLayout({ children }: AdminLayoutProps) {
   // The reads were started concurrently with tenant resolution above.
   const resolvedNavigation = await navigation;
   if ("error" in resolvedNavigation) throw resolvedNavigation.error;
+  if (sceHotfixLogin01TraceEnabled()) logSceHotfixLogin01Milestone("T_LAYOUT_NAV_READY");
   const whiteEditionTheme = sceWhiteEditionThemeDataAttributes();
 
   return (

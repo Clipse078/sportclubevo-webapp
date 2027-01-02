@@ -196,13 +196,24 @@ it("revoked account and archived tenant deny all context despite stored rows", a
 it("uses bounded model reads and withholds projections when membership is revoked mid-read", async () => {
   const db = fixture.db;
   let operations = 0;
-  holder.db = db.$extends({ query: { $allModels: { async $allOperations({ args, query }) {
+  let raw = 0;
+  holder.db = db.$extends({ query: { async $queryRaw({ args, query }) {
+    raw++;
+    return query(args);
+  }, $allModels: { async $allOperations({ args, query }) {
     operations++;
     return query(args);
   } } } }) as unknown as PrismaClient;
   try {
     expect((await scope()).relevantTeamIds).toHaveLength(5);
-    expect(operations).toBe(8); // Prisma operations, not SQL count or end-to-end performance
+    expect(operations).toBe(4); // Four relationship queries.
+    expect(raw).toBe(2); // Initial and final single-statement identity.
+    operations = raw = 0;
+    const context = await load();
+    operations = raw = 0;
+    expect(await resolvePersonalContextFresh(context)).toEqual(context);
+    expect(operations).toBe(4);
+    expect(raw).toBe(1);
   } finally { holder.db = db; }
   let revoked = false;
   holder.db = db.$extends({ query: { personAssignment: { async findMany({ args, query }) {
@@ -301,7 +312,10 @@ it("revalidates each cached training resource and retains an unrelated valid row
   expect(await ids()).toEqual(["training-session:persist-own-session", "training-session:persist-second-session"]);
   // Warm and fresh actual local DB workload; model operations, not hosted SQL.
   const counts: Record<string, number> = {};
-  holder.db = db.$extends({ query: { $allModels: { async $allOperations({ model, args, query }) {
+  holder.db = db.$extends({ query: { async $queryRaw({ args, query }) {
+    counts.raw = (counts.raw ?? 0) + 1;
+    return query(args);
+  }, $allModels: { async $allOperations({ model, args, query }) {
     counts[model] = (counts[model] ?? 0) + 1;
     return query(args);
   } } } }) as unknown as PrismaClient;
@@ -321,7 +335,7 @@ it("revalidates each cached training resource and retains an unrelated valid row
         if (i >= 3) {
           durations[name].push(performance.now() - start);
           operations[name].push(JSON.stringify({ total: Object.values(counts).reduce((sum, n) => sum + n, 0),
-            training: counts.TrainingSession ?? 0, teamSeason: counts.TeamSeason ?? 0 }));
+            training: counts.TrainingSession ?? 0, teamSeason: counts.TeamSeason ?? 0, raw: counts.raw ?? 0 }));
         }
       }
     }
@@ -333,10 +347,10 @@ it("revalidates each cached training resource and retains an unrelated valid row
     expect(new Set(operations.fresh).size).toBe(1);
     // Fresh trainer/org relationship sources plus one final account/link read.
     // No meeting-specific branding lookup on this sporting-only fixture.
-    expect(JSON.parse(operations.warm[0])).toEqual({ total: 19, training: 1, teamSeason: 0 });
+    expect(JSON.parse(operations.warm[0])).toEqual({ total: 17, training: 1, teamSeason: 0, raw: 3 });
     // One source read and one identity ref batch; no extra team metadata read.
     // BB/BC avoid unrelated match and tournament reads for a training-only actor.
-    expect(JSON.parse(operations.fresh[0])).toEqual({ total: 5, training: 2, teamSeason: 0 });
+    expect(JSON.parse(operations.fresh[0])).toEqual({ total: 5, training: 2, teamSeason: 0, raw: 0 });
   } finally { holder.db = db; }
   const own = { id: "persist-own" };
   const session = { id: "persist-own-session" };
@@ -361,7 +375,7 @@ it("revalidates each cached training resource and retains an unrelated valid row
     await db.trainingSession.update({ where: session, data: { status: "SCHEDULED", teamSeasonId: "own-season" } });
     await db.trainingSeries.update({ where: own, data: { tenantId: "alpha", teamSeasonId: "own-season", archivedAt: null, planningStage: "APPROVED" } });
   }
-});
+}, 30_000); // 66 isolated local DB benchmark iterations plus the revocation matrix.
 
 it("withholds stored family attention immediately on guardian, roster and policy changes", async () => {
   const db = fixture.db;

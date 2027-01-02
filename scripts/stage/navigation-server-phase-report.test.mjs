@@ -1,0 +1,25 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { serverPhaseEvents } from "./navigation-server-phase-report.mjs";
+
+test("exports only the intended visit's allowlisted numeric server events", () => {
+  const prefix = "[SCE-HOTFIX-LOGIN-01] cid=sce-nav-phase-0 ";
+  const log = [
+    prefix + "step=layout-auth elapsedMs=1 phase=start",
+    prefix + "step=layout-auth elapsedMs=7 phase=done",
+    prefix + "step=layout-nav-profile:done durationMs=4 elapsedMs=11 private=never-export",
+    prefix + "milestone=T_LAYOUT_NAV_READY elapsedMs=12",
+    prefix + "step=unapproved-identifier elapsedMs=15 phase=done",
+    prefix + "step=layout-auth elapsedMs=17 phase=failure message=private",
+    prefix + "meta=request requestClass=document-navigation accept=private",
+    "[SCE-HOTFIX-LOGIN-01] cid=sce-nav-phase-1 step=layout-auth elapsedMs=99 phase=done",
+    prefix + "ledger=db raw=private",
+  ].join("\n");
+  assert.deepEqual(serverPhaseEvents(log, 0), [
+    { step: "layout-auth", atMs: 1, phase: "start" },
+    { step: "layout-auth", atMs: 7, phase: "done" },
+    { step: "layout-nav-profile", atMs: 11, durationMs: 4, phase: "done" },
+    { milestone: "T_LAYOUT_NAV_READY", atMs: 12 },
+  ]);
+  assert.deepEqual(serverPhaseEvents(log, 2), []);
+});
