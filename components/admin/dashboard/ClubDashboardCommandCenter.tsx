@@ -90,7 +90,7 @@ async function loadClubDashboardWorkspace(props: ClubDashboardSectionsBaseProps)
     runWithSceHotfixLogin01Trace("workspace-programme", () => loadClubDashboardProgrammeSectionAsyncNode(props)),
     runWithSceHotfixLogin01Trace("workspace-tasks", () => loadClubDashboardTasksSectionAsyncNode(props)),
     runWithSceHotfixLogin01Trace("workspace-attention", () => loadClubDashboardAttentionSectionAsyncNode(props)),
-    loadClubDashboardQuickAccessSectionAsyncNode(props),
+    runWithSceHotfixLogin01Trace("workspace-quickaccess", () => loadClubDashboardQuickAccessSectionAsyncNode(props)),
   ]);
   logSceHotfixLogin01Milestone("T_WORKSPACE_READY");
   return { programme, tasks, attention, quickAccess, authorizedMs };
