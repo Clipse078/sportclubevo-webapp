@@ -8,8 +8,10 @@ import {FamilyOfferReviewPanel} from "../FamilyOfferReviewPanel";
 
 const version="2027-01-01T00:00:00.000Z",season="2026-27";
 const members=[{key:"member:a",tariff:"Junior",role:"discount" as const},{key:"member:b",tariff:"Junior",role:"discount" as const}];
+const rows=members.map((member,i)=>({...member,name:i?"Fixture B":"Fixture A",rank:i+1,duesMinor:35000,
+  excludedMinor:0,totalMinor:i?29000:35000,remainingDuesMinor:i?29000:35000,reductions:[],excluded:[]}));
 const quote={ok:true,value:{kind:"STAFF_REHEARSAL_ONLY",canIssue:false,season,tariffUpdatedAt:version,
-  quote:{grossMinor:70000,savingsMinor:6000,totalMinor:64000,applied:[],rows:[]},groups:[{key:"combined",items:[{name:"Fixture A"},{name:"Fixture B"}],amountMinor:64000,blocked:false}]}};
+  quote:{grossMinor:70000,savingsMinor:6000,totalMinor:64000,applied:[],rows},groups:[{key:"combined",items:rows,amountMinor:64000,blocked:false}]}};
 beforeEach(()=>{vi.resetAllMocks();mocks.context.mockResolvedValue({ok:true,season,tariffUpdatedAt:version});mocks.review.mockResolvedValue(quote);});
 afterEach(cleanup);
 describe("combined family offer review panel",()=>{
@@ -39,6 +41,32 @@ describe("combined family offer review panel",()=>{
     await act(async()=>{resolve(quote);});
     expect(screen.queryByText("Gesamtbetrag")).not.toBeInTheDocument();
     await waitFor(()=>expect(screen.getByRole("button",{name:"Angebote berechnen"})).toBeEnabled());
+  });
+  it("regroups a priced household without new requests and discards the split on recalculation",async()=>{
+    render(<FamilyOfferReviewPanel tenantId="club-a" seasonLabel="2026/27" members={members}/>);
+    const calculate=screen.getByRole("button",{name:"Angebote berechnen"});
+    await waitFor(()=>expect(calculate).toBeEnabled());
+    fireEvent.click(calculate);
+    const second=await screen.findByRole("combobox",{name:/Fixture B/});
+    fireEvent.change(second,{target:{value:"2"}});
+    expect(screen.getByText("Rechnung 2 · 1 Mitglied").parentElement).toHaveTextContent("290.00");
+    expect(screen.getByText("Rechnung 1 · 1 Mitglied").parentElement).toHaveTextContent("350.00");
+    expect(screen.getByText("Gesamtbetrag").parentElement).toHaveTextContent("640.00");
+    fireEvent.change(screen.getByRole("combobox",{name:/Fixture A/}),{target:{value:"2"}});
+    expect(screen.getByText("Rechnung 2 · 2 Mitglieder").parentElement).toHaveTextContent("640.00");
+    expect(screen.queryByText(/Rechnung 1 ·/)).toBeNull();
+    expect(mocks.review).toHaveBeenCalledOnce();
+    fireEvent.click(calculate);
+    expect(await screen.findByRole("combobox",{name:/Fixture B/})).toHaveValue("1");
+  });
+  it("holds incomplete groups instead of displaying a partial bill",async()=>{
+    mocks.review.mockResolvedValueOnce({...quote,value:{...quote.value,groups:[{key:"only",items:rows.slice(0,1)}]}});
+    render(<FamilyOfferReviewPanel tenantId="club-a" seasonLabel="2026/27" members={members}/>);
+    const calculate=screen.getByRole("button",{name:"Angebote berechnen"});
+    await waitFor(()=>expect(calculate).toBeEnabled());
+    fireEvent.click(calculate);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Aufteilung nicht verfügbar");
+    expect(screen.queryByText(/Rechnung 1 ·/)).toBeNull();
   });
   it("renders no calculate result or issue action after context denial",async()=>{
     mocks.context.mockResolvedValueOnce({ok:false,error:"Kein Zugriff"});

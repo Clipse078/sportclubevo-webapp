@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { SwitchThumb } from "@/components/ui/SwitchToggle";
+import { partitionFamilyOfferPreview } from "@/lib/finance/invoicing/family-offer-groups";
 import { money } from "@/lib/finance/invoicing/model";
 import {
   initialFamilyOfferControls, familyOfferLabel, parseFamilyOfferDraft,
@@ -131,13 +132,55 @@ function ScopedReview({tenantId,seasonLabel,members}:{tenantId:string;seasonLabe
         </div>)}
       </div>
       <div className="grid gap-2"><h4 className="font-semibold">Vorgeschlagene Rechnungen</h4>
-        {quote.groups.map((group,index)=><div key={group.key} className="rounded-lg border border-[var(--border)] p-3">
-          <div className={styles.bar}><span>Rechnung {index+1} · {group.items.length} Mitglieder</span><strong>{money(group.amountMinor)}</strong></div>
-          {group.blocked&&<p role="alert">Rechnungsgrenze überschritten. Aufteilung prüfen.</p>}
-          <p>{group.items.map(item=>item.name).join(", ")}</p>
-        </div>)}
+        <InvoiceGroups review={quote}/>
         <p>Empfängerberechtigung und Freigabe sind separat erforderlich. Diese Vorschau kann nicht fakturiert werden.</p>
       </div>
     </div>}
   </section>;
+}
+
+type StaffQuote = Extract<Response,{ok:true}>["value"];
+
+/** Local display only. Use the exact server-priced lines. Removing the
+ * comparison unmounts this state, including on tariff or member changes. */
+function InvoiceGroups({review}:{review:StaffQuote}) {
+  const id=useId();
+  const {rows}=review.quote;
+  const [numbers,setNumbers]=useState(()=>new Map(review.groups.flatMap((group,i)=>
+    group.items.map(item=>[item.key,i+1] as const))));
+  const choices=rows.map((_,i)=>i+1);
+  const groups=choices.map(number=>({
+    key:String(number),
+    memberKeys:rows.filter(row=>numbers.get(row.key)===number).map(row=>row.key),
+  })).filter(group=>group.memberKeys.length);
+  let bills:ReturnType<typeof partitionFamilyOfferPreview>;
+  try {
+    bills=partitionFamilyOfferPreview(review.quote,groups);
+  } catch {
+    return <p role="alert">Aufteilung nicht verfügbar. Bitte neu berechnen.</p>;
+  }
+  return <>
+    {rows.length>1&&<fieldset className="grid min-w-0 gap-2">
+      <legend className="font-medium">Mitglieder auf Rechnungen verteilen</legend>
+      <p>Der Familienrabatt bleibt gleich. Leere Rechnungen werden ausgeblendet.</p>
+      {rows.map((row,i)=><div key={row.key} className="grid min-w-0 items-center gap-1 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-3">
+        <label className="min-w-0 break-words" htmlFor={id+i}>{row.name} · {money(row.totalMinor)}</label>
+        <select id={id+i} className="min-h-11 min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3"
+          value={numbers.get(row.key)} onChange={event=>{
+            const next=Number(event.currentTarget.value);
+            setNumbers(previous=>new Map(previous).set(row.key,next));
+          }}>
+          {choices.map(number=><option key={number} value={number}>Rechnung {number}</option>)}
+        </select>
+      </div>)}
+    </fieldset>}
+    <div aria-live="polite" aria-atomic="true" className="grid gap-2">
+      {bills.map(group=><div key={group.key} className="min-w-0 rounded-lg border border-[var(--border)] p-3">
+        <div className={styles.bar}><span>Rechnung {group.key} · {group.items.length} {group.items.length===1?"Mitglied":"Mitglieder"}</span><strong>{money(group.amountMinor)}</strong></div>
+        {group.blocked&&<p role="alert">Rechnungsgrenze überschritten. Aufteilung prüfen.</p>}
+        {group.amountMinor===0&&<p>Kein offener Betrag. Keine Rechnung erforderlich.</p>}
+        <p className="break-words">{group.items.map(item=>item.name).join(", ")}</p>
+      </div>)}
+    </div>
+  </>;
 }

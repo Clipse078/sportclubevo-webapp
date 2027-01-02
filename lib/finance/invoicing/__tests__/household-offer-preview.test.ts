@@ -96,3 +96,17 @@ describe("CW01: canonical finance quotation adapter (no issuance)",()=>{
       .toEqual(partitionFamilyOfferPreview(b,[{key:"same",memberKeys:b.rows.map(r=>r.key)}]));
   });
 });
+
+it("conserves the household total across every three-way arrangement including empty slots",()=>{
+  const p=build();
+  for(let i=0;i<27;i++){
+    const groups=[0,1,2].map(n=>({key:String(n+1),memberKeys:p.rows
+      .filter((_,index)=>Math.floor(i/3**index)%3===n).map(row=>row.key)})).filter(g=>g.memberKeys.length);
+    const result=partitionFamilyOfferPreview(p,groups);
+    expect(result.reduce((sum,bill)=>sum+bill.amountMinor,0)).toBe(83000);
+    expect(result.flatMap(bill=>bill.items).map(item=>item.key).sort()).toEqual(p.rows.map(row=>row.key).sort());
+  }
+  const all=[{key:"all",memberKeys:p.rows.map(row=>row.key)}];
+  expect(()=>partitionFamilyOfferPreview({...p,totalMinor:p.totalMinor+1},all)).toThrow();
+  expect(()=>partitionFamilyOfferPreview({...p,rows:[...p.rows,p.rows[0]]},all)).toThrow();
+});

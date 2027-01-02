@@ -23,7 +23,7 @@ const rule = { name: "Juniors", amountMinor: 40000, kind: "Grundbeitrag", cycle:
 beforeAll(async () => {
   fixture = await familyVerificationDatabase();
   const { db } = fixture;
-  await db.tenant.createMany({ data: [tenant, foreign].map(id => ({ id, key: id, name: "Synthetic payer review club" })) });
+  await db.tenant.createMany({ data: [tenant, foreign].map(id => ({ id, key: id, name: "Synthetic payer review club", timezone: "Europe/Zurich" })) });
   await db.user.createMany({ data: [staff, denied, parentAccount, foreignStaff].map(id => ({
     id, email: id + "@test.invalid", firstName: "Synthetic", lastName: "Fixture", passwordHash: "fixture",
   })) });
@@ -134,6 +134,27 @@ describe("CW01 live staff-only payer candidate reconciliation", () => {
       expect(result.quote.savingsMinor).toBe(8000);
       expect(result.groups.reduce((sum, group) => sum + group.amountMinor, 0)).toBe(72000);
       expect(result.canIssue).toBe(false);
+    }
+  });
+
+  it("keeps a one-day membership through Zurich midnight on the autumn clock change",async()=>{
+    const {db}=fixture;
+    const where={tenantId:tenant,personId:child2};
+    const day=new Date("2027-10-31T00:00:00Z");
+    await db.personMembership.updateMany({where,data:{startsAt:day,endsAt:day}});
+    vi.useFakeTimers({toFake:["Date"]});
+    try{
+      for(const stamp of ["2027-10-30T22:00:00Z","2027-10-31T22:59:59Z"]){
+        vi.setSystemTime(new Date(stamp));
+        expect((await reviewFamilyOffer(db,ctx(),tenant,review())).quote.totalMinor).toBe(65000);
+      }
+      for(const stamp of ["2027-10-30T21:59:59Z","2027-10-31T23:00:00Z"]){
+        vi.setSystemTime(new Date(stamp));
+        await expect(reviewFamilyOffer(db,ctx(),tenant,review())).rejects.toMatchObject({status:403});
+      }
+    }finally{
+      vi.useRealTimers();
+      await db.personMembership.updateMany({where,data:{startsAt:new Date("2020-01-01"),endsAt:null}});
     }
   });
 

@@ -2,14 +2,15 @@ import type { Prisma } from "@prisma/client";
 import type { FinanceAuthContext } from "@/lib/finance/finance-authorization";
 import { hasFinancePermission } from "@/lib/finance/finance-authorization";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { today, type Contact } from "./model";
+import { activeMembershipOnDay, membershipDayForTenant } from "@/lib/people/membership-validation";
+import type { Contact } from "./model";
 import { ageOn } from "./pricing";
 import { familyOfferForbidden } from "./family-offer-access";
 
 /** Pricing needs current memberships and optionally this season's squads.
  * Do not hydrate the general debtor register, addresses or family links. */
 export async function familyOfferMembers(
-  tx: Pick<Prisma.TransactionClient, "person" | "clubFinanceParty" | "playerSquadMember">,
+  tx: Pick<Prisma.TransactionClient, "tenant" | "person" | "clubFinanceParty" | "playerSquadMember">,
   ctx: FinanceAuthContext,
   keys: readonly string[],
   seasonKey: string,
@@ -18,9 +19,14 @@ export async function familyOfferMembers(
       keys.length < 1 || keys.length > 10 || new Set(keys).size !== keys.length ||
       keys.some(key => !/^member:[\w-]{1,93}$/.test(key))) throw familyOfferForbidden();
   const { tenantId } = ctx;
-  const now = new Date();
-  const membership = { tenantId, status: "ACTIVE" as const, startsAt: { lte: now },
-    OR: [{ endsAt: null }, { endsAt: { gte: now } }] };
+  const club = await tx.tenant.findFirst({
+    where: { id:tenantId, status:"ACTIVE" }, select: { timezone:true },
+  });
+  if (!club) throw familyOfferForbidden();
+  // Membership start and exit are inclusive calendar days. Price age and
+  // eligibility on the same club-local day, including around UTC midnight.
+  const asOf = membershipDayForTenant(new Date(),club.timezone);
+  const membership = { tenantId, ...activeMembershipOnDay(asOf) };
   const ids = keys.map(key => key.slice(7));
   const [people, archived] = await Promise.all([
     tx.person.findMany({
@@ -39,7 +45,6 @@ export async function familyOfferMembers(
           team: { tenantId, isActive: true }, season: { isActive: true, key: seasonKey } } },
         select: { personId: true, teamSeason: { select: { team: { select: { id: true, name: true, category: true } } } } },
       }) : [];
-  const asOf = today();
   return people.map(person => {
     const labels = new Set<string>();
     const teams = new Map<string, { id: string; name: string }>();
