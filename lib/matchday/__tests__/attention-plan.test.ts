@@ -4,7 +4,7 @@ import { planHomeMatchAttention as plan } from "../attention-plan";
 const scope={tenantId:"a",teamSeasonId:"current"};
 const fixture={eventId:"match",scheduledDate:"2027-01-09T12:00:00.000Z",kickoff:"2027-01-09T12:00:00.000Z",
   pitch:"MISSING",coaching:"MISSING",regularSquad:null,minimumSquad:"UNKNOWN",referee:"UNKNOWN",kit:"UNKNOWN",travel:"UNKNOWN"} as const;
-const board={...scope,coverage:"HOME_TEAM_SEASON_ONLY" as const,truncated:false,matches:[fixture]};
+const board={...scope,timeZone:"Europe/Zurich",coverage:"HOME_TEAM_SEASON_ONLY" as const,truncated:false,matches:[fixture]};
 const linked=plan(board,[]).map(({eventId,issue},i)=>({...scope,eventId,issue,open:true,taskId:"task-"+i}));
 
 it("plans one source per missing assignment and no duplicate on replay",()=>{

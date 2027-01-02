@@ -7,6 +7,8 @@ import { currentTeamSeasonWhere } from "@/lib/teams/current-season";
 import { currentTrainerAllocationWhere } from "@/lib/teams/current-trainer-scope";
 import { isKnownKickoffForMatch } from "@/lib/match/kickoff-semantics";
 
+import { homeWeekend } from "./weekend";
+
 const unavailable = () => new Error("Spielübersicht nicht verfügbar.");
 const MAX_MATCHES = 32;
 const MAX_PLAYERS = 100;
@@ -22,18 +24,19 @@ export type HomeMatchWindow = {
 /** Server only. The parent chooses an explicit half-open interval in club
  * time. No supplied tenant, user, minimum, invitation or permission snapshot.
  * The output is evidence for the home pilot, never issuance of a task. */
-export async function readHomeMatchReadiness(db: Pick<PrismaClient, "$transaction">, window: HomeMatchWindow) {
+export async function readHomeMatchReadiness(db: Pick<PrismaClient, "$transaction">, window: HomeMatchWindow | { teamId: string; teamSeasonId: string; weekendAt: Date }) {
   const session = await getRequestAuthSession();
   const scope = ownAccountMembershipScope(session?.user ?? {});
-  const { teamId, teamSeasonId, from, until } = window;
-  if (!scope || !teamId?.trim() || !teamSeasonId?.trim() ||
-      !(from instanceof Date) || !(until instanceof Date) ||
-      !(+until > +from) || +until - +from > 8 * DAY) throw unavailable();
+  const { teamId, teamSeasonId } = window;
+  if (!scope || !teamId?.trim() || !teamSeasonId?.trim()) throw unavailable();
+  if ("weekendAt" in window ? !(window.weekendAt instanceof Date && Number.isFinite(+window.weekendAt)) : (
+      !(window.from instanceof Date) || !(window.until instanceof Date) ||
+      !(+window.until > +window.from) || +window.until - +window.from > 8 * DAY)) throw unavailable();
   const { tenantId, userId } = scope;
   return db.$transaction(async tx => {
     const membership = await tx.tenantMembership.findFirst({
       where: ownAccountActiveMembershipWhere(scope),
-      select: { tenant: { select: { key: true } } },
+      select: { tenant: { select: { key: true, timezone: true } } },
     });
     if (!membership) throw unavailable();
     const tenantKey = membership.tenant.key;
@@ -67,6 +70,8 @@ export async function readHomeMatchReadiness(db: Pick<PrismaClient, "$transactio
     });
     if (!team) throw unavailable();
 
+    const timeZone = membership.tenant.timezone ?? "Europe/Zurich";
+    const { from, until } = "weekendAt" in window ? homeWeekend(window.weekendAt, timeZone) : window;
     // A seasonless import can belong to a different team. Only accept the
     // exact linked team-season or the same explicit team + season pair.
     const matches = await tx.event.findMany({
@@ -104,7 +109,7 @@ export async function readHomeMatchReadiness(db: Pick<PrismaClient, "$transactio
     });
     const assigned = showStaff && (team.trainerTeamMembers.length > 0 || team.staffAssignments.length > 0);
     return {
-      tenantId, teamSeasonId,
+      tenantId, teamSeasonId, timeZone,
       coverage: "HOME_TEAM_SEASON_ONLY" as const,
       truncated: matches.length > MAX_MATCHES,
       matches: matches.slice(0, MAX_MATCHES).map(match => {

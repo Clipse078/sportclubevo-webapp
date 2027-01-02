@@ -1,6 +1,9 @@
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { accessMigratedDatabase } from "../../../scripts/stage/access-memory.mjs";
 import { PERMISSIONS as P } from "@/lib/permissions/permissions";
+import { renderToStaticMarkup } from "react-dom/server";
+import { createElement } from "react";
+import { HomeMatchSummary } from "@/components/admin/matchday/HomeMatchReadiness";
 import { readHomeMatchReadiness } from "../home-readiness";
 
 const session = vi.hoisted(() => vi.fn());
@@ -113,6 +116,24 @@ it("redacts participation without communication view, then restores it with fres
   }
   expect((await read()).matches[0].regularSquad).toEqual({selected:1,confirmed:1});
 });
+it("renders only the authorised weekend, retains unknown times and flags T−24h inclusively", async () => {
+  const weekendAt = new Date("2027-01-08T12:00:00Z");
+  const input = { teamId: scope.teamId, teamSeasonId: scope.teamSeasonId, weekendAt };
+  const board = await readHomeMatchReadiness(fixture.db, input);
+  const html = (now: Date) => renderToStaticMarkup(createElement(HomeMatchSummary, { board, now }));
+  expect(html(weekendAt)).toContain("13:00");
+  expect(html(weekendAt)).toContain("Anspielzeit offen");
+  expect(html(weekendAt)).toContain("1 von 1 zugesagt");
+  expect(html(weekendAt).match(/höchstens 24 Stunden/g)).toHaveLength(2);
+  expect(html(new Date(+weekendAt - 1))).not.toContain("höchstens");
+  expect(html(base.startAt)).not.toMatch(/höchstens|Private|cw02-|00:00/);
+  session.mockResolvedValueOnce({user:auth(coach)});
+  const limited = await readHomeMatchReadiness(fixture.db, input);
+  const coachHtml = renderToStaticMarkup(createElement(HomeMatchSummary, { board: limited, now: weekendAt }));
+  expect(coachHtml).not.toMatch(/Zuteilung|Zusage|zugesagt|höchstens|cw02-/);
+  expect(coachHtml).toContain("Keine Angabe");
+});
+
 it("respects live explicit denials even for an otherwise eligible operations user",async()=>{
   const db=fixture.db;
   const permission=await db.permission.findUniqueOrThrow({where:{key:P.EVENTS_VIEW}});
