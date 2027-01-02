@@ -98,8 +98,17 @@ async function readRegister(tx: ReviewTx, ctx: FinanceAuthContext, receipt: Veri
   // independent of the supplier so a changed payee cannot reuse a receipt.
   const normalized = receipt.number.normalize("NFKC").toLowerCase().replace(/\s/g, "");
   const evidence = "expense-version:" + receipt.receiptVersionId;
+  // A replacement scan is still the same receipt. An earlier marker can
+  // only put the claim on hold, never authenticate a link or grant access.
+  // Read IDs only in the already scoped document's register snapshot.
+  const versions = await tx.workspaceDocumentVersion.findMany({
+    where: { tenantId, documentId: receipt.receiptDocumentId },
+    select: { id: true },
+  });
+  const markers = versions.map(version => "expense-version:" + version.id);
+  if (!markers.includes(evidence)) throw unavailable();
   const bills = await tx.clubSupplierBill.findMany({
-    where: { tenantId, OR: [{ partyId: party.id, normalized }, { evidence },
+    where: { tenantId, OR: [{ partyId: party.id, normalized }, { evidence: { in: markers } },
       ...(receipt.linkedBillId ? [{ id: receipt.linkedBillId }] : [])] },
     select: { id: true, partyId: true, normalized: true, evidence: true, currency: true, amountMinor: true,
       status: true, createdBy: true, approvedBy: true, approvedAt: true, paidOn: true, closedAt: true, closedBy: true, issuedOn: true },

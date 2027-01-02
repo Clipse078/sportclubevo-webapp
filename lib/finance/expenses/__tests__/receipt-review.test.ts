@@ -109,6 +109,31 @@ it("identifies a new readable receipt without creating a second register entry",
   await expect(review("clerk",next)).rejects.toThrow("Spesenbeleg nicht verfügbar");
   expect(await db.clubSupplierBill.count({where:{tenantId}})).toBe(1);
 });
+it("holds a replacement scan of a booked receipt even with another supplier and number", async () => {
+  const db = fixture.db;
+  const documentId = verified.receiptDocumentId;
+  const original = { id: verified.receiptVersionId };
+  const replacement = { ...verified, receiptVersionId: "replacement", number: "A11",
+    partyId: "replacement-party", linkedBillId: null };
+  await db.clubFinanceParty.create({ data: { id: replacement.partyId, tenantId, name: "Other supplier",
+    identity: "custom:replacement", email: "fixture@test.invalid", address: {}, supplier: true, customer: false, updatedBy: "clerk" } });
+  await db.workspaceDocumentVersion.update({ where: original, data: { status: "SUPERSEDED" } });
+  try {
+    await db.workspaceDocumentVersion.create({ data: { id: replacement.receiptVersionId, documentId, tenantId,
+      versionNumber: 2, filename: "replacement.jpg", storageKey: "local-only", mimeType: "image/jpeg", sizeBytes: 200 } });
+    await db.workspaceDocumentVersionScan.create({ data: {
+      workspaceDocumentVersionId: replacement.receiptVersionId, tenantId, state: "CLEAN",
+    } });
+    await db.workspaceDocument.update({ where: { id: documentId }, data: { currentVersionId: replacement.receiptVersionId } });
+    await expect(review()).rejects.toThrow("Spesenbeleg nicht verfügbar");
+    expect(await review("reviewer", replacement)).toEqual({ stage: "REVIEW_REQUIRED", separateReviewer: false });
+    expect(await db.clubSupplierBill.count({ where: { tenantId } })).toBe(1);
+  } finally {
+    await db.workspaceDocument.update({ where: { id: documentId }, data: { currentVersionId: original.id } });
+    await db.workspaceDocumentVersion.updateMany({ where: { id: replacement.receiptVersionId, tenantId }, data: { status: "SUPERSEDED" } });
+    await db.workspaceDocumentVersion.update({ where: original, data: { status: "CURRENT" } });
+  }
+});
 it("requires the current reviewer membership and honours a revoked approval grant",async()=>{
   for (const override of [{isImpersonating:true},{activeMembershipId:"stale"},{effectiveUserId:"clerk"}])
     await expect(review("reviewer",verified,override)).rejects.toThrow();
