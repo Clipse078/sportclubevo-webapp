@@ -1,11 +1,13 @@
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import { TrainingPitchPlan } from "@/components/admin/training/content/TrainingPitchPlan";
 import { accessMigratedDatabase } from "../../../../scripts/stage/access-memory.mjs";
 import { PERMISSIONS as P } from "@/lib/permissions/permissions";
 import { previewTrainingContent, type ClubDrill } from "../session-preview";
 
 const session = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/auth/get-request-auth-session", () => ({getRequestAuthSession:session}));
-vi.mock("@/lib/db/prisma", () => ({prisma:{}}));
+vi.mock("@/lib/db/prisma", () => ({get prisma(){return fixture.db;}}));
 
 let fixture: Awaited<ReturnType<typeof accessMigratedDatabase>>;
 const tenantId="cw06", teamId="team", teamSeasonId="ts", userId="coach";
@@ -113,6 +115,44 @@ it("drops a copied session when its source series no longer covers the recurrenc
     await series.update({where,data:{validUntil:null,planningStage:"APPROVED"}});
   }
 });
+it("copies only the approved elapsed minutes through both Zurich clock changes",async()=>{
+  const reusable=(await preview()).reusable;
+  for(const day of ["2026-10-25","2027-03-28"]){
+    const start=new Date(day+"T00:30:00Z");
+    const end=new Date(+start+75*60000);
+    await fixture.db.trainingSession.update({where:{id:"next"},data:{
+      overrideDate:new Date(day),overrideStartAt:start,overrideEndAt:end}});
+    const copy=await preview("next",library,reusable);
+    expect(copy.remainingMinutes).toBe(0);
+    expect(copy.blocks[0].from).toBe(start.toISOString());
+    expect(copy.blocks.at(-1)?.until).toBe(end.toISOString());
+    expect(copy.reusable).toEqual(reusable);
+    expect(JSON.stringify(copy)).not.toContain("PRIVATE");
+    await fixture.db.trainingSession.update({where:{id:"next"},data:{overrideEndAt:new Date(+end-1)}});
+    await expect(preview("next",library,reusable)).rejects.toThrow("länger");
+  }
+});
+
+it("shows elapsed minutes, coaching cues and spare time without leaking source fields", async () => {
+  const target = { teamId, teamSeasonId, sessionId:"first" };
+  const view = async (blocks = sequence, drills = library) =>
+    renderToStaticMarkup(await TrainingPitchPlan({ target, library:drills, sequence:blocks }));
+  const full = await view();
+  expect(full.match(/<li /g)).toHaveLength(10);
+  for (const label of ["10 Übungen", "75 Min.", "0–10 Min.", "70–75 Min.", "Station 9", "7–9 Jahre", "Ball", "Blick heben"]) {
+    expect(full).toContain(label);
+  }
+  expect(full).not.toMatch(/PRIVATE|station-0|cw06|noch frei|@test|checkbox/i);
+  const short = await view(sequence.slice(0,1), [{...library[0], title:"<Wurf>", equipment:[], points:[]}]);
+  expect(short).toContain("1 Übung");
+  expect(short).toContain("65 Min. noch frei");
+  expect(short).toContain("&lt;Wurf&gt;");
+  expect(short).not.toMatch(/Material|Coachingpunkte/);
+  session.mockResolvedValueOnce({user:{...account,activeMembershipId:"stale"}});
+  await expect(view()).rejects.toThrow("Trainingsinhalt");
+  await expect(view(sequence, [{...library[0],approved:false}])).rejects.toThrow("Trainingsinhalt");
+});
+
 it("denies stale and substituted identities, cancelled sessions and lost trainer allocations",async()=>{
   for(const stale of [{activeTenantId:"other"},{activeMembershipId:"other"},{isImpersonating:true}]){
     session.mockResolvedValueOnce({user:{...account,...stale}});
