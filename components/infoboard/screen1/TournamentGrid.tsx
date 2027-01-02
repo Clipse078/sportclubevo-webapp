@@ -17,6 +17,24 @@ export function TournamentGrid({ entries, pitch, offset = 0, example = false }: 
   example?: boolean;
 }) {
   const count = Math.ceil(entries.length / 4);
+  if (count === 1) {
+    return (
+      <div className={styles.singleCup}>
+        <div className={styles.cupHeading}>TEAMS</div>
+        <div className={styles.cupHeading}>KABINE</div>
+        <div className={styles.cupHeading}>PLATZ</div>
+        <div className={styles.team}>
+          {entries.map(entry => (
+            <span key={entry.id}>{entry.logo}<i>{entry.name}</i></span>
+          ))}
+        </div>
+        <div className={styles.room}>
+          {entries.map(entry => <span key={entry.id}>{entry.room || "—"}</span>)}
+        </div>
+        <div className={styles.pitch}><span>{example ? "KUNSTRASEN 2 A" : pitch || "—"}</span></div>
+      </div>
+    );
+  }
   return (
     <div className={styles.groups} data-columns={count}
       style={{ gridTemplateColumns: `repeat(${count},minmax(0,1fr))` }}>
@@ -27,7 +45,7 @@ export function TournamentGrid({ entries, pitch, offset = 0, example = false }: 
         return (
           <div key={index} className={styles.pool}>
             <div className={styles.meta}>
-              <b>{count === 1 ? "TEAMS" : example ? "GRUPPE " + letter : "TEAMS " + (offset + start + 1) + "–" + (offset + end)}</b>
+              <b>{example ? "GRUPPE " + letter : "TEAMS " + (offset + start + 1) + "–" + (offset + end)}</b>
               <strong>{example ? "KUNSTRASEN 2 " + letter : pitch}</strong>
               <em>KABINE</em>
             </div>

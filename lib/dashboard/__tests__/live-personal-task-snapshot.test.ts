@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 
 const mocks = vi.hoisted(() => ({
-  membership: vi.fn(), permissions: vi.fn(), snapshot: vi.fn(), session: vi.fn(), active: vi.fn(), tenant:vi.fn(),
+  membership: vi.fn(), renderMembership: vi.fn(), capacity: vi.fn(), permissions: vi.fn(), snapshot: vi.fn(), session: vi.fn(), active: vi.fn(), tenant:vi.fn(),
 }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: {tenant:{findFirst:mocks.tenant}} }));
 vi.mock("@/lib/auth/get-request-auth-session", () => ({ getRequestAuthSession: mocks.session }));
@@ -10,11 +10,13 @@ vi.mock("@/lib/auth/active-tenant-membership", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/auth/active-tenant-membership")>()),
   isOwnAccountMembershipActive: mocks.active,
 }));
+vi.mock("@/lib/db/preview-capacity", () => ({ capacityPreview: mocks.capacity }));
+vi.mock("@/lib/permissions/services/render-permission-snapshot", () => ({ getRenderPermissionSnapshot: mocks.renderMembership }));
 vi.mock("@/lib/permissions/active-render-membership", () => ({ getActiveRenderMembership: mocks.membership }));
 vi.mock("@/lib/permissions/request-effective-permissions", () => ({ getRequestEffectivePermissions: mocks.permissions }));
 vi.mock("@/lib/tasks/task-service", () => ({ getMyOpenTaskSnapshot: mocks.snapshot }));
 
-import { loadLivePersonalTaskSnapshot } from "../live-personal-task-snapshot";
+import { liveTaskRevision, loadLivePersonalTaskSnapshot } from "../live-personal-task-snapshot";
 import { personalTaskRevision } from "../personal-task-revision";
 import { readPersonalTaskRevision } from "../read-personal-task-revision";
 
@@ -25,6 +27,8 @@ const task = (id: string, dueAt: string | null, status = "OPEN") => ({ id, title
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.membership.mockResolvedValue({ id: "membership" });
+  mocks.renderMembership.mockResolvedValue({ membershipId: "membership" });
+  mocks.capacity.mockReturnValue(false);
   mocks.session.mockResolvedValue({ user: { id: "user-a", activeTenantId: "tenant-a", activeMembershipId: "membership" } });
   mocks.active.mockResolvedValue(true);
   mocks.tenant.mockResolvedValue({locale:"de-CH",timezone:"Europe/Zurich"});
@@ -32,6 +36,30 @@ beforeEach(() => {
 });
 
 describe("CR083 live task snapshot", () => {
+  it("shares the exact live render membership but independently rechecks it before disclosure", async () => {
+    mocks.snapshot.mockResolvedValue({ count: 1, overdueCount: 0, dueTodayCount: 0, assignedTodayCount: 0, tasks: [task("private", null)] });
+    expect((await loadLivePersonalTaskSnapshot(input)).authorized).toBe(true);
+    expect(mocks.renderMembership).toHaveBeenCalledExactlyOnceWith(expect.anything(), "user-a", "tenant-a");
+    expect(mocks.membership).not.toHaveBeenCalled();
+    expect(mocks.active).toHaveBeenCalledExactlyOnceWith(expect.anything(), { userId: "user-a", tenantId: "tenant-a", membershipId: "membership" });
+    expect(mocks.active.mock.invocationCallOrder[0]).toBeGreaterThan(mocks.snapshot.mock.invocationCallOrder[0]);
+  });
+
+  it("keeps the exact initial membership query for capacity preview and compact revision polling", async () => {
+    mocks.snapshot.mockResolvedValue({ count: 0, overdueCount: 0, dueTodayCount: 0, assignedTodayCount: 0, tasks: [] });
+    mocks.capacity.mockReturnValue(true);
+    expect((await loadLivePersonalTaskSnapshot(input)).authorized).toBe(true);
+    mocks.capacity.mockReturnValue(false);
+    expect(await liveTaskRevision(input)).toMatch(/^[0-9a-f]{64}$/);
+    expect(mocks.renderMembership).not.toHaveBeenCalled();
+    expect(mocks.membership).toHaveBeenCalledTimes(2);
+    expect(mocks.active).toHaveBeenCalledTimes(2);
+    expect(mocks.snapshot.mock.calls[1]).toEqual([expect.objectContaining({ tenantId: "tenant-a", userId: "user-a" }), 5, expect.objectContaining(window), true]);
+    mocks.membership.mockResolvedValue({ id: "replacement" });
+    expect(await liveTaskRevision(input)).toBeNull();
+    expect(mocks.snapshot).toHaveBeenCalledTimes(2);
+  });
+
   it("shows overdue, today and undated tasks with canonical IDs and status", async () => {
     mocks.snapshot.mockResolvedValue({ count: 3, overdueCount: 1, dueTodayCount: 1, assignedTodayCount: 0, tasks: [
       { ...task("overdue", "2026-12-20T00:00:00Z", "IN_PROGRESS"), priority:"URGENT" },
@@ -58,7 +86,7 @@ describe("CR083 live task snapshot", () => {
   });
 
   it("does not read task rows for a revoked or inactive account", async () => {
-    mocks.membership.mockResolvedValue(null);
+    mocks.renderMembership.mockResolvedValue({ membershipId: null });
     expect(await loadLivePersonalTaskSnapshot(input)).toEqual({ authorized: false, count: null, preview: [], urgency: null });
     expect(mocks.permissions).not.toHaveBeenCalled();
     expect(mocks.snapshot).not.toHaveBeenCalled();
@@ -74,7 +102,8 @@ describe("CR083 live task snapshot", () => {
     mocks.snapshot.mockResolvedValue({ count: 0, overdueCount: 0, dueTodayCount: 0, assignedTodayCount: 0, tasks: [] });
     mocks.session.mockResolvedValue({ user: { id: "user-b", activeTenantId: "tenant-b", activeMembershipId: "membership" } });
     await loadLivePersonalTaskSnapshot({ ...input, tenantId: "tenant-b", userId: "user-b" });
-    expect(mocks.membership).toHaveBeenCalledWith(expect.anything(), "user-b", "tenant-b");
+    expect(mocks.renderMembership).toHaveBeenCalledWith(expect.anything(), "user-b", "tenant-b");
+    expect(mocks.membership).not.toHaveBeenCalled();
     expect(mocks.permissions).toHaveBeenCalledWith("user-b", "tenant-b");
     expect(mocks.snapshot).toHaveBeenCalledWith(expect.objectContaining({ tenantId: "tenant-b", userId: "user-b" }), 5, expect.objectContaining(window));
   });

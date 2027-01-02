@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 import { prisma } from "@/lib/db/prisma";
 import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { ownAccountMembershipScope, isOwnAccountMembershipActive } from "@/lib/auth/active-tenant-membership";
+import { capacityPreview } from "@/lib/db/preview-capacity";
+import { getRenderPermissionSnapshot } from "@/lib/permissions/services/render-permission-snapshot";
 import { getActiveRenderMembership } from "@/lib/permissions/active-render-membership";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
@@ -35,8 +37,15 @@ async function facts(input:SnapshotInput, revisionOnly = false) {
   const session = await getRequestAuthSession();
   const scope = session?.user ? ownAccountMembershipScope(session.user) : null;
   if (!scope || scope.userId !== userId || scope.tenantId !== tenantId) return unavailable;
-  const membership = await getActiveRenderMembership(prisma, userId, tenantId);
-  if (membership?.id !== scope.membershipId) return unavailable;
+  // The ordinary full dashboard render already resolves the exact live
+  // membership together with its effective permissions. Reuse that same
+  // request-local projection rather than issue a second membership query.
+  // Revision polling and the isolated capacity path keep their own lookup;
+  // all paths still recheck the exact receiving membership after reading.
+  const membershipId = revisionOnly || capacityPreview()
+    ? (await getActiveRenderMembership(prisma, userId, tenantId))?.id
+    : (await getRenderPermissionSnapshot(prisma, userId, tenantId)).membershipId;
+  if (membershipId !== scope.membershipId) return unavailable;
   const effective = await getRequestEffectivePermissions(userId, tenantId);
   const permissionKeys = [...effective.platform, ...effective.tenant];
   if (!permissionKeys.includes(PERMISSIONS.TASKS_VIEW)) return unavailable;
