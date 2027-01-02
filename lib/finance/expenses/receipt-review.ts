@@ -4,7 +4,7 @@ import type { Prisma, PrismaClient } from "@prisma/client";
 import { canApproveFinanceCommitments } from "@/lib/finance/commitment/finance-commitment-authorization";
 import { requireFinanceAdmin, requireFinanceView, type FinanceAuthContext } from "@/lib/finance/finance-authorization";
 import { readFreshRecordSources } from "@/lib/permissions/services/effective-permission-resolver";
-import { ownAccountActiveMembershipWhere, ownAccountMembershipScope } from "@/lib/auth/active-tenant-membership";
+import { isOwnAccountMembershipActive, ownAccountActiveMembershipWhere, ownAccountMembershipScope } from "@/lib/auth/active-tenant-membership";
 
 type ReviewTx = Pick<Prisma.TransactionClient, "tenantMembership" | "userRole" | "userPermissionOverride" |
   "workspaceDocumentVersion" | "clubFinanceParty" | "financeCostCenter" | "clubSupplierBill">;
@@ -37,7 +37,7 @@ function calendarDay(value: string) {
 }
 
 export async function reviewExpenseReceipt(
-  db: Pick<PrismaClient, "$transaction">,
+  db: Pick<PrismaClient, "$transaction" | "tenantMembership">,
   sessionUser: Parameters<typeof ownAccountMembershipScope>[0],
   receipt: VerifiedExpenseReceipt,
 ) {
@@ -84,6 +84,8 @@ export async function reviewExpenseReceipt(
   if (!await canReadWorkspaceDocument({ tenantId, userId, permissionKeys }, receipt.receiptDocumentId)) {
     throw unavailable();
   }
+  // A repeatable snapshot cannot see a membership replaced during the read.
+  if (!await isOwnAccountMembershipActive(db, actor)) throw unavailable();
   return result;
 }
 

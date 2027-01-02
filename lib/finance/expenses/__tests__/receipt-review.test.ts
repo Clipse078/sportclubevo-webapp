@@ -43,6 +43,33 @@ beforeAll(async()=>{
     createdBy:"clerk",evidence:"expense-version:immutable"}});
 },120000);
 afterAll(async()=>{await fixture?.close();});
+it("withholds the receipt review if the session membership changes after the snapshot", async () => {
+  const { db } = fixture;
+  const original = "m-reviewer";
+  const replacement = original + "-replacement";
+  let changed = false;
+  // Change only the exact membership after the real transaction completes.
+  // The account, tenant and role assignments remain valid.
+  const client = new Proxy(db, {
+    get(target, key) {
+      if (key !== "$transaction") return Reflect.get(target, key);
+      return async (...args: Parameters<typeof db.$transaction>) => {
+        const result = await db.$transaction(...args);
+        await db.tenantMembership.update({ where: { id: original }, data: { id: replacement } });
+        changed = true;
+        return result;
+      };
+    },
+  });
+  try {
+    await expect(reviewExpenseReceipt(client, {id:"reviewer",activeTenantId:tenantId,activeMembershipId:original}, verified)).rejects.toThrow("Spesenbeleg");
+    expect(changed).toBe(true);
+  } finally {
+    if (changed) await db.tenantMembership.update({ where: { id: replacement }, data: { id: original } });
+  }
+  await expect(review()).resolves.toBeDefined();
+});
+
 it("limits review to a second authorised user distinct from claimant and clerk",async()=>{
   expect(await review()).toEqual({stage:"AWAITING_APPROVAL",separateReviewer:true});
   await expect(review("claimant")).rejects.toThrow();
