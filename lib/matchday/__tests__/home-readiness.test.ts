@@ -66,6 +66,54 @@ beforeAll(async()=>{
 afterAll(async()=>{await fixture?.close();});
 beforeEach(()=>{session.mockReset().mockResolvedValue({user:auth(manager)});});
 
+function afterSnapshot(change: () => Promise<void>) {
+  const { db } = fixture;
+  return new Proxy(db, {
+    get(target, key) {
+      if (key !== "$transaction") return Reflect.get(target, key);
+      return async (...args: Parameters<typeof db.$transaction>) => {
+        const result = await db.$transaction(...args);
+        await change();
+        return result;
+      };
+    },
+  });
+}
+
+it.each([P.EVENTS_VIEW, P.TEAMS_VIEW, P.EVENTS_MANAGE, P.PEOPLE_VIEW, P.FACILITIES_VIEW, P.USERS_MANAGE_MEMBERSHIPS, P.COMMUNICATION_TEAM_VIEW])("withholds the snapshot when %s is denied before disclosure", async key => {
+  const { db } = fixture;
+  const permission = await db.permission.findUniqueOrThrow({ where: { key } });
+  let denialId: string | undefined;
+  const client = afterSnapshot(async () => {
+    const denial = await db.userPermissionOverride.create({
+      data: { tenantId: club, userId: manager, permissionId: permission.id, effect: "DENY" },
+    });
+    denialId = denial.id;
+  });
+  try {
+    await expect(readHomeMatchReadiness(client, scope)).rejects.toThrow("Spielübersicht");
+    expect(denialId).toBeDefined();
+  } finally {
+    if (denialId) await db.userPermissionOverride.delete({ where: { id: denialId } });
+  }
+});
+
+it("withholds the snapshot when a coach loses the team before disclosure", async () => {
+  const { db } = fixture;
+  session.mockResolvedValue({ user: auth(coach) });
+  const where = { personId: coach, teamSeasonId: scope.teamSeasonId };
+  let changed = 0;
+  const client = afterSnapshot(async () => {
+    changed = (await db.trainerTeamMember.updateMany({ where, data: { status: "INACTIVE" } })).count;
+  });
+  try {
+    await expect(readHomeMatchReadiness(client, scope)).rejects.toThrow("Spielübersicht");
+    expect(changed).toBe(1);
+  } finally {
+    if (changed) await db.trainerTeamMember.updateMany({ where, data: { status: "ACTIVE" } });
+  }
+});
+
 it("withholds the home readiness if the session membership changes after the snapshot", async () => {
   const { db } = fixture;
   const original = manager + "-member";
@@ -73,16 +121,9 @@ it("withholds the home readiness if the session membership changes after the sna
   let changed = false;
   // Change only the exact membership after the real transaction completes.
   // The account, tenant and role assignments remain valid.
-  const client = new Proxy(db, {
-    get(target, key) {
-      if (key !== "$transaction") return Reflect.get(target, key);
-      return async (...args: Parameters<typeof db.$transaction>) => {
-        const result = await db.$transaction(...args);
-        await db.tenantMembership.update({ where: { id: original }, data: { id: replacement } });
-        changed = true;
-        return result;
-      };
-    },
+  const client = afterSnapshot(async () => {
+    await db.tenantMembership.update({ where: { id: original }, data: { id: replacement } });
+    changed = true;
   });
   try {
     await expect(readHomeMatchReadiness(client, scope)).rejects.toThrow("Spielübersicht");

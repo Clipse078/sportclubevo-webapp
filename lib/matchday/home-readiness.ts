@@ -1,6 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
-import { isOwnAccountMembershipActive, ownAccountMembershipScope, ownAccountActiveMembershipWhere } from "@/lib/auth/active-tenant-membership";
+import { ownAccountMembershipScope, ownAccountActiveMembershipWhere } from "@/lib/auth/active-tenant-membership";
 import { readFreshRecordSources } from "@/lib/permissions/services/effective-permission-resolver";
 import { PERMISSIONS as P, type PermissionKey } from "@/lib/permissions/permissions";
 import { currentTeamSeasonWhere } from "@/lib/teams/current-season";
@@ -11,6 +11,7 @@ import { currentSeasonRosterPlayerSquadMemberWhere } from "@/lib/teams/player-sq
 import { scheduledMemberEventWhere } from "@/lib/events/member-event-visibility";
 import { homeWeekend } from "./weekend";
 
+type AccessReader = Pick<PrismaClient, "tenantMembership" | "userRole" | "userPermissionOverride">;
 const unavailable = () => new Error("Spielübersicht nicht verfügbar.");
 const MAX_MATCHES = 32;
 const MAX_PLAYERS = 100;
@@ -26,7 +27,7 @@ export type HomeMatchWindow = {
 /** Server only. The parent chooses an explicit half-open interval in club
  * time. No supplied tenant, user, minimum, invitation or permission snapshot.
  * The output is evidence for the home pilot, never issuance of a task. */
-export async function readHomeMatchReadiness(db: Pick<PrismaClient, "$transaction" | "tenantMembership">, window: HomeMatchWindow | { teamId: string; teamSeasonId: string; weekendAt: Date }) {
+export async function readHomeMatchReadiness(db: Pick<PrismaClient, "$transaction" | "teamSeason"> & AccessReader, window: HomeMatchWindow | { teamId: string; teamSeasonId: string; weekendAt: Date }) {
   const session = await getRequestAuthSession();
   const scope = ownAccountMembershipScope(session?.user ?? {});
   const { teamId, teamSeasonId } = window;
@@ -35,7 +36,7 @@ export async function readHomeMatchReadiness(db: Pick<PrismaClient, "$transactio
       !(window.from instanceof Date) || !(window.until instanceof Date) ||
       !(+window.until > +window.from) || +window.until - +window.from > 8 * DAY)) throw unavailable();
   const { tenantId, userId } = scope;
-  const result = await db.$transaction(async tx => {
+  const readAccess = async (tx: AccessReader) => {
     const membership = await tx.tenantMembership.findFirst({
       where: ownAccountActiveMembershipWhere(scope),
       select: { tenant: { select: { key: true, timezone: true } } },
@@ -51,6 +52,17 @@ export async function readHomeMatchReadiness(db: Pick<PrismaClient, "$transactio
     // The operational participation audience requires a separate live
     // communication-view grant, even when the actor can manage fixtures.
     const showSquad = has(P.PEOPLE_VIEW) && has(P.COMMUNICATION_TEAM_VIEW);
+    const teamWhere = {
+      id: teamSeasonId, teamId, status: "ACTIVE", ...currentTeamSeasonWhere(),
+      team: { tenantId, isActive: true },
+      ...(!manager && { trainerTeamMembers: { some: currentTrainerAllocationWhere({
+        tenantId, tenantKey, userId, teamId, teamSeasonId,
+      }) } }),
+    } as const;
+    return { teamWhere, showPitch, showStaff, showSquad, timeZone: membership.tenant.timezone ?? "Europe/Zurich" };
+  };
+  const snapshot = await db.$transaction(async tx => {
+    const { teamWhere, showPitch, showStaff, showSquad, timeZone } = await readAccess(tx);
     const activePerson = { tenantId, isActive: true };
     // Apply the participation reader's structural roster before either cap.
     // An RSVP describes a response, never medical clearance or attendance.
@@ -59,13 +71,7 @@ export async function readHomeMatchReadiness(db: Pick<PrismaClient, "$transactio
       playerSquadMembers: { some: currentSeasonRosterPlayerSquadMemberWhere(teamSeasonId) },
     };
     const team = await tx.teamSeason.findFirst({
-      where: {
-        id: teamSeasonId, teamId, status: "ACTIVE", ...currentTeamSeasonWhere(),
-        team: { tenantId, isActive: true },
-        ...(!manager && { trainerTeamMembers: { some: currentTrainerAllocationWhere({
-          tenantId, tenantKey, userId, teamId, teamSeasonId,
-        }) } }),
-      },
+      where: teamWhere,
       select: {
         seasonId: true,
         trainerTeamMembers: showStaff ? {
@@ -78,7 +84,6 @@ export async function readHomeMatchReadiness(db: Pick<PrismaClient, "$transactio
     });
     if (!team) throw unavailable();
 
-    const timeZone = membership.tenant.timezone ?? "Europe/Zurich";
     const { from, until } = "weekendAt" in window ? homeWeekend(window.weekendAt, timeZone) : window;
     // A seasonless import can belong to a different team. Only accept the
     // exact linked team-season or the same explicit team + season pair.
@@ -118,7 +123,7 @@ export async function readHomeMatchReadiness(db: Pick<PrismaClient, "$transactio
       },
     });
     const assigned = showStaff && (team.trainerTeamMembers.length > 0 || team.staffAssignments.length > 0);
-    return {
+    const board = {
       tenantId, teamSeasonId, timeZone,
       coverage: "HOME_TEAM_SEASON_ONLY" as const,
       truncated: matches.length > MAX_MATCHES,
@@ -148,8 +153,17 @@ export async function readHomeMatchReadiness(db: Pick<PrismaClient, "$transactio
         } as const;
       }),
     };
+    return { board, showPitch, showStaff, showSquad, seasonId: team.seasonId };
   }, { isolationLevel: "RepeatableRead" });
-  // A repeatable snapshot cannot see a membership replaced during the read.
-  if (!await isOwnAccountMembershipActive(db, scope)) throw unavailable();
-  return result;
+
+  // Re-evaluate the actual audience outside the snapshot. A fresh request
+  // can render the restricted view if a field grant disappeared mid-read.
+  const current = await readAccess(db);
+  if ((snapshot.showPitch && !current.showPitch) || (snapshot.showStaff && !current.showStaff) ||
+      (snapshot.showSquad && !current.showSquad) || snapshot.board.timeZone !== current.timeZone) throw unavailable();
+  const visible = await db.teamSeason.findFirst({
+    where: { ...current.teamWhere, seasonId: snapshot.seasonId }, select: { id: true },
+  });
+  if (!visible) throw unavailable();
+  return snapshot.board;
 }
