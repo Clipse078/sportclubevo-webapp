@@ -1,13 +1,20 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-const [baselinePath,candidatePath,baseSha,headSha]=process.argv.slice(2);
+const [baselinePath,candidatePath,baseSha,headSha,scope="all"]=process.argv.slice(2);
+assert(scope==="all"||scope==="material");
 const baseline=JSON.parse(readFileSync(baselinePath,"utf8")),candidate=JSON.parse(readFileSync(candidatePath,"utf8"));
 assert.equal(baseline.mode,"baseline");assert.equal(candidate.mode,"candidate");
+assert.equal(baseline.scope??"all",scope);assert.equal(candidate.scope??"all",scope);
 assert.equal(baseline.revision,baseSha);assert.equal(candidate.revision,headSha);
 assert.deepEqual(baseline.dataset,candidate.dataset);
 const p75=a=>[...a].sort((x,y)=>x-y)[Math.ceil(a.length*.75)-1];
 const issues=[],report=[];
-for(const cacheMode of ["uncached","warm-cache"])for(const scenario of ["funding","material"])for(const width of [390,1440,3440]){
+const scenarios=scope==="material"?["material"]:["funding","material"], widths=scope==="material"?[320,390,1440,3440]:[390,1440,3440];
+for(const exact of [baseline,candidate]){
+  assert.equal(exact.observations.length,2*scenarios.length*widths.length*6);
+  assert.equal(exact.interactions.length,2*scenarios.length*widths.length);
+}
+for(const cacheMode of ["uncached","warm-cache"])for(const scenario of scenarios)for(const width of widths){
   const select=r=>r.observations.filter(x=>x.cacheMode===cacheMode&&x.width===width&&x.scenario===scenario).sort((a,b)=>a.visit-b.visit);
   const a=select(baseline),b=select(candidate);
   assert.deepEqual(a.map(x=>x.visit),[0,1,2,3,4,5]);assert.deepEqual(b.map(x=>x.visit),[0,1,2,3,4,5]);
@@ -50,5 +57,5 @@ for(const group of diagnosticGroups){
   const worst=visits.reduce((a,b)=>b.usefulMs>a.usefulMs?b:a);
   console.log("SCE_FUNDING_FAILURE_WATERFALL",JSON.stringify({cacheMode,scenario,width,visit:worst.visit,usefulMs:worst.usefulMs,lcp:worst.lcp,ttfb:worst.ttfb,transfer:worst.transfer,resources:worst.waterfall?.slice(0,10)??[]}));
 }
-console.log("SCE_FUNDING_COMPARISON",JSON.stringify({baseline:baseSha,candidate:headSha,report,issues,limitations:"One paired lab run, original no-cache interception and additional cache-enabled with a reject-only loopback proxy and observed static-cache hits, not field INP/real-device/cold-server/independent visual or 9.5 acceptance. Potential regressions require repeat; both gates mandatory."}));
+console.log("SCE_FUNDING_COMPARISON",JSON.stringify({baseline:baseSha,candidate:headSha,scope,report,issues,limitations:"One paired lab run, original no-cache interception and additional cache-enabled with a reject-only loopback proxy and observed static-cache hits, not field INP/real-device/cold-server/independent visual or 9.5 acceptance. Potential regressions require repeat; both gates mandatory."}));
 if(issues.length)process.exitCode=1;

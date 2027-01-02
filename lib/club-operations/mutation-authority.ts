@@ -12,9 +12,18 @@ type Requirements = {material?: boolean; people?: boolean; teams?: boolean};
  * Do not rely on cached request permissions or allow an organisational role
  * or a direct override to substitute for an existing required role. */
 export async function currentOperationAuthority(db: Db, tenantId:string, userId:string, required:Requirements = {}) {
-  if(!await db.user.findFirst({where:{id:userId,...activeAdmin(tenantId)},select:{id:true}}))return false;
-  if(!required.material&&!required.people&&!required.teams)return true;
-  const tenant=await db.tenant.findFirst({where:{id:tenantId,status:"ACTIVE"},select:{key:true}});
+  const operatorWhere={id:userId,...activeAdmin(tenantId)};
+  if(!required.material&&!required.people&&!required.teams){
+    return Boolean(await db.user.findFirst({where:operatorWhere,select:{id:true}}));
+  }
+  // Resolve the active tenant key and the same live operator predicate in one
+  // read. The membership ties the matching operator to this exact tenant;
+  // activeAdmin still requires the unscoped tenant role and no direct denial.
+  // Keep the independent fresh role/membership snapshot and board gate below.
+  const tenant=await db.tenant.findFirst({where:{
+    id:tenantId,status:"ACTIVE",
+    tenantMemberships:{some:{userId,isActive:true,user:operatorWhere}},
+  },select:{key:true}});
   if(!tenant)return false;
   const rights=await readFreshRecordSources(db,{tenantId,tenantKey:tenant.key,userId});
   if(!rights)return false;
