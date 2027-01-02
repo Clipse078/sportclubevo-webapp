@@ -1,6 +1,8 @@
 import { expect, it } from "vitest";
-import { planHomeMatchAttention as plan } from "../attention-plan";
+import { planHomeMatchAttention as planAt } from "../attention-plan";
 
+const plan = (board: Parameters<typeof planAt>[0], links: Parameters<typeof planAt>[1]) =>
+  planAt(board, links, new Date("2027-01-07T12:00:00Z"));
 const scope={tenantId:"a",teamSeasonId:"current"};
 const fixture={eventId:"match",scheduledDate:"2027-01-09T12:00:00.000Z",kickoff:"2027-01-09T12:00:00.000Z",
   pitch:"MISSING",coaching:"MISSING",regularSquad:null,minimumSquad:"UNKNOWN",referee:"UNKNOWN",kit:"UNKNOWN",travel:"UNKNOWN"} as const;
@@ -39,4 +41,15 @@ it("rejects duplicate matches and colliding normalized attention identities",()=
   for(const eventId of ["match:a","match-a"]){
     expect(()=>plan({...board,matches:[{...fixture,eventId:"match:a"},{...fixture,eventId}]},[])).toThrow("Spielzuordnung");
   }
+});
+
+it("never creates or reopens an assignment at kickoff, but can close on new evidence",()=>{
+  const kickoff=new Date(fixture.kickoff);
+  const closed=linked.map(link=>({...link,open:false}));
+  expect(planAt(board,[],new Date(+kickoff-1))).toHaveLength(2);
+  expect(planAt(board,[],kickoff)).toEqual([]);
+  expect(planAt(board,closed,new Date(+kickoff+1))).toEqual([]);
+  const updated={...board,matches:[{...fixture,pitch:"ALLOCATED" as const}]};
+  expect(planAt(updated,linked,kickoff).map(x=>[x.issue,x.action])).toEqual([["pitch-allocation","CLOSE"]]);
+  expect(()=>planAt(board,[],new Date(NaN))).toThrow();
 });

@@ -32,7 +32,8 @@ function deadline(kickoff: string) {
  * transaction with a unique tenant/event/issue link before applying a plan.
  * Absence from the current window, denied evidence and an unconfirmed time
  * can never close an existing task. Assignment does not prove attendance. */
-export function planHomeMatchAttention(snapshot: Snapshot, links: readonly Link[]) {
+export function planHomeMatchAttention(snapshot: Snapshot, links: readonly Link[], now: Date) {
+  if (!(now instanceof Date) || !Number.isFinite(+now)) throw new Error("Prüfzeitpunkt prüfen.");
   const { tenantId, teamSeasonId } = snapshot;
   const bySource = new Map<string, Link>();
   const usedTasks = new Set<string>();
@@ -63,11 +64,14 @@ export function planHomeMatchAttention(snapshot: Snapshot, links: readonly Link[
   for (const match of snapshot.matches) {
     if (!match.eventId.trim() || seenEvents.has(match.eventId)) throw new Error("Spielzuordnung prüfen.");
     seenEvents.add(match.eventId);
-    if (!match.kickoff) continue;
+    if (!match.kickoff || !Number.isFinite(Date.parse(match.kickoff))) continue;
+    const started = Date.parse(match.kickoff) <= +now;
     for (const issue of ["pitch-allocation","trainer-assignment"] as const) {
       const state = issue === "pitch-allocation" ? match.pitch : match.coaching;
       const resolved = state === "ALLOCATED" || state === "ASSIGNED_UNCONFIRMED";
-      if (!resolved && state !== "MISSING") continue;
+      // Keep the panel and plan aligned at kickoff. A late source update
+      // can still resolve a task, but a missing assignment never closes it.
+      if (!resolved && (started || state !== "MISSING")) continue;
       const link = bySource.get(key(match.eventId, issue));
       if (resolved ? !link?.open : link?.open) continue;
       const attentionId = identity(match.eventId, issue);
