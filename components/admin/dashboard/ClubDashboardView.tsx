@@ -2,6 +2,8 @@ import { dashboardStartup } from "@/lib/dashboard/preview-startup";
 ﻿import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { getTranslations } from "next-intl/server";
 import type { Session } from "next-auth";
+import { ownAccountMembershipScope } from "@/lib/auth/active-tenant-membership";
+import { resolvePersonalContext } from "@/lib/dashboard/personal-context";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { getPersonalizedGreeting, resolveDashboardFirstName } from "@/lib/dashboard/greeting";
 import { getPersonProfileByUserIdCached } from "@/lib/server/request-cache";
@@ -46,6 +48,18 @@ export async function loadClubDashboardViewNode({
   const sessionPromise = authenticatedSession === undefined
     ? getRequestAuthSession()
     : Promise.resolve(authenticatedSession);
+  // The dashboard page already authenticated this user. Overlap the same
+  // render-local context read used by programme and pins with tenant branding.
+  // Never prefetch on behalf of a substituted identity. The ordinary callers
+  // still await the cached promise and handle its failure, and fresh membership
+  // checks after protected hydration remain independent of this read.
+  const self = authenticatedSession?.user
+    ? ownAccountMembershipScope(authenticatedSession.user)
+    : null;
+  if (self) {
+    void resolvePersonalContext({ tenantId: self.tenantId, userId: self.userId })
+      .catch(() => undefined);
+  }
   const [session, ctx] = await Promise.all([
     sessionPromise,
     getActiveTenant(),
