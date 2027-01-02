@@ -69,7 +69,7 @@ async function runReview(
     const chosen = previewFamilyOfferContributions(selection, people, rules, proposedPolicy);
     const drafts = partitionFamilyOfferPreview(chosen, groups);
     const payerCandidates = payerProposals
-      ? await resolveFamilyPayerProposals(tx, effective.tenantId, payerProposals) : null;
+      ? await resolveFamilyPayerProposals(tx, effective.tenantId, payerProposals, drafts) : null;
     // Mirror the issuer's individual targets and grouped member keys. Never
     // return invoice details or treat a negative snapshot as an issue lock.
     const periods = [...new Set([season.key, season.name].filter(label => label.trim()))];

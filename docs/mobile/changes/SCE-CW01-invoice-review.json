@@ -3,7 +3,7 @@
   "impact":"follow-up",
   "compatibility":"unchanged",
   "reason":"Read-only finance staff household preview and switch controls with local regrouping of server-priced rows and a prior contribution warning without debtor details. No native endpoint, grant, ledger, credit or invoice change.",
-  "access":"Recheck club and staff finance and people grants inside the snapshot. Restrict squad pricing to team visibility. Payer candidates stay server-side.",
-  "verification":"Synthetic calculation, DOM and migrated database tests. Actual signed-in desktop and phone UX and native compatibility remain pending.",
+  "access":"Recheck club and staff finance and people grants inside the snapshot. Restrict squad pricing to team visibility. Repeated payer candidates require the same person, debtor and versions plus a necessary split under server-priced limits. Staff review only. No family grant.",
+  "verification":"Synthetic calculation, DOM and migrated database tests including split limits and revoked staff. Actual signed-in desktop and phone UX and native compatibility remain pending.",
   "backlog":"CW01 · docs/design/targets/SCE-CW01/family-offer-review-v5.md"
 }

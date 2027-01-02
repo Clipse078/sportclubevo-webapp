@@ -1,5 +1,7 @@
 import type { Prisma } from "@prisma/client";
 
+import { requiresFamilyInvoiceSplit, type partitionFamilyOfferPreview } from "./family-offer-groups";
+
 type Candidate = {
   groupKey: string;
   payerPersonId: string;
@@ -20,8 +22,8 @@ function timestamp(value: unknown): value is string {
 
 /** Validate a complete explicit candidate per existing invoice group.
  * Do not accept recipient details, user IDs, member keys, grants or amounts.
- * One guarantor/person and one register debtor per group in this proposal;
- * multiple groups for the same payer must first be consolidated by staff.
+ * Repeated groups must agree on both identities and versions. Only the
+ * server-priced quote can determine whether a split is necessary.
  */
 export function parseFamilyPayerProposals(input: unknown, groups: readonly { key: string }[]): Candidate[] {
   const allowed = ["groupKey", "payerPersonId", "partyId", "expectedPartyVersion", "expectedPayerUpdatedAt"];
@@ -29,23 +31,29 @@ export function parseFamilyPayerProposals(input: unknown, groups: readonly { key
       input.length !== groups.length || groups.some(group => !groupKey(group.key)) ||
       new Set(groups.map(group => group.key)).size !== groups.length) throw unavailable();
   const keys = new Set(groups.map(group => group.key));
-  const seenPeople = new Set<string>(), seenParties = new Set<string>();
+  const people = new Map<string, Candidate>(), parties = new Set<string>();
   return input.map(item => {
     if (!item || typeof item !== "object" || Array.isArray(item) ||
         Object.keys(item).length !== allowed.length ||
         !Object.keys(item).every(key => allowed.includes(key))) throw unavailable();
     const row = item as Record<string, unknown>;
     if (!groupKey(row.groupKey) || !keys.delete(row.groupKey) ||
-        !identifier(row.payerPersonId) || seenPeople.has(row.payerPersonId) ||
-        !identifier(row.partyId) || seenParties.has(row.partyId) ||
+        !identifier(row.payerPersonId) ||
+        !identifier(row.partyId) ||
         typeof row.expectedPartyVersion !== "number" || !Number.isSafeInteger(row.expectedPartyVersion) ||
         row.expectedPartyVersion < 1 || !timestamp(row.expectedPayerUpdatedAt)) throw unavailable();
-    seenPeople.add(row.payerPersonId);
-    seenParties.add(row.partyId);
-    return {
+    const previous = people.get(row.payerPersonId);
+    if (previous && (previous.partyId !== row.partyId ||
+        previous.expectedPartyVersion !== row.expectedPartyVersion ||
+        previous.expectedPayerUpdatedAt !== row.expectedPayerUpdatedAt)) throw unavailable();
+    if (!previous && parties.has(row.partyId)) throw unavailable();
+    const candidate = {
       groupKey: row.groupKey, payerPersonId: row.payerPersonId, partyId: row.partyId,
       expectedPartyVersion: row.expectedPartyVersion, expectedPayerUpdatedAt: row.expectedPayerUpdatedAt,
     };
+    people.set(row.payerPersonId, candidate);
+    parties.add(row.partyId);
+    return candidate;
   });
 }
 
@@ -56,19 +64,35 @@ type Tx = Pick<Prisma.TransactionClient, "person" | "clubFinanceParty" | "tenant
  * guardian authority, invoice recipient authority or a family portal grant.
  * Never call it from a member-facing action or use its result to issue a bill.
  */
-export async function resolveFamilyPayerProposals(tx: Tx, tenantId: string, candidates: readonly Candidate[]) {
+export async function resolveFamilyPayerProposals(tx: Tx, tenantId: string, candidates: readonly Candidate[],
+  groups: ReturnType<typeof partitionFamilyOfferPreview>,
+) {
   if (!tenantId || candidates.length < 1 || candidates.length > 10) throw unavailable();
+  const byKey = new Map(groups.map(group => [group.key, group]));
+  const payerIds = [...new Set(candidates.map(row => row.payerPersonId))];
+  const partyIds = [...new Set(candidates.map(row => row.partyId))];
+  for (const id of payerIds) {
+    const proposed = candidates.filter(row => row.payerPersonId === id).map(row => {
+      const group = byKey.get(row.groupKey);
+      if (!group || !byKey.delete(row.groupKey)) throw unavailable();
+      return group;
+    });
+    if (proposed.length > 1 && !requiresFamilyInvoiceSplit(proposed)) {
+      throw new Error("Rechnungsgruppen für dieselbe zahlungspflichtige Person zusammenfassen oder Aufteilung prüfen.");
+    }
+  }
+  if (byKey.size || payerIds.length !== partyIds.length) throw unavailable();
   const [persons, parties] = await Promise.all([
     tx.person.findMany({
-      where: { tenantId, isActive: true, id: { in: candidates.map(row => row.payerPersonId) } },
+      where: { tenantId, isActive: true, id: { in: payerIds } },
       select: { id: true, tenantId: true, updatedAt: true, userId: true },
     }),
     tx.clubFinanceParty.findMany({
-      where: { tenantId, customer: true, archived: false, id: { in: candidates.map(row => row.partyId) } },
+      where: { tenantId, customer: true, archived: false, id: { in: partyIds } },
       select: { id: true, tenantId: true, source: true, identity: true, version: true, customer: true, archived: true },
     }),
   ]);
-  if (persons.length !== candidates.length || parties.length !== candidates.length) throw unavailable();
+  if (persons.length !== payerIds.length || parties.length !== partyIds.length) throw unavailable();
   const personById = new Map(persons.map(person => [person.id, person]));
   const partyById = new Map(parties.map(party => [party.id, party]));
   // Check tenant and expected versions again on the actual projected records.

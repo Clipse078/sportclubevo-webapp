@@ -3,6 +3,7 @@ import type { FamilyOfferContributionPreview } from "./household-offer-preview";
 const MAX_MEMBERS = 10;
 const MAX_INVOICE_LINES = 5;
 const MAX_INVOICE_MINOR = 99_999_999;
+const overLimit = (lines: number, amount: number) => lines > MAX_INVOICE_LINES || amount > MAX_INVOICE_MINOR;
 const invalid = () => new Error("Familienangebot: Aufteilung prüfen.");
 
 /**
@@ -39,9 +40,39 @@ export function partitionFamilyOfferPreview(
     const amountMinor=items.reduce((sum,row)=>sum+row.totalMinor,0);
     const positiveLineCount=items.filter(row=>row.totalMinor>0).length;
     // Preserve the current receipt limits; never silently split or discard.
-    const blocked=positiveLineCount>MAX_INVOICE_LINES || amountMinor>MAX_INVOICE_MINOR;
+    const blocked=overLimit(positiveLineCount, amountMinor);
     return {key:g.key,items,amountMinor,positiveLineCount,blocked};
   });
   if (seen.size!==rows.size || result.reduce((sum,g)=>sum+g.amountMinor,0)!==preview.totalMinor) throw invalid();
   return result;
+}
+
+type PricedGroup = ReturnType<typeof partitionFamilyOfferPreview>[number];
+
+/** Only check whether the staff-proposed split is necessary. Never move a
+ * member automatically. At most ten member lines, no changes to discounts.
+ * Even when no pair of whole groups fits, 4+3+3 can still fit in 5+5. */
+export function requiresFamilyInvoiceSplit(groups: readonly PricedGroup[]): boolean {
+  if (groups.length < 2 || groups.some(g => g.blocked || g.amountMinor <= 0)) return false;
+  const lines = groups.flatMap(g => g.items.map(item => item.totalMinor))
+    .filter(value => value > 0).sort((a, b) => b - a);
+  if (lines.length > MAX_MEMBERS) throw invalid();
+  const bins = Array.from({ length: groups.length - 1 }, () => ({ count: 0, amount: 0 }));
+  if (lines.length > MAX_INVOICE_LINES * bins.length ||
+      lines.reduce((sum, value) => sum + value, 0) > MAX_INVOICE_MINOR * bins.length) return true;
+  function fits(index: number): boolean {
+    if (index === lines.length) return true;
+    const value = lines[index];
+    for (const bin of bins) {
+      if (overLimit(bin.count + 1, bin.amount + value)) continue;
+      bin.count++;
+      bin.amount += value;
+      if (fits(index + 1)) return true;
+      bin.amount -= value;
+      bin.count--;
+      if (bin.count === 0) break; // All remaining empty bins are equivalent.
+    }
+    return false;
+  }
+  return !fits(0);
 }

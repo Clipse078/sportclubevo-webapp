@@ -1,4 +1,5 @@
 import { describe,expect,it } from "vitest";
+import { requiresFamilyInvoiceSplit } from "../family-offer-groups";
 import type { Contact } from "../model";
 import type { Tariff } from "../pricing";
 import { previewFamilyOfferContributions,partitionFamilyOfferPreview,type FamilyOfferPreviewInput,type FamilyOfferPreviewPolicy } from "../household-offer-preview";
@@ -68,6 +69,30 @@ describe("CW01: canonical finance quotation adapter (no issuance)",()=>{
     expect(()=>previewFamilyOfferContributions(input,people,[...rules.slice(0,3),{...rules[3],cycle:"Monat"}],policy)).toThrow();
     expect(()=>previewFamilyOfferContributions(input,people,rules,{...policy,steps:[{id:"credit",alternatives:[{id:"c",kind:"credit",grantId:"unverified",amountMinor:1000,memberKeys:[people[0].key]}]}]})).toThrow();
   });
+  it("requires the minimum number of groups without changing the proposed member allocation", () => {
+    const needsSplit = (batches: number[][]) => {
+      const amounts = batches.flat();
+      const members = amounts.map((_, i) => person("p" + i, "T" + i));
+      const prices = amounts.map((value, i) => tariff("T" + i, "T" + i, value));
+      const quote = previewFamilyOfferContributions({ ...input,
+        members: members.map((row, i) => ({ key: row.key, tariff: "T" + i, role: "normal" })),
+      }, members, prices, { ...policy, steps: [] });
+      let next = 0;
+      const groups = partitionFamilyOfferPreview(quote, batches.map((batch, index) => ({
+        key: String(index), memberKeys: batch.map(() => members[next++].key),
+      })));
+      const original = JSON.stringify(groups);
+      const required = requiresFamilyInvoiceSplit(groups);
+      expect(JSON.stringify(groups)).toBe(original);
+      return required;
+    };
+    expect(needsSplit([[50_000_000], [49_999_999]])).toBe(false);
+    expect(needsSplit([[50_000_000], [50_000_000]])).toBe(true);
+    expect(needsSplit([[50_000_000], [50_000_000], [50_000_000]])).toBe(true);
+    expect(needsSplit([[100,100,100,100], [100,100,100], [100,100,100]])).toBe(false);
+    expect(needsSplit([[100,100,100,100,100], [100,100,100,100,100]])).toBe(true);
+  });
+
   it("keeps an explicit exempt member at zero, and does not issue or silently split oversized groups",()=>{
     const six=Array.from({length:6},(_,i)=>person("p"+i,"A"));
     const p=previewFamilyOfferContributions({...input,members:six.map(x=>({key:x.key,tariff:"A",role:"normal"}))},six,rules,{...policy,steps:[]});

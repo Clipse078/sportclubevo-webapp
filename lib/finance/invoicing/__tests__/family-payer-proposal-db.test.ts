@@ -37,7 +37,7 @@ beforeAll(async () => {
     const role = await db.role.create({ data: { key: tenantId + "-role", name: "Synthetic finance role", scope: "TENANT", tenantId } });
     await db.rolePermission.createMany({ data: permissions.map(permission => ({ roleId: role.id, permissionId: permission.id })) });
     await db.userRole.createMany({ data: (tenantId === tenant ? [staff, denied] : [foreignStaff]).map(userId => ({ userId, roleId: role.id, tenantId })) });
-    await db.clubInvoiceProfile.create({ data: { tenantId, issuer: { fixture: true }, tariffs: [rule], updatedBy: "fixture" } });
+    await db.clubInvoiceProfile.create({ data: { tenantId, issuer: { fixture: true }, tariffs: [rule, { ...rule, name: "Limit", amountMinor: 60_000_000 }], updatedBy: "fixture" } });
   }
   await db.userPermissionOverride.create({ data: { tenantId: tenant, userId: denied, permissionId: permissions.find(p => p.key === PERMISSIONS.FINANCE_ADMIN)!.id, effect: "DENY" } });
   const active = await db.season.findFirst({ where: { isActive: true }, select: { key: true } });
@@ -231,17 +231,74 @@ describe("CW01 live staff-only payer candidate reconciliation", () => {
     }
   });
 
-  it("rejects missing, repeated, injected and unknown groups or repeated debtor/person before opening a transaction", async () => {
+  it("rejects missing, repeated, injected and unknown groups or inconsistent payer links before opening a transaction", async () => {
     const transaction = vi.fn();
     const db = { $transaction: transaction } as unknown as Parameters<typeof reviewFamilyOfferWithPayerCandidates>[0];
     const second = proposal("b", offline, manual, offlineVersion);
-    for (const rows of [[], [proposal()], [proposal(), proposal("b")], [proposal(), { ...second, partyId: canonical }],
+    for (const rows of [[], [proposal()], [proposal(), proposal("a")],
+      [proposal(), { ...proposal("b"), expectedPartyVersion: 2 }],
+      [proposal(), { ...proposal("b"), expectedPayerUpdatedAt: "2027-01-01T00:00:00.000Z" }],
+      [proposal(), { ...second, partyId: canonical }],
       [proposal(), { ...second, payerPersonId: parent }], [proposal(), { ...second, groupKey: "unknown" }],
       [proposal(), { ...second, userId: parentAccount }], [proposal(), { ...second, totalMinor: 1 }],
       [proposal(), { ...second, expectedPartyVersion: 0 }], [proposal(), { ...second, expectedPayerUpdatedAt: "2027-01-01" }]]) {
       await expect(reviewFamilyOfferWithPayerCandidates(db, ctx(), tenant, review(true), rows)).rejects.toThrow();
     }
     expect(transaction).not.toHaveBeenCalled();
+  });
+
+  it("retains one discount calculation when six payable lines require two groups for one payer", async () => {
+    const { db } = fixture;
+    const extra = [3, 4, 5, 6, 7].map(n => id("child-" + n));
+    await db.person.createMany({ data: extra.map(id => ({ id, tenantId: tenant, firstName: "Fixture", lastName: id })) });
+    await db.personMembership.createMany({ data: extra.map(personId => ({
+      tenantId: tenant, personId, startsAt: new Date("2020-01-01"), status: "ACTIVE", membershipType: "ACTIVE_MEMBER",
+    })) });
+    const keys = [child1, child2, ...extra].map(person => "member:" + person);
+    const build = (sizes: number[]): FamilyOfferStaffReview => {
+      const draft = review();
+      let offset = 0;
+      const groups = sizes.map((size, index) => ({
+        key: String(index), memberKeys: Array.from({ length: size }, () => keys[offset++]),
+      }));
+      return { ...draft, groups,
+        selection: { season, members: keys.slice(0, offset).map(key => ({ key, tariff: "Juniors", role: "discount" })) },
+        proposedPolicy: { ...draft.proposedPolicy, steps: draft.proposedPolicy.steps.slice(0, 1) },
+      };
+    };
+    const baseline = await reviewFamilyOffer(db, ctx(), tenant, build([6]));
+    expect(baseline.groups[0]).toMatchObject({ blocked: true, positiveLineCount: 6 });
+    const rows = [proposal("1"), proposal("0")];
+    const result = await reviewFamilyOfferWithPayerCandidates(db, ctx(), tenant, build([5, 1]), rows);
+    expect(result.quote).toEqual(baseline.quote);
+    expect(result.groups.map(g => g.amountMinor)).toEqual([160000, 30000]);
+    expect(result.payerCandidates.map(c => c.groupKey).sort()).toEqual(["0", "1"]);
+    for (const candidate of result.payerCandidates) expect(candidate).toMatchObject({
+      partyId: canonical, status: "PAYER_AUTHORITY_REVIEW_REQUIRED", canIssue: false, canAccessFamilyInvoice: false,
+    });
+    for (const sizes of [[4, 1], [6, 1], [4, 1, 1]]) {
+      await expect(reviewFamilyOfferWithPayerCandidates(db, ctx(), tenant, build(sizes),
+        sizes.map((_, n) => proposal(String(n))))).rejects.toThrow();
+    }
+    await expect(reviewFamilyOfferWithPayerCandidates(db, ctx(denied), tenant, build([5, 1]), rows))
+      .rejects.toMatchObject({ status: 403 });
+    await expect(reviewFamilyOfferWithPayerCandidates(db, ctx(), tenant, build([5, 1]),
+      rows.map(row => ({ ...row, partyId: foreignParty })))).rejects.toThrow();
+  });
+
+  it("evaluates a repeated payer against the discounted amount, never the gross amount", async () => {
+    const { db } = fixture;
+    const draft = review(true);
+    const selection = { season, members: draft.selection.members.map(row => ({ ...row, tariff: "Limit" })) };
+    const input = { ...draft, selection,
+      proposedPolicy: { ...draft.proposedPolicy, steps: draft.proposedPolicy.steps.slice(0, 1) } };
+    const rows = [proposal(), proposal("b")];
+    const result = await reviewFamilyOfferWithPayerCandidates(db, ctx(), tenant, input, rows);
+    expect(result.groups.map(g => g.amountMinor)).toEqual([60_000_000, 45_000_000]);
+    expect(result.canIssue).toBe(false);
+    await expect(reviewFamilyOfferWithPayerCandidates(db, ctx(), tenant, { ...draft, selection }, rows)).rejects.toThrow();
+    await expect(reviewFamilyOfferWithPayerCandidates(db, ctx(), tenant, input,
+      rows.map(row => ({ ...row, expectedPartyVersion: 2 })))).rejects.toThrow();
   });
 
   it("withholds a stale party version or changed selected Person and stale tariff context", async () => {
