@@ -1,0 +1,33 @@
+import { expect, it } from "vitest";
+import { planHomeMatchAttention as plan } from "../attention-plan";
+
+const scope={tenantId:"a",teamSeasonId:"current"};
+const fixture={eventId:"match",scheduledDate:"2027-01-09T12:00:00.000Z",kickoff:"2027-01-09T12:00:00.000Z",
+  pitch:"MISSING",coaching:"MISSING",regularSquad:null,minimumSquad:"UNKNOWN",referee:"UNKNOWN",kit:"UNKNOWN",travel:"UNKNOWN"} as const;
+const board={...scope,coverage:"HOME_TEAM_SEASON_ONLY" as const,truncated:false,matches:[fixture]};
+const linked=plan(board,[]).map(({eventId,issue},i)=>({...scope,eventId,issue,open:true,taskId:"task-"+i}));
+
+it("plans one source per missing assignment and no duplicate on replay",()=>{
+  expect(plan(board,[]).map(x=>[x.action,x.issue,x.proposedDueAt])).toEqual([
+    ["CREATE","pitch-allocation","2027-01-08T12:00:00.000Z"],
+    ["CREATE","trainer-assignment","2027-01-08T12:00:00.000Z"],
+  ]);
+  expect(plan(board,linked)).toEqual([]);
+});
+it("closes only proven assignments, reopens the same link on regression",()=>{
+  const assigned={...board,matches:[{...fixture,pitch:"ALLOCATED" as const,coaching:"ASSIGNED_UNCONFIRMED" as const}]};
+  expect(plan(assigned,linked).map(x=>x.action)).toEqual(["CLOSE","CLOSE"]);
+  const closed=linked.map(x=>({...x,open:false}));
+  expect(plan(assigned,closed)).toEqual([]);
+  expect(plan(board,closed).map(x=>[x.action,x.taskId])).toEqual([["REOPEN","task-0"],["REOPEN","task-1"]]);
+});
+it("holds unknown, changed, redacted and omitted sources",()=>{
+  expect(plan({...board,matches:[],truncated:true},linked)).toEqual([]);
+  expect(plan({...board,matches:[{...fixture,kickoff:null}]},[])).toEqual([]);
+  expect(plan({...board,matches:[{...fixture,pitch:"REVIEW",coaching:"UNKNOWN"}]},linked)).toEqual([]);
+});
+it("rejects foreign scope, duplicate source links and shared task identities",()=>{
+  for (const extra of [{...linked[0],tenantId:"b"},{...linked[0],teamSeasonId:"past"},
+    {...linked[0],taskId:"another"},{...linked[1],taskId:linked[0].taskId}])
+    expect(()=>plan(board,[linked[0],extra])).toThrow();
+});

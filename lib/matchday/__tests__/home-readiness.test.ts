@@ -1,0 +1,121 @@
+import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { accessMigratedDatabase } from "../../../scripts/stage/access-memory.mjs";
+import { PERMISSIONS as P } from "@/lib/permissions/permissions";
+import { readHomeMatchReadiness } from "../home-readiness";
+
+const session = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/auth/get-request-auth-session", () => ({ getRequestAuthSession: session }));
+vi.mock("@/lib/db/prisma", () => ({ prisma: {} }));
+
+let fixture: Awaited<ReturnType<typeof accessMigratedDatabase>>;
+const club = "cw02-home", other = "cw02-other", season = "cw02-season";
+const manager = "cw02-operations", coach = "cw02-coach", viewer = "cw02-viewer";
+const scope = { teamId:"cw02-a", teamSeasonId:"cw02-ts-a", from:new Date("2027-01-08T00:00:00Z"), until:new Date("2027-01-11T00:00:00Z") };
+const base = { tenantId:club, type:"MATCH" as const, source:"MANUAL" as const, status:"SCHEDULED" as const,
+  homeAway:"HOME", title:"Private fixture", startAt:new Date("2027-01-09T12:00:00Z"),
+  teamId:scope.teamId, teamSeasonId:scope.teamSeasonId, seasonId:season };
+const auth = (id:string) => ({ id, activeTenantId:club, activeMembershipId:id+"-member" });
+const read = (input=scope) => readHomeMatchReadiness(fixture.db,input);
+
+beforeAll(async()=>{
+  fixture = await accessMigratedDatabase();
+  const db = fixture.db;
+  await db.tenant.createMany({data:[club,other].map(id=>({id,key:id,name:id}))});
+  await db.season.create({data:{id:season,key:season,name:season,isActive:true,startDate:new Date("2026-07-01"),endDate:new Date("2027-06-30")}});
+  const grants = [P.EVENTS_VIEW,P.TEAMS_VIEW,P.EVENTS_MANAGE,P.PEOPLE_VIEW,P.FACILITIES_VIEW,P.USERS_MANAGE_MEMBERSHIPS,P.COMMUNICATION_TEAM_VIEW];
+  const permissions = await Promise.all(grants.map(key=>db.permission.upsert({where:{key},update:{},
+    create:{key,name:key,module:"TEAMS",scope:"TENANT",grantableByAdmin:true}})));
+  for(const id of [manager,coach,viewer]){
+    await db.user.create({data:{id,email:id+"@test.invalid",firstName:"Private",lastName:"Actor",passwordHash:"unused"}});
+    await db.tenantMembership.create({data:{id:id+"-member",userId:id,tenantId:club}});
+    const role=await db.role.create({data:{tenantId:club,scope:"TENANT",name:id,key:id}});
+    await db.rolePermission.createMany({data:permissions.slice(0,id===manager?grants.length:2).map(p=>({roleId:role.id,permissionId:p.id}))});
+    await db.userRole.create({data:{tenantId:club,userId:id,roleId:role.id}});
+  }
+  for (const suffix of ["a","b"]) {
+    const id="cw02-"+suffix;
+    await db.team.create({data:{id,name:id,slug:id,tenantId:club,category:"JUNIOREN"}});
+    await db.teamSeason.create({data:{id:"cw02-ts-"+suffix,teamId:id,seasonId:season,displayName:id}});
+  }
+  for(const id of [coach,"player","other-player","retired"]){
+    await db.person.create({data:{id,tenantId:club,firstName:"Private",lastName:id,userId:id===coach?id:null,isActive:id!=="retired"}});
+  }
+  await db.trainerTeamMember.create({data:{personId:coach,teamSeasonId:scope.teamSeasonId}});
+  await db.playerSquadMember.createMany({data:["player","other-player","retired"].map(personId=>({personId,teamSeasonId:scope.teamSeasonId}))});
+  await db.event.createMany({data:[
+    {...base,id:"home",pitchCode:"A"}, {...base,id:"missing",teamSeasonId:null},
+    {...base,id:"text",pitchCode:"A"},
+    {...base,id:"midnight",source:"CLUBCORNER_FVNWS",startAt:new Date("2027-01-09T23:00:00Z")},
+    {...base,id:"wrong-team",teamSeasonId:"cw02-ts-b"}, {...base,id:"away",homeAway:"AWAY"},
+    {...base,id:"cancelled",status:"CANCELLED"}, {...base,id:"foreign",tenantId:other},
+    {...base,id:"ambiguous",seasonId:null,teamSeasonId:null}, {...base,id:"too-late",startAt:scope.until},
+  ]});
+  await db.facility.create({data:{id:"ground",tenantId:club,name:"Ground"}});
+  await db.facilityResource.create({data:{id:"pitch",tenantId:club,facilityId:"ground",name:"Pitch",type:"FULL_PITCH",code:"A"}});
+  await db.eventFacilityAllocation.create({data:{eventId:"home",tenantId:club,facilityResourceId:"pitch"}});
+  await db.matchSquad.create({data:{id:"squad",eventId:"home",tenantId:club,teamSeasonId:scope.teamSeasonId}});
+  await db.matchSquadMember.createMany({data:["player","retired"].map(personId=>({personId,matchSquadId:"squad"}))});
+  await db.participationResponse.createMany({data:["player","retired","other-player"].map(personId=>({
+    tenantId:club,personId,eventKind:"MATCH" as const,eventId:"home",teamSeasonId:scope.teamSeasonId,status:"YES" as const,
+  }))});
+},120000);
+afterAll(async()=>{await fixture?.close();});
+beforeEach(()=>{session.mockReset().mockResolvedValue({user:auth(manager)});});
+
+it("reads current home matches only, confirms regular squad replies and omits private fields",async()=>{
+  const result=await read();
+  expect(result.matches.map(x=>x.eventId)).toEqual(["home","missing","text","midnight"]);
+  expect(result.matches[0]).toMatchObject({pitch:"ALLOCATED",coaching:"ASSIGNED_UNCONFIRMED",
+    regularSquad:{selected:1,confirmed:1},minimumSquad:"UNKNOWN",referee:"UNKNOWN",kit:"UNKNOWN",travel:"UNKNOWN"});
+  expect(result.matches[1]).toMatchObject({pitch:"MISSING",regularSquad:null});
+  expect(result.matches[2].pitch).toBe("REVIEW");
+  expect(result.matches[3].kickoff).toBeNull();
+  expect(JSON.stringify(result)).not.toMatch(/Private|player|test\.invalid|cw02-coach/);
+});
+it("restricts coaches to current assignments and redacts unavailable evidence",async()=>{
+  session.mockResolvedValue({user:auth(coach)});
+  const result=await read();
+  expect(result.matches[0]).toMatchObject({pitch:"UNKNOWN",coaching:"UNKNOWN",regularSquad:null});
+  await expect(read({...scope,teamId:"cw02-b",teamSeasonId:"cw02-ts-b"})).rejects.toThrow();
+  session.mockResolvedValue({user:auth(viewer)});
+  await expect(read()).rejects.toThrow();
+});
+it("rejects impersonation, stale membership, wrong tenant and oversized time windows",async()=>{
+  for(const extra of [{isImpersonating:true},{effectiveUserId:coach},{activeTenantId:other},{activeMembershipId:"stale"}]){
+    session.mockResolvedValueOnce({user:{...auth(manager),...extra}});
+    await expect(read()).rejects.toThrow();
+  }
+  await expect(read({...scope,until:new Date("2027-03-01")})).rejects.toThrow();
+});
+it("refreshes assignment, pitch and participation when the underlying sources change",async()=>{
+  const db=fixture.db;
+  await db.facility.update({where:{id:"ground"},data:{status:"INACTIVE"}});
+  await db.trainerTeamMember.updateMany({where:{personId:coach},data:{status:"INACTIVE"}});
+  await db.participationResponse.updateMany({where:{eventId:"home"},data:{status:"NO"}});
+  try {
+    expect((await read()).matches[0]).toMatchObject({pitch:"REVIEW",coaching:"MISSING",regularSquad:{selected:1,confirmed:0}});
+    session.mockResolvedValueOnce({user:auth(coach)});
+    await expect(read()).rejects.toThrow();
+  } finally {
+    await db.trainerTeamMember.updateMany({where:{personId:coach},data:{status:"ACTIVE"}});
+    await db.facility.update({where:{id:"ground"},data:{status:"ACTIVE"}});
+    await db.participationResponse.updateMany({where:{eventId:"home"},data:{status:"YES"}});
+  }
+});
+it("redacts participation without communication view, then restores it with fresh authority",async()=>{
+  const db=fixture.db;
+  const permission=await db.permission.findUniqueOrThrow({where:{key:P.COMMUNICATION_TEAM_VIEW}});
+  const denial=await db.userPermissionOverride.create({data:{userId:manager,tenantId:club,permissionId:permission.id,effect:"DENY"}});
+  try {
+    expect((await read()).matches[0]).toMatchObject({pitch:"ALLOCATED",regularSquad:null});
+  } finally {
+    await db.userPermissionOverride.delete({where:{id:denial.id}});
+  }
+  expect((await read()).matches[0].regularSquad).toEqual({selected:1,confirmed:1});
+});
+it("respects live explicit denials even for an otherwise eligible operations user",async()=>{
+  const db=fixture.db;
+  const permission=await db.permission.findUniqueOrThrow({where:{key:P.EVENTS_VIEW}});
+  await db.userPermissionOverride.create({data:{userId:manager,tenantId:club,permissionId:permission.id,effect:"DENY"}});
+  await expect(read()).rejects.toThrow();
+});
