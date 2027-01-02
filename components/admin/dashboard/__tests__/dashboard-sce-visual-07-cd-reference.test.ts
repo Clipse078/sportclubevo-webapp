@@ -23,7 +23,14 @@ describe("SCE-VISUAL-07 — /dashboard ClubDevelopmentOverview reference", () =>
     expect(center).toContain('data-sce-dashboard-layout="personal-day"');
     // The concurrent loaders now return resolved nodes rather than individual
     // async JSX components. Verify both the correct pairing and mobile order.
-    expect(center).toMatch(/const \[programme, tasks, attention, quickAccess\] = await Promise\.all\(\[\s*loadClubDashboardProgrammeSectionAsyncNode\(props\),\s*loadClubDashboardTasksSectionAsyncNode\(props\),\s*loadClubDashboardAttentionSectionAsyncNode\(props\),\s*loadClubDashboardQuickAccessSectionAsyncNode\(props\),/);
+    const concurrent = center.match(/const \[programme, tasks, attention, quickAccess\] = await Promise\.all\(\[([\s\S]*?)\]\);/);
+    expect(concurrent).not.toBeNull();
+    expect([...concurrent![1].matchAll(/runWithSceHotfixLogin01Trace\("([^"]+)", \(\) => (\w+)\(props\)\)/g)].map(([, step, loader]) => [step, loader])).toEqual([
+      ["workspace-programme", "loadClubDashboardProgrammeSectionAsyncNode"],
+      ["workspace-tasks", "loadClubDashboardTasksSectionAsyncNode"],
+      ["workspace-attention", "loadClubDashboardAttentionSectionAsyncNode"],
+      ["workspace-quickaccess", "loadClubDashboardQuickAccessSectionAsyncNode"],
+    ]);
     const columns = [...center.matchAll(/<div className="contents [^"]+">\s*<div className="([^"]+)">\s*\{(\w+)\}\s*<\/div>\s*<div className="([^"]+)">\s*\{(\w+)\}\s*<\/div>\s*<\/div>/g)];
     expect(columns.map(([, firstClass, first, secondClass, second]) => ({ first, second, firstOrder: firstClass.match(/\border-\d\b/)?.[0], secondOrder: secondClass.match(/\border-\d\b/)?.[0] }))).toEqual([
       { first: "programme", second: "tasks", firstOrder: "order-2", secondOrder: "order-3" },

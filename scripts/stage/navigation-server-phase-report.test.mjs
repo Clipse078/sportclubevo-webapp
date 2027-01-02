@@ -9,6 +9,7 @@ test("exports only the intended visit's allowlisted numeric server events", () =
     prefix + "step=layout-auth elapsedMs=7 phase=done",
     prefix + "step=layout-nav-profile:done durationMs=4 elapsedMs=11 private=never-export",
     prefix + "milestone=T_LAYOUT_NAV_READY elapsedMs=12",
+    prefix + "step=quickaccess-create-menu:done durationMs=9 elapsedMs=14 private=never-export",
     prefix + "step=unapproved-identifier elapsedMs=15 phase=done",
     prefix + "step=layout-auth elapsedMs=17 phase=failure message=private",
     prefix + "meta=request requestClass=document-navigation accept=private",
@@ -20,6 +21,7 @@ test("exports only the intended visit's allowlisted numeric server events", () =
     { step: "layout-auth", atMs: 7, phase: "done" },
     { step: "layout-nav-profile", atMs: 11, durationMs: 4, phase: "done" },
     { milestone: "T_LAYOUT_NAV_READY", atMs: 12 },
+    { step: "quickaccess-create-menu", atMs: 14, durationMs: 9, phase: "done" },
   ]);
   assert.deepEqual(serverPhaseEvents(log, 2), []);
 });

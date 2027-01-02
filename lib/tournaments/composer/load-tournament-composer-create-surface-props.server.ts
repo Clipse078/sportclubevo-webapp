@@ -85,7 +85,7 @@ export async function loadTournamentComposerCreateSurfaceProps(input: {
         select: { id: true, key: true, name: true, isActive: true },
       }),
       sharedReads?.durations(input.tenantId) ?? getTenantOperationalDurationPolicy(input.tenantId),
-      loadTournamentEffectiveGovernanceForSession({ tenantId: input.tenantId }),
+      sharedReads?.governance(input.tenantId, "TOURNAMENT") ?? loadTournamentEffectiveGovernanceForSession({ tenantId: input.tenantId }),
     ]);
 
   const activeSeason = seasons.find((s) => s.isActive) ?? seasons[0];

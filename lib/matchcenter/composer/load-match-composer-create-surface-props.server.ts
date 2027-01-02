@@ -64,7 +64,7 @@ export async function loadMatchComposerCreateSurfaceProps(input: {
       orderBy: { startDate: "desc" },
       select: { id: true, isActive: true },
     }),
-    loadMatchEffectiveGovernanceForSession({ tenantId: input.tenantId }),
+    sharedReads?.governance(input.tenantId, "MATCH") ?? loadMatchEffectiveGovernanceForSession({ tenantId: input.tenantId }),
   ]);
 
   const activeSeason = seasons.find((s) => s.isActive) ?? seasons[0];

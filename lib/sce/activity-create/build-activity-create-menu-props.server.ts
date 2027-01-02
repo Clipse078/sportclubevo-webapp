@@ -47,12 +47,13 @@ export async function buildSceActivityCreateMenuProps(
     plannerUrlState: args.plannerUrlState, reconcilePlanningHub: args.reconcilePlanningHub ?? false,
   };
   if (!sceActivityCreatePermissionsHasAny(args.permissions)) return denied;
-  const entry = await planningEntry(await getRequestAuthSession(), args.tenantId);
-  if (!entry || entry.userId !== args.userId) return denied;
+  const session = await getRequestAuthSession();
+  const entry = await planningEntry(session, args.tenantId);
+  if (!session || !entry || entry.userId !== args.userId) return denied;
   const { platform, tenant } = await getRequestEffectivePermissions(entry.userId, entry.tenantId);
   const requested = allowed(args.permissions, new Set([...platform, ...tenant]));
   if (!sceActivityCreatePermissionsHasAny(requested)) return denied;
-  const bundle = await loadSceActivityCreateSurfaceBundle({ ...args, permissions: requested });
+  const bundle = await loadSceActivityCreateSurfaceBundle({ ...args, permissions: requested, validatedSession: session });
 
   // Never serialize a hidden or revoked composer into the client payload.
   const permissions = allowed(requested, await currentPlanningRights(entry));

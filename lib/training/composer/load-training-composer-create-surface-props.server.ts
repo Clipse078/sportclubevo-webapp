@@ -77,7 +77,7 @@ export async function loadTrainingComposerCreateSurfaceProps({
         }) : [],
       ),
       sharedReads?.durations(tenantId) ?? getTenantOperationalDurationPolicy(tenantId),
-      loadTrainingEffectiveGovernanceForSession({ tenantId }),
+      sharedReads?.governance(tenantId, "TRAINING") ?? loadTrainingEffectiveGovernanceForSession({ tenantId }),
     ]);
 
   return {

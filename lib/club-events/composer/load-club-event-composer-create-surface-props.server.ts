@@ -48,7 +48,7 @@ export async function loadClubEventComposerCreateSurfaceProps({
 }, sharedReads?: ComposerSharedReads): Promise<ClubEventComposerCreateSurfaceProps> {
   const [facilities, effectiveGovernance] = await Promise.all([
     sharedReads?.facilities(tenantId) ?? getFacilitiesForTenant(tenantId),
-    loadClubEventEffectiveGovernanceForSession({ tenantId }),
+    sharedReads?.governance(tenantId, "CLUB_EVENT") ?? loadClubEventEffectiveGovernanceForSession({ tenantId }),
   ]);
 
   return {

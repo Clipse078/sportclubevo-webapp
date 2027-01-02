@@ -6,6 +6,7 @@ const steps = new Set([
   "person-first-name", "dashboard-context", "actor-context", "command-center-prep",
   "command-center-data", "programme", "personal-work", "command-center-total",
   "workspace-programme", "workspace-tasks", "workspace-attention", "workspace-quickaccess",
+  "quickaccess-pins", "quickaccess-secondary", "quickaccess-create-menu",
 ]);
 const milestones = new Set(["T0_REQUEST", "T1_AUTH", "T2_TENANT", "T_LAYOUT_NAV_READY", "T1_SHELL", "T3_ACTOR", "T4_SHELL", "T_WORKSPACE_READY"]);
 export function serverPhaseEvents(log, visit) {

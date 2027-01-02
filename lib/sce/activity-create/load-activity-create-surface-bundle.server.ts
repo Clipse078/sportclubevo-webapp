@@ -1,3 +1,4 @@
+import type { Session } from "next-auth";
 import type { ClubEventComposerCreateSurfaceProps } from "@/lib/club-events/composer/load-club-event-composer-create-surface-props.server";
 import { loadClubEventComposerCreateSurfaceProps } from "@/lib/club-events/composer/load-club-event-composer-create-surface-props.server";
 import type { MatchComposerCreateSurfaceProps } from "@/lib/matchcenter/composer/load-match-composer-create-surface-props.server";
@@ -23,6 +24,7 @@ type LoadBundleArgs = {
   tenantClubName: string;
   tenantLogoUrl: string | null;
   permissions: SceActivityCreatePermissions;
+  validatedSession?: Session;
 };
 
 /** Load composer surface props only for activity types the user may create. */
@@ -33,8 +35,9 @@ export async function loadSceActivityCreateSurfaceBundle({
   tenantClubName,
   tenantLogoUrl,
   permissions,
+  validatedSession,
 }: LoadBundleArgs): Promise<SceActivityCreateSurfaceBundle> {
-  const sharedReads = createComposerSharedReads(tenantId);
+  const sharedReads = createComposerSharedReads(tenantId, validatedSession ? { userId, session: validatedSession } : undefined);
   const [trainingComposer, matchComposer, tournamentComposer, clubEventComposer] = await Promise.all([
     permissions.training
       ? loadTrainingComposerCreateSurfaceProps({ tenantId, userId, timeZone }, sharedReads)

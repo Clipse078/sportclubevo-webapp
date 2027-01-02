@@ -5,7 +5,7 @@ import {
   resolveEffectiveActivityGovernance,
   type ResolveEffectiveGovernanceInput,
 } from "@/lib/sce/activity-governance/resolve-effective-governance";
-import type { SceActivityEffectiveGovernance } from "@/lib/sce/activity-governance/types";
+import type { SceActivityClubGovernancePolicy, SceActivityEffectiveGovernance } from "@/lib/sce/activity-governance/types";
 import { loadSceActivityClubGovernancePolicy } from "./load-club-governance-policy";
 
 export async function resolvePersonEffectiveActivityGovernance(input: {
@@ -13,8 +13,11 @@ export async function resolvePersonEffectiveActivityGovernance(input: {
   personId: string;
   activityType: SceActivityCreateKind;
   heldPermissions: ReadonlySet<PermissionKey>;
-}): Promise<SceActivityEffectiveGovernance> {
-  const clubPolicy = await loadSceActivityClubGovernancePolicy(input.tenantId);
+}, renderPolicy?: SceActivityClubGovernancePolicy): Promise<SceActivityEffectiveGovernance> {
+  if (renderPolicy && renderPolicy.tenantId !== input.tenantId) {
+    throw new Error("Composer governance policy tenant mismatch");
+  }
+  const clubPolicy = renderPolicy ?? await loadSceActivityClubGovernancePolicy(input.tenantId);
   const base = resolveEffectiveActivityGovernance({
     activityType: input.activityType,
     personId: input.personId,

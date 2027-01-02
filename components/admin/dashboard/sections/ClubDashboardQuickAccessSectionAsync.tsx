@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { runWithSceHotfixLogin01Trace } from "@/lib/incident/sce-hotfix-login-01-trace";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { ReportSceIcon } from "@/components/icons/domain-sce-icon-components";
 import { CalendarDays } from "lucide-react";
@@ -33,14 +34,14 @@ export async function loadClubDashboardQuickAccessSectionAsyncNode(
   const [tSecondary, tSection, quickAccessBundle, secondaryOutcome, dashboardCreateMenu] = await Promise.all([
     getTranslations("PersonalDashboard.secondary"),
     getTranslations("PersonalDashboard.sectionStatus"),
-    resolvePersonalQuickAccess({
+    runWithSceHotfixLogin01Trace("quickaccess-pins", () => resolvePersonalQuickAccess({
       tenantId: props.tenantId,
       userId: props.userId,
       permissionKeys: props.permissionKeys,
       locale,
-    }),
-    loadPersonalDashboardSecondarySectionOutcome(toPersonalDashboardSectionContext(props)),
-    loadDashboardCreateMenu(props),
+    })),
+    runWithSceHotfixLogin01Trace("quickaccess-secondary", () => loadPersonalDashboardSecondarySectionOutcome(toPersonalDashboardSectionContext(props))),
+    runWithSceHotfixLogin01Trace("quickaccess-create-menu", () => loadDashboardCreateMenu(props)),
   ]);
 
   const activityTagMap: Record<
