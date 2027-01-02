@@ -1,8 +1,8 @@
 /**
  * Loads personal-dashboard sections and maps results to explicit outcomes.
  *
- * Read-model path: programme, work, and secondary sections share one cached
- * `getPersonalCommandCenterData` call per request — not independent network fetches.
+ * Read-model path: programme and work sections share one cached
+ * `getPersonalCommandCenterData` core call per request. Secondary reads run independently.
  * Legacy path: programme and work sections load independently (parallel Suspense).
  */
 import type { ProgrammeFeedGroup } from "@/lib/personal-agenda/programme-feed-groups";
@@ -111,7 +111,10 @@ export async function loadPersonalDashboardAttentionSectionOutcome(
   | PersonalDashboardSectionOutcome<WorkSectionPayload>
   | PersonalDashboardSectionUnavailable
 > {
-  const work = await loadPersonalDashboardWorkSectionOutcome(ctx);
+  const [work, live] = await Promise.all([
+    loadPersonalDashboardWorkSectionOutcome(ctx),
+    loadPersonalDashboardTasksSectionOutcome(ctx),
+  ]);
   if (work.kind === "failed") {
     return { ...work, section: "attention" };
   }
@@ -121,11 +124,24 @@ export async function loadPersonalDashboardAttentionSectionOutcome(
   if (!work.data.attention.authorized) {
     return { kind: "unavailable", section: "attention", reason: "not_authorized" };
   }
+  const attention = work.data.attention;
+  // Old projections may still contain individual tasks. Never surface stale titles.
+  const items = attention.items.filter(row=>row.sourceType!=="TASK");
+  const overdue = live.kind==="success" ? live.data.urgency?.overdueCount ?? 0 : 0;
+  if(overdue) items.unshift({
+    id:"live-overdue-tasks",sourceType:"TASK",title:overdue===1?"1 überfällige Aufgabe":overdue+" überfällige Aufgaben",
+    contextLabel:null,summary:null,dueAt:null,urgency:"overdue",deepLink:"/dashboard/aufgaben?bereich=meine&filter=tasks",
+    actionLabel:null,presentationStatus:null,urgent:true,
+  });
+  // An unavailable task source is an intentional authorization decision.
+  // A failed source is unknown, not evidence that nothing needs attention.
+  const degraded = Boolean(attention.operationalSourcesDegraded) || live.kind === "failed";
   return {
     ...work,
+    data:{...work.data, attention:{...attention,items,totalCount:Math.max(items.length,attention.totalCount-attention.items.length+items.length)}},
     section: "attention",
-    isEmpty: work.data.attention.items.length === 0,
-    degraded: Boolean(work.data.attention.operationalSourcesDegraded),
+    isEmpty: !degraded && items.length === 0,
+    degraded,
   };
 }
 

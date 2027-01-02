@@ -12,7 +12,7 @@ jobs:
   integrated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (startsWith(github.event.pull_request.head.ref, 'codex/stage-release-') || github.event.pull_request.head.ref == 'codex/dashboard-search-navigation-tasks-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/dashboard-flexible-navigation-inline-search')
+      (startsWith(github.event.pull_request.head.ref, 'codex/stage-release-') || (github.event.pull_request.head.ref == 'codex/dashboard-search-navigation-tasks-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-overlap-reconciliation-0101') || github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/dashboard-flexible-navigation-inline-search')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
@@ -34,10 +34,10 @@ jobs:
       - run: bash scripts/stage/feature-build-ci.sh install
       - run: bash scripts/stage/feature-build-ci.sh ${{ matrix.check }}
       - name: Install existing Chromium verification dependency
-        if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/dashboard-search-navigation-tasks-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/dashboard-flexible-navigation-inline-search' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231') && matrix.check == 'typecheck' }}
+        if: ${{ !cancelled() && ((github.event.pull_request.head.ref == 'codex/dashboard-search-navigation-tasks-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-overlap-reconciliation-0101') || github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/dashboard-flexible-navigation-inline-search' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231') && matrix.check == 'typecheck' }}
         run: node_modules/.bin/playwright install --with-deps chromium
       - name: Typed fixture and service regression
-        if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/dashboard-search-navigation-tasks-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/dashboard-flexible-navigation-inline-search' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231') && matrix.check == 'typecheck' }}
+        if: ${{ !cancelled() && ((github.event.pull_request.head.ref == 'codex/dashboard-search-navigation-tasks-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-overlap-reconciliation-0101') || github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/dashboard-flexible-navigation-inline-search' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231') && matrix.check == 'typecheck' }}
         run: |
           set -euo pipefail
           chromium="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
@@ -63,7 +63,7 @@ jobs:
             lib/finance/__tests__/allocations.test.ts \
             app/api/publishing/overview/__tests__/publishing-scope.test.ts
       - name: Exact hook transitions and typed browser fixture regression
-        if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/dashboard-search-navigation-tasks-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/dashboard-flexible-navigation-inline-search' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231') && matrix.check == 'typecheck' }}
+        if: ${{ !cancelled() && ((github.event.pull_request.head.ref == 'codex/dashboard-search-navigation-tasks-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-overlap-reconciliation-0101') || github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/dashboard-flexible-navigation-inline-search' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231') && matrix.check == 'typecheck' }}
         run: |
           set -euo pipefail
           chromium="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
@@ -80,7 +80,7 @@ jobs:
           if(result.testResults.length!==4||tests.length!==7||tests.some(test=>test.status!=="passed"))process.exit(1);
           JS
       - name: Exact adjacent state and dialog lifecycle regression for strict CR084 quality recovery
-        if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/dashboard-search-navigation-tasks-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/dashboard-flexible-navigation-inline-search' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231') && matrix.check == 'typecheck' }}
+        if: ${{ !cancelled() && ((github.event.pull_request.head.ref == 'codex/dashboard-search-navigation-tasks-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-overlap-reconciliation-0101') || github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/dashboard-flexible-navigation-inline-search' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231') && matrix.check == 'typecheck' }}
         run: |
           set -euo pipefail
           output="$RUNNER_TEMP/adaptive-state-recovery.json"
@@ -103,7 +103,7 @@ jobs:
           if(suites.length!==12||cases.length<12||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||suites.some(s=>s.status!=="passed"))process.exit(1);
           JS
       - name: Shared state, local navigation and private attendance history regression
-        if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/dashboard-search-navigation-tasks-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/dashboard-flexible-navigation-inline-search' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231') && matrix.check == 'typecheck' }}
+        if: ${{ !cancelled() && ((github.event.pull_request.head.ref == 'codex/dashboard-search-navigation-tasks-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-overlap-reconciliation-0101') || github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/dashboard-flexible-navigation-inline-search' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231') && matrix.check == 'typecheck' }}
         run: |
           set -euo pipefail
           output="$RUNNER_TEMP/quality-recovery-state-results.json"
@@ -128,7 +128,7 @@ jobs:
           if(result.testResults.length!==14||tests.length<77||tests.some(test=>test.status!=="passed"))process.exit(1);
           JS
       - name: Exact CR084 shared state, toggle and procurement-adjacent regression
-        if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/dashboard-search-navigation-tasks-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/dashboard-flexible-navigation-inline-search' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231') && matrix.check == 'typecheck' }}
+        if: ${{ !cancelled() && ((github.event.pull_request.head.ref == 'codex/dashboard-search-navigation-tasks-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-overlap-reconciliation-0101') || github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/dashboard-flexible-navigation-inline-search' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231') && matrix.check == 'typecheck' }}
         run: |
           set -euo pipefail
           output="$RUNNER_TEMP/adaptive-state-release-regressions.json"
@@ -394,7 +394,7 @@ jobs:
   teams-productivity:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.pull_request.head.ref == 'codex/stage-release-teams-productivity-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-five-crs-20261230' || github.event.pull_request.head.ref == 'codex/dashboard-search-navigation-tasks-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-task-priority-20261231')
+      (github.event.pull_request.head.ref == 'codex/stage-release-teams-productivity-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-five-crs-20261230' || (github.event.pull_request.head.ref == 'codex/dashboard-search-navigation-tasks-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-overlap-reconciliation-0101') || github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-task-priority-20261231')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -427,6 +427,9 @@ jobs:
             lib/tasks/__tests__/my-open-tasks-personal-actions.test.ts \
             lib/tasks/__tests__/live-task-deadline-window.test.ts \
             lib/dashboard/__tests__/live-personal-task-snapshot.test.ts \
+            lib/finance/invoicing/__tests__/register-window-db.test.ts \
+            lib/personal-agenda/__tests__/calendar-source-isolation.test.tsx \
+            lib/personal-actions/__tests__/dashboard-overlap.test.ts \
             lib/dashboard/__tests__/cr083-live-task-snapshot-db.test.ts \
             lib/dashboard/__tests__/personal-dashboard-section-status.test.ts \
             components/admin/dashboard/__tests__/PersonalTaskRefresh.test.tsx \
@@ -437,8 +440,32 @@ jobs:
           const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
           const results=data.testResults??[];
           const cases=results.flatMap(result=>result.assertionResults??[]);
-          if(results.length!==14||cases.length!==81||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
+          if(results.length!==17||cases.length!==109||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
           console.log("Team analytics and personal tasks: "+cases.length+" passed, no skipped cases, actual Chromium fixtures included.");
+          JS
+      - name: Overlap request capacity and claim contracts
+        if: github.event.pull_request.head.ref == 'codex/stage-release-overlap-reconciliation-0101'
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/request-capacity-overlap.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" lib/communication/team/__tests__/sce-comm-08-requests-helfereinsaetze.test.ts
+          node - "$output" <<'JS'
+          const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const cases=data.testResults.flatMap(result=>result.assertionResults??[]);
+          if(data.testResults.length!==1||cases.length!==25||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests)process.exit(1);
+          console.log("Request capacity and claim overlap: "+cases.length+" passed, no skips.");
+          JS
+      - name: Overlap directory contact projection contract
+        if: github.event.pull_request.head.ref == 'codex/stage-release-overlap-reconciliation-0101'
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/directory-contact-overlap.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" lib/people/__tests__/directory-contact-boundary.test.ts lib/people/__tests__/directory-family-projection.test.ts lib/consent/__tests__/campaign-review-directory.test.ts lib/consent/__tests__/campaign-review-directory-access.test.ts lib/people/__tests__/directory-window.test.ts lib/people/__tests__/directory-window-access.test.ts lib/people/__tests__/directory-window-reader.test.ts components/admin/persons/__tests__/PersonDirectory.remote-window.test.tsx lib/people/__tests__/directory-structured-window-db.test.ts
+          node - "$output" <<'JS'
+          const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const cases=data.testResults.flatMap(result=>result.assertionResults??[]);
+          if(data.testResults.length!==9||cases.length!==41||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests)process.exit(1);
+          console.log("Directory contact, family and consent picker overlap: "+cases.length+" passed, no skips.");
           JS
       - name: Upload synthetic screenshots
         if: always()
@@ -469,7 +496,7 @@ jobs:
   teams-productivity-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.pull_request.head.ref == 'codex/stage-release-teams-productivity-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-five-crs-20261230' || github.event.pull_request.head.ref == 'codex/dashboard-search-navigation-tasks-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-task-priority-20261231')
+      (github.event.pull_request.head.ref == 'codex/stage-release-teams-productivity-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-five-crs-20261230' || (github.event.pull_request.head.ref == 'codex/dashboard-search-navigation-tasks-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-overlap-reconciliation-0101') || github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-task-priority-20261231')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     services:
@@ -524,6 +551,19 @@ jobs:
           done
           curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null
           node_modules/.bin/tsx scripts/stage/teams-productivity-authenticated.ts
+          if [[ "${{ github.event.pull_request.head.ref }}" == 'codex/stage-release-overlap-reconciliation-0101' ]]; then
+            kill "$server" 2>/dev/null || true
+            wait "$server" 2>/dev/null || true
+            # Reuse this exact already-migrated disposable PostgreSQL service, not a hosted DB.
+            TEST_DATABASE_URL="$DATABASE_URL_VERIFICATION" SCE_REGISTER_REAL_POSTGRES=1 node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile=/tmp/sce-register-postgres.json lib/finance/invoicing/__tests__/register-window-db.test.ts
+            node -e 'const r=require("/tmp/sce-register-postgres.json"); if(r.numPassedTests!==9 || r.numTotalTests!==9 || !r.success)process.exit(1); console.log("Register exact PostgreSQL: 9 passed, none skipped.")'
+            TEST_DATABASE_URL="$DATABASE_URL_VERIFICATION" SCE_DIRECTORY_REAL_POSTGRES=1 node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile=/tmp/sce-directory-postgres.json lib/people/__tests__/directory-structured-window-db.test.ts
+            node -e 'const r=require("/tmp/sce-directory-postgres.json"); if(r.numPassedTests!==5 || r.numTotalTests!==5 || !r.success)process.exit(1); console.log("Structured directory exact PostgreSQL: 5 passed, none skipped.")'
+            TEST_DATABASE_URL="$DATABASE_URL_VERIFICATION" SCE_PERMISSION_RENDER_REAL_POSTGRES=1 node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile=/tmp/sce-render-permissions-postgres.json lib/permissions/services/__tests__/render-permission-snapshot-db.test.ts
+            node -e 'const r=require("/tmp/sce-render-permissions-postgres.json"); if(r.numPassedTests!==8 || r.numTotalTests!==8 || !r.success)process.exit(1); console.log("Render permission and linked person exact PostgreSQL: 8 passed, none skipped.")'
+            TEST_DATABASE_URL="$DATABASE_URL_VERIFICATION" SCE_PERMISSION_RENDER_REAL_POSTGRES=1 node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile=/tmp/sce-context-identity-postgres.json lib/dashboard/personal-context/__tests__/live-context-identity-db.test.ts
+            node -e 'const r=require("/tmp/sce-context-identity-postgres.json"); if(r.numPassedTests!==7 || r.numTotalTests!==7 || !r.success)process.exit(1); console.log("Personal context exact PostgreSQL: 7 passed, none skipped.")'
+          fi
           SH
       - uses: actions/upload-artifact@v4
         if: always()
@@ -3251,7 +3291,7 @@ jobs:
   adaptive-navigation-focused:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      ((github.event.pull_request.head.ref == 'codex/dashboard-search-navigation-tasks-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/dashboard-flexible-navigation-inline-search' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231') || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231')
+      (((github.event.pull_request.head.ref == 'codex/dashboard-search-navigation-tasks-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-overlap-reconciliation-0101') || github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/dashboard-flexible-navigation-inline-search' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231') || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -3266,6 +3306,14 @@ jobs:
       - run: node_modules/.bin/playwright install --with-deps chromium
       - name: Repository lint (no warnings)
         run: npm run lint -- --max-warnings=0
+      - name: Root stylesheet partition invariants
+        run: node --test scripts/root-style-partition.test.mjs
+      - name: Live workspace role alternative query invariants
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/workspace-access-query.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" lib/permissions/__tests__/vereinsleitung-workspace-access.test.ts components/admin/vereinsleitung/__tests__/MaterialInventory.access.test.ts
+          node -e 'const r=require(process.argv[1]); if(r.numPassedTests!==25 || r.numTotalTests!==25 || !r.success)process.exit(1)' "$output"
       - name: Exact route projection, auth gate and actual Chromium viewport test
         # Run the independent suite even when repository lint fails; failed lint still blocks this job.
         if: ${{ !cancelled() }}
@@ -3285,19 +3333,68 @@ jobs:
             components/sce/navigation/__tests__/NavigationSearch.test.tsx \
             lib/sce/global-search/__tests__/query.test.ts \
             app/api/sce/search/__tests__/records.integration.test.ts \
-            components/__tests__/release-accessible-interaction.test.tsx
+            components/__tests__/release-accessible-interaction.test.tsx \
+            components/admin/notifications/__tests__/NotificationReadState.test.tsx \
+            components/admin/notifications/__tests__/notification-refresh.test.ts
           node - "$output" <<'JS'
           const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
           const results=data.testResults??[];
           const cases=results.flatMap(result=>result.assertionResults??[]);
-          if(results.length!==10||cases.length!==94||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
+          if(results.length!==12||cases.length!==121||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
           console.log("Adaptive navigation: "+cases.length+" passed, no skipped cases, actual Chromium fixture included.");
           JS
+
+      - name: Personal dashboard bounded render, tenant isolation and preserved visual order
+        if: ${{ github.event.pull_request.head.ref == 'codex/stage-release-overlap-reconciliation-0101' && !cancelled() }}
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/personal-dashboard-render-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+            components/admin/dashboard/__tests__/dashboard-workspace-preparation.test.tsx \
+            components/admin/dashboard/__tests__/personal-dashboard-route-content.test.tsx \
+            components/sce/route-loading/__tests__/initial-route-content.test.tsx \
+            components/admin/dashboard/__tests__/dashboard-secondary-streaming.test.tsx \
+            components/admin/dashboard/__tests__/dashboard-shared-context.test.ts \
+            components/admin/dashboard/__tests__/dashboard-live-authority.test.tsx \
+            components/ui/dashboard/__tests__/PersonalQuickAccess.test.tsx \
+            components/ui/__tests__/Sheet.keyboard.test.tsx \
+            components/ui/__tests__/Dialog.responsive.test.tsx \
+            lib/dashboard/__tests__/first-visit.test.ts \
+            components/admin/dashboard/__tests__/dashboard-sce-visual-05-cockpit.test.ts \
+            components/admin/dashboard/__tests__/dashboard-sce-visual-06-polish.test.ts \
+            components/admin/dashboard/__tests__/dashboard-sce-visual-07-cd-reference.test.ts \
+            lib/dashboard/__tests__/personal-dashboard-loading.test.ts \
+            lib/nav/__tests__/sce-perf-02-navigation-route-loading.test.ts \
+            lib/dashboard/__tests__/render-actor.test.ts \
+            lib/personal-actions/__tests__/access.test.ts \
+            lib/personal-actions/__tests__/participation-render-cache.test.ts \
+            lib/dashboard/personal-attention/__tests__/load-dashboard-personal-work.test.ts \
+            lib/domain-attention/__tests__/sce-domain-operational-attention-01.test.ts \
+            lib/communication/team/__tests__/team-communication-authorization-batch.test.ts \
+            lib/communication/team/__tests__/team-communication-authorization-concurrency.test.ts \
+            lib/personal-agenda/__tests__/personal-programme.test.ts \
+            lib/personal-agenda/__tests__/dashboard-meeting-preview-branding.test.tsx \
+            lib/personal-agenda/__tests__/sce-activity-create-01j-r1-person-programme-boundary.test.ts \
+            lib/personal-agenda/__tests__/event-zero-disclosure.test.ts \
+            lib/dashboard/__tests__/live-programme-projection.test.ts \
+            lib/dashboard/__tests__/live-dashboard-projection-scope.test.ts \
+            lib/dashboard/__tests__/sce-activity-ux-01r5-read-model-presentation.test.ts \
+            lib/dashboard/__tests__/sce-perf-dashboard-02-read-model.test.ts \
+            lib/dashboard/personal-context/__tests__/personal-context.test.ts \
+            lib/dashboard/personal-context/__tests__/live-personal-context-db.test.ts \
+            lib/incident/__tests__/sce-hotfix-login-01-trace.test.ts \
+            lib/planning/__tests__/composer-team-visibility.test.ts \
+            lib/sce/activity-create/__tests__/composer-shared-reads-db.test.ts \
+            lib/sce/activity-create/__tests__/planning-entry-membership.test.ts \
+            lib/facilities/__tests__/queries.test.ts \
+            lib/tenant-runtime/__tests__/standard-date-formatter.test.ts \
+            'app/(admin)/dashboard/__tests__/superadmin-shell-01b-dashboard-routing.test.tsx'
+          node -e 'const r=require(process.argv[1]); if(r.numPassedTests!==351 || r.numTotalTests!==351 || !r.success)process.exit(1)' "$output"
 
   adaptive-navigation-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      ((github.event.pull_request.head.ref == 'codex/dashboard-search-navigation-tasks-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/dashboard-flexible-navigation-inline-search' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231') || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231')
+      (((github.event.pull_request.head.ref == 'codex/dashboard-search-navigation-tasks-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-overlap-reconciliation-0101') || github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/dashboard-flexible-navigation-inline-search' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231') || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     services:
@@ -3325,6 +3422,7 @@ jobs:
       - run: bash scripts/stage/feature-build-ci.sh install
       - run: node_modules/.bin/playwright install --with-deps chromium
       - run: bash scripts/stage/feature-build-ci.sh build
+        id: nav-candidate-build
       - name: Disposable signed-in persistent navigation workflows
         run: |
           env -i PATH="$PATH" HOME="$HOME" CI=true APP_ENV=local NEXT_TELEMETRY_DISABLED=1 bash -euo pipefail <<'SH'
@@ -3337,6 +3435,10 @@ jobs:
           export NEXTAUTH_SECRET="$AUTH_SECRET" APP_BASE_URL=http://127.0.0.1:3000
           export SCE_CLUBCORNER_LIVE_ENABLED=false SCE_CONSENT_LIVE_ENABLED=false SCE_CONSENT_LIVE_DELIVERY_ENABLED=false SCE_CONSENT_INVITATION_SEND_ENABLED=false SCE_CONSENT_REMINDER_SEND_ENABLED=false
           npm run ds2-07g:provision-verification-db
+          # Actual migrated PostgreSQL parity: canonical materialized admin, VL,
+          # revoked/scoped/foreign access and private-row authorization.
+          TEST_DATABASE_URL="$DATABASE_URL_VERIFICATION" node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile=/tmp/sce-vl-access.json lib/permissions/__tests__/strategic-api-live-rights.integration.test.ts
+          node -e 'const r=require("/tmp/sce-vl-access.json"); if(r.numPassedTests!==7 || r.numTotalTests!==7 || !r.success)process.exit(1)'
           # Cover the two database-only cases omitted in the isolated browser job.
           TEST_DATABASE_URL="$DATABASE_URL_VERIFICATION" node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile=/tmp/sce-r44.json lib/design-system/__tests__/sce-design-system-10-r4-4-anforderungen-runtime-load.test.ts
           node -e 'const r=require("/tmp/sce-r44.json"); if(r.numPassedTests<6 || r.numPassedTests!==r.numTotalTests || !r.success)process.exit(1)'
@@ -3359,6 +3461,167 @@ jobs:
           path: |
             .tmp/adaptive-navigation-auth/*.png
             .tmp/adaptive-navigation-auth/timings.json
+          if-no-files-found: warn
+
+      - name: Preserve paired navigation lab and comparator
+        id: preserve-nav-lab
+        if: ${{ github.event.pull_request.head.ref == 'codex/stage-release-overlap-reconciliation-0101' && !cancelled() && steps.nav-candidate-build.outcome == 'success' }}
+        run: |
+          mkdir -p /tmp/sce-nav-paired
+          node --test scripts/stage/navigation-search-phase-probe.test.mjs scripts/stage/navigation-server-phase-report.test.mjs
+          cp scripts/stage/adaptive-navigation-paired-lab.ts /tmp/sce-nav-paired/lab.ts
+          cp scripts/stage/navigation-search-phase-probe.mjs /tmp/sce-nav-paired/navigation-search-phase-probe.mjs
+          cp scripts/stage/navigation-server-phase-{diagnostic.ts,report.mjs} /tmp/sce-nav-paired/
+          cp scripts/stage/compare-adaptive-navigation-lab.mjs /tmp/sce-nav-paired/compare.mjs
+      - name: Exact candidate signed-in comparative navigation lab
+        id: nav-paired-candidate
+        if: ${{ !cancelled() && steps.preserve-nav-lab.outcome == 'success' }}
+        env:
+          SCE_NAV_LAB_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          env -i PATH="$PATH" HOME="$HOME" CI=true APP_ENV=local NEXT_TELEMETRY_DISABLED=1 SCE_NAV_LAB_MODE=candidate SCE_NAV_LAB_SHA="$SCE_NAV_LAB_SHA" bash -euo pipefail <<'SH'
+          export DATABASE_URL_VERIFICATION='postgresql://fca:fca_dev@127.0.0.1:5432/sce_ds2_07g_verification'
+          export DATABASE_URL="$DATABASE_URL_VERIFICATION" DIRECT_URL="$DATABASE_URL_VERIFICATION"
+          export SCE_DS2_07G_VERIFICATION_CONFIRM=SCE_DS2_07G_ISOLATED_VERIFICATION_MUTATION
+          export SCE_OPERATION_AUTHORIZATION=sce-ds2-07g-verification:local
+          export SCE_DS2_07G_VERIFICATION_PERSONA_PASSWORD="$(openssl rand -hex 24)"
+          export AUTH_SECRET="$(openssl rand -hex 32)" NEXTAUTH_URL=http://127.0.0.1:3000 AUTH_TRUST_HOST=true
+          export NEXTAUTH_SECRET="$AUTH_SECRET" APP_BASE_URL=http://127.0.0.1:3000
+          export SCE_CLUBCORNER_LIVE_ENABLED=false SCE_CONSENT_LIVE_ENABLED=false SCE_CONSENT_LIVE_DELIVERY_ENABLED=false SCE_CONSENT_INVITATION_SEND_ENABLED=false SCE_CONSENT_REMINDER_SEND_ENABLED=false
+          # Reset only the disposable CI loopback database, with the same explicit guard as finance QA.
+          node_modules/.bin/tsx -e '
+          import {Pool} from "pg";
+          import {assertSafeVerificationDatabase,assertVerificationMutationAuthorized} from "./lib/test/safe-verification-database";
+          async function main(){
+            if(process.env.CI!=="true"||process.env.APP_ENV!=="local")throw Error("CI only");
+            assertVerificationMutationAuthorized();
+            const verified=assertSafeVerificationDatabase();
+            const u=new URL(verified);
+            if(u.hostname!=="127.0.0.1"||u.port!=="5432"||u.pathname!=="/sce_ds2_07g_verification"||process.env.DATABASE_URL!==verified||process.env.DIRECT_URL!==verified)throw Error("Disposable local database only");
+            u.pathname="/postgres";
+            const pool=new Pool({connectionString:u.toString()});
+            try{await pool.query("DROP DATABASE IF EXISTS sce_ds2_07g_verification WITH (FORCE)");}finally{await pool.end();}
+          }
+          main().catch(e=>{console.error(e);process.exitCode=1;});'
+          npm run ds2-07g:provision-verification-db
+          npm run ds2-07g:seed-verification-fixtures
+          node_modules/.bin/next start --hostname 127.0.0.1 --port 3000 > /tmp/sce-nav-paired-candidate.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null; then break; fi
+            kill -0 "$server" || exit 1
+            sleep 2
+          done
+          curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null
+          node_modules/.bin/tsx scripts/stage/adaptive-navigation-paired-lab.ts || { tail -80 /tmp/sce-nav-paired-candidate.log; exit 1; }
+          cp .tmp/adaptive-navigation-paired/lab.json /tmp/sce-nav-paired/candidate.json
+          # Optional numeric phase evidence on a separate traced process AFTER all scored samples.
+          kill "$server" 2>/dev/null || true
+          wait "$server" 2>/dev/null || true
+          SCE_HOTFIX_LOGIN_01_TRACE=1 node_modules/.bin/next start --hostname 127.0.0.1 --port 3000 > /tmp/sce-nav-server-phase.log 2>&1 &
+          server=$!
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null; then break; fi
+            if ! kill -0 "$server"; then break; fi
+            sleep 1
+          done
+          if curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null; then
+            node_modules/.bin/tsx scripts/stage/navigation-server-phase-diagnostic.ts || echo 'Optional server phase diagnostic unavailable.'
+          else
+            echo 'Optional traced server unavailable.'
+          fi
+          SH
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && github.event.pull_request.head.ref == 'codex/stage-release-overlap-reconciliation-0101' }}
+        with:
+          name: signed-in-navigation-paired-candidate
+          path: /tmp/sce-nav-paired/candidate.json
+          if-no-files-found: warn
+      - uses: actions/checkout@v4
+        id: nav-baseline-checkout
+        if: ${{ !cancelled() && steps.nav-paired-candidate.outcome == 'success' }}
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - name: Exact base same isolated fixture and navigation lab
+        id: nav-paired-baseline
+        if: ${{ !cancelled() && steps.nav-baseline-checkout.outcome == 'success' }}
+        env:
+          SCE_NAV_LAB_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$SCE_NAV_LAB_SHA"
+          bash scripts/stage/feature-build-ci.sh install
+          bash scripts/stage/feature-build-ci.sh build
+          cp /tmp/sce-nav-paired/lab.ts scripts/stage/adaptive-navigation-paired-lab.ts
+          cp /tmp/sce-nav-paired/navigation-search-phase-probe.mjs scripts/stage/navigation-search-phase-probe.mjs
+          cp /tmp/sce-nav-paired/navigation-server-phase-{diagnostic.ts,report.mjs} scripts/stage/
+          env -i PATH="$PATH" HOME="$HOME" CI=true APP_ENV=local NEXT_TELEMETRY_DISABLED=1 SCE_NAV_LAB_MODE=baseline SCE_NAV_LAB_SHA="$SCE_NAV_LAB_SHA" bash -euo pipefail <<'SH'
+          export DATABASE_URL_VERIFICATION='postgresql://fca:fca_dev@127.0.0.1:5432/sce_ds2_07g_verification'
+          export DATABASE_URL="$DATABASE_URL_VERIFICATION" DIRECT_URL="$DATABASE_URL_VERIFICATION"
+          export SCE_DS2_07G_VERIFICATION_CONFIRM=SCE_DS2_07G_ISOLATED_VERIFICATION_MUTATION
+          export SCE_OPERATION_AUTHORIZATION=sce-ds2-07g-verification:local
+          export SCE_DS2_07G_VERIFICATION_PERSONA_PASSWORD="$(openssl rand -hex 24)"
+          export AUTH_SECRET="$(openssl rand -hex 32)" NEXTAUTH_URL=http://127.0.0.1:3000 AUTH_TRUST_HOST=true
+          export NEXTAUTH_SECRET="$AUTH_SECRET" APP_BASE_URL=http://127.0.0.1:3000
+          export SCE_CLUBCORNER_LIVE_ENABLED=false SCE_CONSENT_LIVE_ENABLED=false SCE_CONSENT_LIVE_DELIVERY_ENABLED=false SCE_CONSENT_INVITATION_SEND_ENABLED=false SCE_CONSENT_REMINDER_SEND_ENABLED=false
+          # Reset only the disposable CI loopback database, with the same explicit guard as finance QA.
+          node_modules/.bin/tsx -e '
+          import {Pool} from "pg";
+          import {assertSafeVerificationDatabase,assertVerificationMutationAuthorized} from "./lib/test/safe-verification-database";
+          async function main(){
+            if(process.env.CI!=="true"||process.env.APP_ENV!=="local")throw Error("CI only");
+            assertVerificationMutationAuthorized();
+            const verified=assertSafeVerificationDatabase();
+            const u=new URL(verified);
+            if(u.hostname!=="127.0.0.1"||u.port!=="5432"||u.pathname!=="/sce_ds2_07g_verification"||process.env.DATABASE_URL!==verified||process.env.DIRECT_URL!==verified)throw Error("Disposable local database only");
+            u.pathname="/postgres";
+            const pool=new Pool({connectionString:u.toString()});
+            try{await pool.query("DROP DATABASE IF EXISTS sce_ds2_07g_verification WITH (FORCE)");}finally{await pool.end();}
+          }
+          main().catch(e=>{console.error(e);process.exitCode=1;});'
+          npm run ds2-07g:provision-verification-db
+          npm run ds2-07g:seed-verification-fixtures
+          node_modules/.bin/next start --hostname 127.0.0.1 --port 3000 > /tmp/sce-nav-paired-baseline.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null; then break; fi
+            kill -0 "$server" || exit 1
+            sleep 2
+          done
+          curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null
+          node_modules/.bin/tsx scripts/stage/adaptive-navigation-paired-lab.ts || { tail -80 /tmp/sce-nav-paired-baseline.log; exit 1; }
+          cp .tmp/adaptive-navigation-paired/lab.json /tmp/sce-nav-paired/baseline.json
+          # Optional numeric phase evidence on a separate traced process AFTER all scored samples.
+          kill "$server" 2>/dev/null || true
+          wait "$server" 2>/dev/null || true
+          SCE_HOTFIX_LOGIN_01_TRACE=1 node_modules/.bin/next start --hostname 127.0.0.1 --port 3000 > /tmp/sce-nav-server-phase.log 2>&1 &
+          server=$!
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null; then break; fi
+            if ! kill -0 "$server"; then break; fi
+            sleep 1
+          done
+          if curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null; then
+            node_modules/.bin/tsx scripts/stage/navigation-server-phase-diagnostic.ts || echo 'Optional server phase diagnostic unavailable.'
+          else
+            echo 'Optional traced server unavailable.'
+          fi
+          SH
+      - name: Compare exact CR084 lab budgets and paired signals
+        if: ${{ !cancelled() && steps.nav-paired-baseline.outcome == 'success' }}
+        env:
+          SCE_NAV_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          SCE_NAV_CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node /tmp/sce-nav-paired/compare.mjs /tmp/sce-nav-paired/baseline.json /tmp/sce-nav-paired/candidate.json "$SCE_NAV_BASE_SHA" "$SCE_NAV_CANDIDATE_SHA" /tmp/sce-nav-paired/comparison.json
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && github.event.pull_request.head.ref == 'codex/stage-release-overlap-reconciliation-0101' }}
+        with:
+          name: signed-in-navigation-paired-baseline-and-comparison
+          path: |
+            /tmp/sce-nav-paired/baseline.json
+            /tmp/sce-nav-paired/comparison.json
           if-no-files-found: warn
 
   material-photo-authenticated:

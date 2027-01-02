@@ -49,7 +49,7 @@ async function fit(page:Page,width:number){
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"Horizontal overflow at "+width);
 }
 async function main(){
-  const permissions=[...workflowRolePrerequisites.rosterRead.keys,PERMISSIONS.TASKS_VIEW];
+  const permissions=[...workflowRolePrerequisites.rosterRead.keys,PERMISSIONS.PEOPLE_VIEW,PERMISSIONS.TASKS_VIEW,PERMISSIONS.FINANCE_VIEW,PERMISSIONS.FINANCE_ADMIN];
   for(const key of permissions){
     const p=await db.permission.findUniqueOrThrow({where:{key}});
     await db.rolePermission.createMany({data:[{roleId:ids.clubAdminRoleId,permissionId:p.id}],skipDuplicates:true});
@@ -123,6 +123,15 @@ async function main(){
     await denied.goto(base+"/dashboard");
     assert.equal(await denied.getByText("Synthetic other account private priority",{exact:true}).count(),0);
     assert.equal(await denied.getByText("Synthetic assigned task 1",{exact:true}).count(),0);
+    await db.clubFinanceParty.createMany({data:Array.from({length:36},(_,i)=>{
+      const id="register-check-"+String(i).padStart(2,"0");
+      return {tenantId,id,identity:id,name:"Isolated supplier "+id,email:"",address:{},
+        supplier:true,customer:false,updatedBy:userId};
+    })});
+    const registerUrl=base+"/dashboard/finance/invoices?register=suppliers";
+    await denied.goto(registerUrl);
+    await denied.waitForURL(url=>url.pathname==="/dashboard");
+    assert.equal(await denied.getByRole("searchbox",{name:"Kontakte und Rechnungen suchen"}).count(),0);
     await deniedContext.close();
     await page.goto(base+"/dashboard");
     const tasks=page.getByTestId("personal-dashboard-tasks-section");
@@ -183,6 +192,276 @@ async function main(){
     assert.match(await remoteTasks.innerText(),new RegExp("\\b"+(baselineCount+3)+" offen\\b"));
     await remoteTasks.screenshot({path:".tmp/teams-productivity-auth/tasks-cross-device-390.png"});
     await remoteContext.close();
+    const bulk=Array.from({length:56},(_,i)=>({id:"overlap-"+i,tenantId,title:"Overlap sample "+i,dueAt:new Date("2020-01-01")}));
+    await db.task.createMany({data:bulk});
+    await db.taskAssignee.createMany({data:bulk.map(t=>({tenantId,userId,taskId:t.id}))});
+    for(const width of [1440,390]){
+      await page.setViewportSize({width,height:900});
+      await page.goto(base+"/dashboard/aufgaben?bereich=meine&filter=tasks");
+      const inbox=page.getByTestId("personal-actions-inbox");
+      await inbox.getByText("Overlap sample 0",{exact:true}).first().waitFor();
+      const total = baselineCount + 3 + bulk.length;
+      const range = inbox.getByTestId("personal-inbox-range-summary");
+      assert.equal(await range.innerText(), "1–50 von " + total);
+      const first=await inbox.locator("li").allTextContents();
+      await inbox.getByRole("link",{name:/Weiter/}).last().click();
+      await inbox.getByText("Synthetic assigned task 1",{exact:true}).first().waitFor();
+      const second=await inbox.locator("li").allTextContents();
+      assert.equal(await range.innerText(), "51–" + total + " von " + total);
+      const taskLink = await inbox.locator('a[href*="productivity-task-1"]').first().getAttribute("href");
+      assert(taskLink);
+      const returnTo = new URL(taskLink,base).searchParams.get("returnTo");
+      assert.equal(returnTo,"/dashboard/aufgaben?bereich=meine&filter=tasks&page=2");
+      await inbox.getByRole("link",{name:/Zurück/}).last().click();
+      await inbox.getByText("Overlap sample 0",{exact:true}).first().waitFor();
+      assert.equal(await range.innerText(), "1–50 von " + total);
+      const labels=[...first,...second].flatMap(t=>t.match(/Overlap sample [0-9]+/g)??[]);
+      assert.equal(new Set(labels).size,56);
+      assert.equal(labels.length,56);
+      await fit(page,width);
+      await page.goto(base+"/dashboard/trainers");
+      await page.waitForURL(url=>url.pathname==="/dashboard/persons" && url.searchParams.get("role")==="trainer_staff");
+      // The same isolated account owns the 56 dated tasks. Exercise both source selections.
+      const calendarStart=performance.now();
+      await page.goto(base+"/dashboard/kalender?monat=2020-01");
+      const grid=page.getByTestId("personal-kalender-month-workspace");
+      await grid.waitFor();
+      const taskFilter=page.getByTestId("personal-kalender-filter-aufgaben");
+      await taskFilter.waitFor();
+      const initialMs=performance.now()-calendarStart;
+      assert.equal(await page.getByTestId("personal-calendar-source-warning").count(),0);
+      const filterStart=performance.now();
+      await taskFilter.click();
+      await page.waitForURL(url=>url.searchParams.get("quelle")==="aufgaben"&&url.searchParams.get("monat")==="2020-01");
+      await page.locator('[data-testid="personal-kalender-filter-aufgaben"][aria-current="true"]').waitFor();
+      const filterMs=performance.now()-filterStart;
+      await grid.waitFor();
+      assert.equal(await page.getByTestId("personal-calendar-source-warning").count(),0);
+      await fit(page,width);
+      await grid.screenshot({path:".tmp/teams-productivity-auth/calendar-"+width+".png"});
+      // The full-page element image may contain fixed chrome at the captured
+      // scroll offset. Independently verify the real viewport and the 56-row day.
+      if(width===1440){
+        const overflow=grid.getByTestId("programme-calendar-overflow-2020-01-01");
+        await overflow.focus();
+        await page.keyboard.press("Enter");
+        const agenda=page.locator("dialog[open]");
+        await agenda.waitFor({state:"visible"});
+        assert.equal(await agenda.getByText(/^Overlap sample [0-9]+$/).count(),56);
+        await agenda.getByText("Overlap sample 55",{exact:true}).scrollIntoViewIfNeeded();
+        await page.screenshot({path:".tmp/teams-productivity-auth/calendar-agenda-"+width+".png"});
+        await page.keyboard.press("Escape");
+        await agenda.waitFor({state:"hidden"});
+      }else{
+        const agenda=grid.getByTestId("personal-kalender-mobile-day-agenda");
+        await agenda.waitFor();
+        assert.equal(await agenda.locator("li").count(),56);
+        const last=agenda.getByRole("link").last();
+        await last.evaluate(el=>{
+          (el as HTMLElement).focus({preventScroll:true});
+          el.scrollIntoView({block:"center",inline:"nearest"});
+        });
+        await last.evaluate(async el=>{
+          for(let frame=0;frame<=100;frame++){
+            const rect=el.getBoundingClientRect();
+            const hit=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2);
+            if(document.activeElement===el&&hit&&el.contains(hit))return;
+            if(frame<100)await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
+          }
+          throw new Error("Last mobile calendar entry obscured or unfocused");
+        });
+        await page.screenshot({path:".tmp/teams-productivity-auth/calendar-agenda-"+width+".png"});
+      }
+      console.log("SCE_CALENDAR_SMOKE",JSON.stringify({width,initialMs,filterMs}));
+      await page.goto(registerUrl);
+      const searchBox=page.getByRole("searchbox",{name:"Kontakte und Rechnungen suchen"});
+      await searchBox.fill("register-check-");
+      await page.getByText("1–30 von 36 · Fälligkeit zuerst",{exact:true}).waitFor();
+      const pager=page.getByRole("navigation",{name:"Registerseiten"});
+      const forward=pager.getByRole("button",{name:"Weiter"});
+      if(width===1440){
+        await forward.focus();
+        await page.keyboard.press("Enter");
+      }else await forward.click();
+      const pageTwo=page.getByText("31–36 von 36 · Fälligkeit zuerst",{exact:true});
+      await pageTwo.waitFor();
+      await pageTwo.evaluate(async el=>{
+        // No nested named helper: tsx preserves names via an outer __name
+        // function which is not available inside Playwright's browser realm.
+        for(let frame=0;frame<=100;frame++){
+          const rect=el.getBoundingClientRect();
+          const hit=document.elementFromPoint(rect.left+8,rect.top+rect.height/2);
+          if(document.activeElement===el&&hit===el)return;
+          if(frame<100)await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
+        }
+        throw new Error("Register range obscured or unfocused");
+      });
+      const brand=page.getByTestId("finance-workspace-tabs").getByRole("link",{name:/SportClubEvo/});
+      assert(await brand.evaluate(el=>{
+        const node=Array.from(el.childNodes).find(n=>n.nodeType===Node.TEXT_NODE&&n.textContent?.includes("SportClubEvo"));
+        if(!node)return false;
+        const range=document.createRange();
+        const start=node.textContent!.indexOf("SportClubEvo");
+        range.setStart(node,start);range.setEnd(node,start+"SportClubEvo".length);
+        return range.getClientRects().length===1;
+      }),"Finance wordmark wraps within a word");
+      await fit(page,width);
+      await page.screenshot({path:".tmp/teams-productivity-auth/register-"+width+".png"});
+      await searchBox.fill("register-check-35");
+      await page.getByText("1–1 von 1 · Fälligkeit zuerst",{exact:true}).waitFor();
+      assert(await searchBox.evaluate(el=>document.activeElement===el),"Search lost focus as results arrived");
+      await page.getByRole("button",{name:/Isolated supplier register-check-35/}).click();
+      await page.getByRole("button",{name:"Bearbeiten",exact:true}).click();
+      const customer=page.getByRole("switch",{name:"Debitor",exact:true});
+      const supplier=page.getByRole("switch",{name:"Kreditor",exact:true});
+      await customer.waitFor();
+      assert.equal(await customer.isChecked(),false);
+      assert.equal(await supplier.isChecked(),true);
+      await customer.focus();
+      await page.keyboard.press("Space");
+      assert.equal(await customer.isChecked(),true);
+      await customer.click();
+      assert.equal(await customer.isChecked(),false);
+      await fit(page,width);
+      await page.getByRole("button",{name:"Abbrechen",exact:true}).click();
+      assert.equal((await db.clubFinanceParty.findUniqueOrThrow({
+        where:{tenantId_id:{tenantId,id:"register-check-35"}},
+      })).version,1);
+      console.log("SCE_REGISTER_SMOKE",width,"page 2, filtered reset, isolated detail, switch, cancel");
+      console.log("Overlap verified",width);
+    }
+    // OA11: actual signed-in People reader vs independently granted contact
+    // reader. Seed only this disposable local tenant and a distinct tenant.
+    const peopleReader="overlap-directory-reader@example.test";
+    const readerId="overlap-directory-reader";
+    const guardianId="overlap-directory-guardian";
+    const childId="overlap-directory-child";
+    const guardianMailbox="overlap-directory-private@example.invalid";
+    const foreignMailbox="overlap-directory-foreign@example.invalid";
+    const guardianName="Synthetic Directory Guardian", childName="Synthetic Directory Child";
+    const peopleView=await db.permission.findUniqueOrThrow({where:{key:PERMISSIONS.PEOPLE_VIEW}});
+    const contactView=await db.permission.findUniqueOrThrow({where:{key:PERMISSIONS.PEOPLE_CONTACT_VIEW}});
+    const campaignIssue=await db.permission.findUniqueOrThrow({where:{key:PERMISSIONS.CONSENT_LINK_ISSUE}});
+    await db.rolePermission.createMany({data:[{roleId:ids.clubAdminRoleId,permissionId:contactView.id},{roleId:ids.clubAdminRoleId,permissionId:campaignIssue.id}],skipDuplicates:true});
+    const directoryRole=await db.role.create({data:{key:"overlap-fixture-directory-reader",name:"Synthetic directory-only reader",scope:"TENANT",tenantId}});
+    await db.rolePermission.create({data:{roleId:directoryRole.id,permissionId:peopleView.id}});
+    await db.user.create({data:{id:readerId,email:peopleReader,firstName:"Synthetic",lastName:"Directory reader",passwordHash:await hashPassword(password!),tenantId}});
+    await db.tenantMembership.create({data:{tenantId,userId:readerId,isActive:true}});
+    await db.userRole.create({data:{tenantId,userId:readerId,roleId:directoryRole.id}});
+    await db.person.createMany({data:[
+      {id:guardianId,tenantId,firstName:"Synthetic",lastName:"Directory Guardian",displayName:guardianName,email:guardianMailbox},
+      {id:childId,tenantId,firstName:"Synthetic",lastName:"Directory Child",displayName:childName,dateOfBirth:new Date("2016-01-01")},
+    ]});
+    await db.guardianRelationship.create({data:{tenantId,childPersonId:childId,guardianPersonId:guardianId}});
+    const foreignTenant="overlap-directory-foreign";
+    await db.tenant.create({data:{id:foreignTenant,key:foreignTenant,name:"Synthetic foreign directory"}});
+    await db.person.create({data:{id:"overlap-directory-foreign-person",tenantId:foreignTenant,firstName:"Foreign",lastName:"Directory Person",email:foreignMailbox}});
+    await db.person.createMany({data:[
+      ...Array.from({length:55},(_,i)=>{const n=String(i+1).padStart(3,"0");return {tenantId,id:"overlap-consent-"+n,firstName:n,lastName:"OA11 Consent Fixture",displayName:"OA11 Consent Fixture "+n};}),
+      {tenantId,id:"overlap-consent-inactive",firstName:"056",lastName:"OA11 Consent Fixture",displayName:"OA11 Consent Fixture 056",isActive:false},
+      {tenantId:foreignTenant,id:"overlap-consent-foreign",firstName:"057",lastName:"OA11 Consent Fixture",displayName:"OA11 Consent Fixture 057"},
+    ]});
+    for(const [account,contactAllowed] of [[email,true],[peopleReader,false]] as const){
+      const directoryContext=await browser.newContext({viewport:{width:1440,height:900},locale:"de-CH"});
+      await directoryContext.route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
+      const directory=await directoryContext.newPage();directory.setDefaultTimeout(30000);
+      try{
+        await login(directory,account);
+        for(const width of [1440,390,320]){
+          await directory.setViewportSize({width,height:900});
+          const response=await directory.goto(base+"/dashboard/persons");
+          assert(response&&response.ok(),"Directory load must succeed for existing people.view");
+          const html=await response.text();
+          assert(!html.includes(foreignMailbox),"Foreign tenant contact in initial server response");
+          if(!contactAllowed)assert(!html.includes(guardianMailbox),"Denied mailbox in initial server response/RSC");
+          const search=directory.getByRole("textbox",{name:"Personen suchen"});
+          await search.waitFor();
+          assert(!html.includes("OA11 Consent Fixture 055"),"Off-page person leaked into initial directory payload");
+          const pages=directory.getByRole("navigation",{name:"Personenseiten"});
+          await search.fill("OA11 Consent Fixture");
+          await pages.getByText("Seite 1 von 2",{exact:true}).waitFor();
+          await directory.getByRole("status").filter({hasText:/1–40 von 55 Personen angezeigt/}).waitFor();
+          assert.equal(await directory.locator('a[href="/dashboard/persons/overlap-consent-055"]').count(),0);
+          await pages.getByRole("button",{name:"Weiter",exact:true}).click();
+          await pages.getByText("Seite 2 von 2",{exact:true}).waitFor();
+          await directory.getByRole("status").filter({hasText:/41–55 von 55 Personen angezeigt/}).waitFor();
+          await directory.locator('a[href="/dashboard/persons/overlap-consent-055"]').first().waitFor();
+          assert.equal(await directory.locator('a[href="/dashboard/persons/overlap-consent-001"]').count(),0);
+          await fit(directory,width);
+          await directory.screenshot({path:".tmp/teams-productivity-auth/people-page2-"+(contactAllowed?"contact":"reader")+"-"+width+".png",fullPage:true});
+          await search.fill("OA11 Consent Fixture 055");
+          await directory.getByRole("status").filter({hasText:/^1 Person angezeigt$/}).waitFor();
+          await directory.locator('a[href="/dashboard/persons/overlap-consent-055"]').first().waitFor();
+          assert.equal(await pages.count(),0);
+          await search.fill("OA11 Consent Fixture 057");
+          await directory.getByText("Keine Treffer",{exact:true}).waitFor();
+          await fit(directory,width);
+          console.log("SCE_PEOPLE_DIRECTORY_WINDOW",width,contactAllowed?"contact":"directory-only","55 filtered, 40/15, page reset, initial payload and tenant isolation");
+          const parentRow=directory.locator('a[href="/dashboard/persons/'+guardianId+'"]').filter({hasText:guardianName}).first();
+          const childRow=directory.locator('a[href="/dashboard/persons/'+childId+'"]').filter({hasText:childName}).first();
+          await search.fill(guardianName);await parentRow.waitFor();
+          const relation=parentRow.getByText("Elternkontakt für "+childName,{exact:true});
+          if(contactAllowed){
+            await relation.waitFor();
+            await parentRow.getByText(guardianMailbox,{exact:true}).waitFor();
+          }else{
+            assert.equal(await relation.count(),0);
+            assert.equal(await parentRow.getByText(guardianMailbox,{exact:true}).count(),0);
+          }
+          await search.fill(guardianMailbox);
+          if(contactAllowed){
+            await directory.getByRole("status").filter({hasText:/^1 Person angezeigt$/}).waitFor();
+            await parentRow.waitFor();
+          }else{
+            await directory.getByText("Keine Treffer",{exact:true}).waitFor();
+            assert.equal(await parentRow.count(),0);
+          }
+          await search.fill(foreignMailbox);await directory.getByText("Keine Treffer",{exact:true}).waitFor();
+          await search.fill(childName);await childRow.waitFor();
+          await directory.getByRole("status").filter({hasText:contactAllowed?/^2 Personen angezeigt$/:/^1 Person angezeigt$/}).waitFor();
+          if(contactAllowed)await parentRow.waitFor();else assert.equal(await parentRow.count(),0);
+          await fit(directory,width);
+          await directory.screenshot({path:".tmp/teams-productivity-auth/directory-"+(contactAllowed?"contact":"reader")+"-"+width+".png",fullPage:true});
+          console.log("SCE_DIRECTORY_SMOKE",width,contactAllowed?"contact":"directory-only","name, mailbox, family search and foreign tenant isolation");
+          const campaign=directory.getByRole("region",{name:"Einladungskontakte für Medienfreigaben"});
+          if(!contactAllowed){assert.equal(await campaign.count(),0,"Directory-only role cannot open consent review");}
+          else {
+            await campaign.getByRole("button",{name:"Einladungskontakte prüfen",exact:true}).click();
+            const recipientSearch=campaign.getByRole("searchbox",{name:"Aktive Personen suchen"});
+            await recipientSearch.fill("OA11 Consent Fixture");
+            const selector=(n:string)=>campaign.getByRole("switch",{name:"OA11 Consent Fixture "+n+" prüfen",exact:true});
+            await campaign.getByText("Seite 1 von 3",{exact:true}).waitFor();
+            await selector("001").waitFor();
+            assert.equal(await campaign.getByRole("switch",{name:/^OA11 Consent Fixture .* prüfen$/}).count(),25);
+            await selector("001").click();
+            assert.equal(await selector("001").isChecked(),true);
+            await campaign.getByRole("button",{name:"Weiter",exact:true}).click();
+            await campaign.getByText("Seite 2 von 3",{exact:true}).waitFor();
+            await selector("026").waitFor();
+            assert.equal(await selector("001").count(),0);
+            await campaign.getByText(/1 ausgewählt/).waitFor();
+            await fit(directory,width);
+            await directory.screenshot({path:".tmp/teams-productivity-auth/consent-page2-"+width+".png",fullPage:true});
+            await campaign.getByRole("button",{name:"Weiter",exact:true}).click();
+            await campaign.getByText("Seite 3 von 3",{exact:true}).waitFor();
+            await selector("055").waitFor();
+            assert.equal(await campaign.getByRole("switch",{name:/^OA11 Consent Fixture .* prüfen$/}).count(),5);
+            await recipientSearch.fill("OA11 Consent Fixture 055");
+            await campaign.getByText("Seite 1 von 1",{exact:true}).waitFor();
+            await selector("055").waitFor();
+            assert.equal(await campaign.getByRole("switch",{name:/^OA11 Consent Fixture .* prüfen$/}).count(),1);
+            await campaign.getByText(/1 ausgewählt/).waitFor();
+            await recipientSearch.fill("OA11 Consent Fixture 057");
+            await campaign.getByText("Keine passenden aktiven Personen.",{exact:true}).waitFor();
+            assert.equal(await campaign.getByRole("switch",{name:/^OA11 Consent Fixture .* prüfen$/}).count(),0);
+            await campaign.getByRole("button",{name:"Auswahl leeren",exact:true}).click();
+            await fit(directory,width);
+            await directory.screenshot({path:".tmp/teams-productivity-auth/consent-filter-"+width+".png",fullPage:true});
+            console.log("SCE_CONSENT_PICKER_SMOKE",width,"filtered 55 across 3 pages; selection stable; inactive and foreign excluded");
+          }
+        }
+      }finally{await directoryContext.close();}
+    }
     console.log("Signed-in real application: current and historical season analytics, publication and org drilldown, restricted team-only role, synthetic 1-to-3 task assignments with same-browser invalidation; desktop/mobile evidence. Foreground remote-device revision check tested; no push mechanism or real assignment form asserted.");
   }finally{await browser.close();}
 }

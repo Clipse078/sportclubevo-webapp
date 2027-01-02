@@ -1,6 +1,7 @@
 "use client";
 
-import { type RefObject, type KeyboardEvent as ReactKey, useImperativeHandle, lazy, Suspense, useEffect, useId, useRef, useState } from "react";
+import { type RefObject, type KeyboardEvent as ReactKey, useImperativeHandle, lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
+import { visibleSearchResults, type SearchChoice } from "@/lib/sce/global-search/selection";
 import { flushSync } from "react-dom";
 import { ArrowUpRight, Search, X, ClipboardList, Target, Compass, Plus } from "lucide-react";
 import { isRecordResult, recordIntent, RECORD_LABELS, type RecordResult } from "@/lib/sce/global-search/records";
@@ -15,6 +16,8 @@ export type NavigationSearchProps = {
   resolveHref: (href: string) => string;
   navigate: (href: string) => void;
   beforeOpen: () => void;
+  /** False only if no underlay needs synchronous dismissal. */
+  underlayOpen?: boolean | (() => boolean);
   permissionKeys?: readonly string[];
   /** Only supplied by the intent launcher after an actual user action. */
   initialOpen?: boolean;
@@ -24,46 +27,51 @@ export type NavigationSearchProps = {
     change: (value: string) => void;
     dismiss: () => void;
     input: RefObject<HTMLInputElement | null>;
-    keys: RefObject<((event: ReactKey<HTMLInputElement>) => void) | null>;
+    controller: RefObject<{ handleKey: (event: ReactKey<HTMLInputElement>) => void; changeQuery: (value: string) => void } | null>;
   };
 };
 
-export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, beforeOpen, permissionKeys = [], initialOpen=false, inline }: NavigationSearchProps) {
+export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, beforeOpen, underlayOpen, permissionKeys = [], initialOpen=false, inline }: NavigationSearchProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const modalInput = useRef<HTMLInputElement>(null);
+  const modalBody = useRef<HTMLDivElement>(null);
   const input = inline?.input ?? modalInput;
   const modalId = useId();
   const id = inline?.id ?? modalId;
   const [modalQuery, setQuery] = useState("");
   const query = inline?.query ?? modalQuery;
-  const [open, setOpen] = useState(initialOpen || Boolean(inline));
-  const [index, setIndex] = useState(0);
+  const [choice, setChoice] = useState<SearchChoice | null>(null);
   const [remote, setRemote] = useState<{ query: string; rows: RecordResult[]; failed: boolean } | null>(null);
   const intent = recordIntent(query);
-  const eligible = open && intent.eligible;
+  const eligible = intent.eligible;
+  const isInline = Boolean(inline);
   const remoteCurrent = eligible && remote?.query === query ? remote : null;
-  const actions = permittedSearchActions(domains,permissionKeys);
-  const nav = !open || intent.reference ? [] : intent.action
-    ? matchDestinations(actions,intent.text)
-    : matchDestinations(destinations(domains, domainLabel),query);
-  const frequent = [
+  const actions = useMemo(()=>permittedSearchActions(domains,permissionKeys),[domains,permissionKeys]);
+  const available = useMemo(()=>destinations(domains,domainLabel),[domains,domainLabel]);
+  const nav = useMemo(()=>{
+    const scoped=recordIntent(query);
+    return scoped.reference?[]:scoped.action?matchDestinations(actions,scoped.text):matchDestinations(available,query);
+  },[actions,available,query]);
+  const frequent = useMemo(()=>[
     ...(domains.some(domain=>domain.destinations.some(item=>item.href==="/dashboard/aufgaben"))?[{label:"Meine offenen Aufgaben",icon:ClipboardList}]:[]),
     ...(domains.some(domain=>domain.destinations.some(item=>item.key==="club-entwicklung"))?[{label:"Meine Ziele",icon:Target},{label:"Meine Strategien",icon:Compass}]:[]),
     ...(actions.length?[{label:"> Aufgabe erstellen",icon:Plus}]:[]),
-  ];
-  const results = [
-    ...(remoteCurrent?.rows ?? []).map(row => ({ ...row, path: RECORD_LABELS[row.kind], record: true as const })),
-    ...nav.map(row => ({ ...row, record: false as const })),
-  ].slice(0, query.trim() ? 8 : 5);
-  const selected = index < results.length ? index : 0;
+  ],[domains,actions.length]);
+  const { results, selected, hasSelection } = useMemo(() => {
+    const records = (remoteCurrent?.rows ?? []).map(row => ({ ...row, path: RECORD_LABELS[row.kind], record: true as const }));
+    const pages = nav.map(row => ({ ...row, record: false as const }));
+    return visibleSearchResults<(typeof pages)[number] | (typeof records)[number]>(query, pages, records, choice);
+  }, [remoteCurrent, nav, query, choice]);
   const active = results[selected];
   function changeQuery(value: string) {
     if (inline) inline.change(value);
     else setQuery(value);
     setRemote(null);
-    setIndex(0);
-    dialog.current?.querySelector("ul")?.scrollTo?.(0, 0);
+    setChoice(null);
+    // Keep the authorised list mounted between keystrokes, but reset its scroll and selection immediately.
+    document.getElementById(id)?.scrollTo?.(0, 0);
+    if (!inline) modalBody.current?.scrollTo?.(0, 0);
   }
 
   useEffect(()=>{
@@ -74,7 +82,7 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
       // return target before it records the previously focused element.
       trigger.current?.focus({preventScroll:true});
       modal.showModal();
-      input.current?.focus({preventScroll:true});
+      if (input.current !== document.activeElement) input.current?.focus({preventScroll:true});
     }
   },[initialOpen,input]);
 
@@ -93,7 +101,7 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
   }, [inline]);
 
   useEffect(() => {
-    if (!eligible) return;
+    if (!eligible || (!isInline && !dialog.current?.open)) return;
     const controller = new AbortController();
     let current = true;
     const timer = window.setTimeout(async () => {
@@ -106,16 +114,22 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
         if (!response.ok) throw new Error("search");
         const payload = await response.json();
         if (!Array.isArray(payload.results)) throw new Error("search");
-        if (current) {
+        if (current && (isInline || dialog.current?.open)) {
           setRemote({ query, rows: payload.results.filter(isRecordResult).slice(0, 8), failed: false });
-          setIndex(0);
+          // Keep the user's deliberate choice when delayed records arrive.
         }
       } catch {
-        if (current && !controller.signal.aborted) setRemote({ query, rows: [], failed: true });
+        if (current && !controller.signal.aborted && (isInline || dialog.current?.open)) setRemote({ query, rows: [], failed: true });
       }
     }, 180);
     return () => { current = false; window.clearTimeout(timer); controller.abort(); };
-  }, [eligible, query]);
+  }, [eligible, query, isInline]);
+
+  function resetSearch() {
+    if(choice!==null)setChoice(null);
+    if(query!=="")setQuery("");
+    if(remote!==null)setRemote(null);
+  }
 
   function choose(row: typeof results[number]) {
     inline?.dismiss();
@@ -129,12 +143,16 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       const next = (selected + (e.key === "ArrowUp" ? -1 : 1) + results.length) % results.length;
-      setIndex(next);
-      document.getElementById(id + next)?.scrollIntoView?.({ block: "nearest" });
+      setChoice({ query, index: next, href: results[next].href, record: results[next].record });
     }
   }
-  useImperativeHandle(inline?.keys ?? null, () => handleKey);
+  useImperativeHandle(inline?.controller ?? null, () => ({ handleKey, changeQuery }));
   const field = inline?.input;
+  // Scroll the selected identity only after React has committed the current list.
+  // Scrolling inside the key handler as well would lay out the previous list twice.
+  useEffect(() => {
+    if (hasSelection) document.getElementById(id + selected)?.scrollIntoView?.({ block: "nearest" });
+  }, [id, selected, hasSelection, active?.href, active?.record]);
   const activeId = results.length ? id + selected : undefined;
   useEffect(() => {
     const el = field?.current;
@@ -160,7 +178,7 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
             remoteCurrent?.failed ? "Eintragssuche vorübergehend nicht verfügbar." :
             !results.length ? "Keine passenden Ergebnisse in den verfügbaren Bereichen" : query.trim() ? "Suchergebnisse" : "Schnellzugriff"}
         </p>
-        <ul id={id} role="listbox" aria-label="Suchergebnisse" className="min-h-14 flex-1 overflow-y-auto overscroll-contain p-2 sm:flex-auto">
+        <ul id={id} role="listbox" aria-label="Suchergebnisse" className={isInline ? "min-h-14 flex-1 overflow-y-auto overscroll-contain p-2 sm:flex-auto" : "min-h-14 flex-none p-2 sm:flex-auto sm:overflow-y-auto sm:overscroll-contain"}>
           {results.map((row, i) => <li role="option" aria-selected={i === selected} key={(row.record?"record:":"nav:")+row.href} id={id + i}
             className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 py-1.5 hover:bg-[var(--surface-2)] aria-selected:bg-[var(--sce-color-surface-selected)]"
             onClick={() => choose(row)}>
@@ -193,29 +211,27 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
     <button type="button" ref={trigger} aria-label="Verein durchsuchen" aria-haspopup="dialog"
       aria-keyshortcuts="Control+k Meta+k" className="inline-flex size-11 shrink-0 items-center justify-center gap-2 rounded-full text-[var(--text-2)] hover:bg-[var(--surface-2)] focus-visible:outline-2 min-[1840px]:h-10 min-[1840px]:w-64 min-[1840px]:justify-start min-[1840px]:rounded-xl min-[1840px]:border min-[1840px]:border-[var(--border)] min-[1840px]:px-3"
       onClick={() => {
-        flushSync(() => beforeOpen());
-        trigger.current?.focus({preventScroll:true});
-        setIndex(0);
-        setRemote(null);
-        setQuery("");
-        setOpen(true);
+        const dismiss=typeof underlayOpen==="function"?underlayOpen():underlayOpen!==false;
+        if(dismiss)flushSync(()=>beforeOpen());
+        if(trigger.current!==document.activeElement)trigger.current?.focus({preventScroll:true});
+        resetSearch();
         dialog.current?.showModal();
-        input.current?.focus({preventScroll:true});
+        if(input.current!==document.activeElement)input.current?.focus({preventScroll:true});
       }}><Search size={19} aria-hidden /><span className="hidden flex-1 truncate text-left text-sm min-[1840px]:block">Verein durchsuchen …</span><kbd className="hidden text-xs min-[1840px]:block">Ctrl K</kbd></button>
-    <dialog ref={dialog} aria-label="Verein durchsuchen"
-      onCancel={event => {
-        event.preventDefault();
-        event.currentTarget.close();
-        trigger.current?.focus({preventScroll:true});
-      }}
-      onClose={() => { if (dialog.current?.open) return; setOpen(false); setQuery(""); setRemote(null); trigger.current?.focus({preventScroll:true}); }}
+    {/* Keep the loaded search tree mounted, but let a closed native dialog
+        leave layout and the accessibility tree. The prior visibility-based
+        warm layout changed inherited visibility across every result on open
+        and close, and did not meet the mobile interaction budget. Native
+        Escape cancellation and focus restoration remain intact. */}
+    <dialog ref={dialog} data-sce-navigation-search aria-label="Verein durchsuchen"
+      onClose={() => { if (dialog.current?.open) return; resetSearch(); if(trigger.current!==document.activeElement)trigger.current?.focus({preventScroll:true}); }}
       onClick={e => { if (e.target === e.currentTarget) dialog.current?.close(); }}
-      className="fixed inset-0 m-auto h-dvh max-h-dvh w-full max-w-none bg-[var(--surface)] p-0 text-[var(--foreground)] shadow-xl backdrop:bg-slate-950/35 sm:mt-[10dvh] sm:h-auto sm:max-h-[80dvh] sm:max-w-[min(45rem,94vw)] sm:rounded-2xl">
-      <div className="flex h-full max-h-dvh flex-col overflow-y-auto pt-[env(safe-area-inset-top)] sm:max-h-[80dvh]">
+      className="fixed inset-0 m-auto h-dvh max-h-dvh w-full max-w-none bg-[var(--surface)] p-0 text-[var(--foreground)] max-sm:[contain:layout_paint] max-sm:backdrop:hidden sm:shadow-xl sm:backdrop:bg-slate-950/35 sm:mt-[10dvh] sm:h-auto sm:max-h-[80dvh] sm:max-w-[min(45rem,94vw)] sm:rounded-2xl">
+      <div className="flex h-full max-h-dvh flex-col overflow-hidden pt-[env(safe-area-inset-top)] sm:max-h-[80dvh] sm:overflow-y-auto">
         <div className="flex shrink-0 items-center gap-3 border-b border-[var(--border)] px-4 py-2">
           <Search size={20} aria-hidden />
           <input ref={input} type="text" role="combobox" aria-label="Verein durchsuchen" autoComplete="off"
-            aria-controls={id} aria-expanded={open} aria-autocomplete="list" maxLength={180}
+            aria-controls={id} aria-expanded="true" aria-autocomplete="list" maxLength={180}
             aria-activedescendant={results.length ? id + selected : undefined}
             className="min-w-0 flex-1 rounded-lg bg-transparent px-2 py-3 text-base focus-visible:outline-2"
             placeholder="Name, Titel, Ticket-Nr. oder Seite …" value={query}
@@ -224,7 +240,11 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
           <button type="button" className="grid size-11 place-items-center rounded-full" aria-label="Suche schliessen"
             onClick={() => dialog.current?.close()}><X aria-hidden size={19} /></button>
         </div>
-        {panel}
+        {/* One phone scroll owner keeps the search field stable when results or the keyboard change.
+            The body receives its size from the fixed-height flex layout.
+            Isolate its intrinsic size, style, layout and paint from native
+            modal activation; the focused input remains outside this region. */}
+        <div ref={modalBody} data-testid="navigation-search-scroll" className="min-h-0 flex-1 overflow-y-auto overscroll-contain max-sm:[contain:strict] sm:contents">{panel}</div>
       </div>
     </dialog>
   </>;

@@ -248,6 +248,8 @@ async function loadPersonalCommandCenterViaLegacyAggregation(args: {
   now?: Date;
   calendarMonthParam?: string | null;
   permissionKeys?: PermissionKey[];
+  /** The web grid owns news and activity in its independent shortcuts section. */
+  deferSecondary?: boolean;
 }): Promise<PersonalCommandCenterData> {
   const trace = sceHotfixLogin01TraceEnabled();
   if (trace) {
@@ -369,6 +371,7 @@ async function loadPersonalCommandCenterViaLegacyAggregation(args: {
       }
     })(),
     (async () => {
+      if (args.deferSecondary) return { newsItems: [], activitySources: [] };
       if (trace) {
         logSceHotfixLogin01Step("secondary-snapshot");
       }
@@ -439,6 +442,8 @@ export async function getPersonalCommandCenterData(args: {
   now?: Date;
   calendarMonthParam?: string | null;
   permissionKeys?: PermissionKey[];
+  /** The web grid owns news and activity in its independent shortcuts section. */
+  deferSecondary?: boolean;
 }): Promise<PersonalCommandCenterData> {
   const permissionKeys = (args.permissionKeys ??
     args.actor?.permissionKeys ??
@@ -494,6 +499,7 @@ export async function getPersonalCommandCenterData(args: {
       });
     }
 
+    if (args.deferSecondary) return { ...core, newsItems: [], activitySources: [] };
     const now = args.now ?? new Date();
     const secondary = await loadSecondarySnapshotSafe({
       tenantId: args.tenantId,

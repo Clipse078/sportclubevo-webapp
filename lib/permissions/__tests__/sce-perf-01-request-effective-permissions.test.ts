@@ -13,15 +13,24 @@ describe("SCE-PERF-01 request-scoped RBAC cache", () => {
     expect(source).toContain("getEffectivePermissions");
   });
 
-  it("resolves platform and tenant permissions concurrently when tenantId is set", () => {
+  it("uses one live render snapshot for tenant context while retaining independent canonical reads", () => {
     const source = readFileSync(
       join(process.cwd(), "lib/permissions/services/effective-permission-resolver.ts"),
       "utf8",
     );
     expect(source).toContain("Promise.all([");
-    expect(source).toContain("resolveCombinedPlatformAndTenantRoleKeys(this.prisma, userId, tenantId)");
+    expect(source).toContain("resolveCombinedPlatformAndTenantRoleKeys(this.prisma, userId, tenantId");
     expect(source).toContain(".then(tenantMembershipGrantsAccess)");
-    expect(source).toContain("getActiveRenderMembership(this.prisma, userId, tenantId)");
+    expect(source).toContain("getRenderPermissionSnapshot(this.prisma, userId, tenantId)");
+    expect(source).toContain("snapshot.membershipId !== null");
+    expect(source).toContain("mapRoleRows(snapshot.roles, tenantId)");
+    expect(source).toContain("mapOverrideRows(snapshot.overrides)");
+    const projection = readFileSync(join(process.cwd(), "lib/permissions/services/render-permission-snapshot.ts"), "utf8");
+    expect(projection).toContain("cache(readRenderPermissionSnapshot)");
+    expect(projection.match(/db\.\$queryRaw/g)).toHaveLength(1);
+    expect(projection).toContain('t."status" = \'ACTIVE\'');
+    expect(projection).toContain('m."isActive" = true');
+    expect(projection).not.toContain("$queryRawUnsafe");
     expect(source).toContain("if (active)");
   });
 

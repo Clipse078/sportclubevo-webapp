@@ -19,6 +19,18 @@ export type SceDs206RouteInventoryEntry = {
 
 export const SCE_DS2_06_ROUTE_INVENTORY: SceDs206RouteInventoryEntry[] = [
   {
+    "route": "/dashboard",
+    "source": "app/(admin)/(personal-dashboard)/dashboard/page.tsx",
+    "pageArchitecture": "canonical",
+    "headerFinanceAligned": true,
+    "tabsFinanceAligned": false,
+    "typographyConsistent": true,
+    "colorsContrastRisk": false,
+    "interactionsLegacy": false,
+    "priority": "Low",
+    "action": "DS2-07: align header/tabs tokens"
+  },
+  {
     "route": "/admin",
     "source": "app/(admin)/admin/page.tsx",
     "pageArchitecture": "canonical",
@@ -41,18 +53,6 @@ export const SCE_DS2_06_ROUTE_INVENTORY: SceDs206RouteInventoryEntry[] = [
     "interactionsLegacy": false,
     "priority": "Low",
     "action": "redirect alias → /login?callbackUrl=:param (not a visual surface)"
-  },
-  {
-    "route": "/dashboard",
-    "source": "app/(admin)/dashboard/(personal-dashboard)/page.tsx",
-    "pageArchitecture": "canonical",
-    "headerFinanceAligned": true,
-    "tabsFinanceAligned": false,
-    "typographyConsistent": true,
-    "colorsContrastRisk": false,
-    "interactionsLegacy": false,
-    "priority": "Low",
-    "action": "DS2-07: align header/tabs tokens"
   },
   {
     "route": "/dashboard/account",
@@ -1581,14 +1581,14 @@ export const SCE_DS2_06_ROUTE_INVENTORY: SceDs206RouteInventoryEntry[] = [
   {
     "route": "/dashboard/players",
     "source": "app/(admin)/dashboard/players/page.tsx",
-    "pageArchitecture": "canonical",
-    "headerFinanceAligned": true,
+    "pageArchitecture": "legacy",
+    "headerFinanceAligned": false,
     "tabsFinanceAligned": false,
-    "typographyConsistent": true,
-    "colorsContrastRisk": false,
+    "typographyConsistent": false,
+    "colorsContrastRisk": true,
     "interactionsLegacy": false,
     "priority": "Low",
-    "action": "DS2-07: align header/tabs tokens"
+    "action": "redirect alias → /dashboard/persons?role=spieler (not a visual surface)"
   },
   {
     "route": "/dashboard/programm",
@@ -2061,14 +2061,14 @@ export const SCE_DS2_06_ROUTE_INVENTORY: SceDs206RouteInventoryEntry[] = [
   {
     "route": "/dashboard/trainers",
     "source": "app/(admin)/dashboard/trainers/page.tsx",
-    "pageArchitecture": "canonical",
-    "headerFinanceAligned": true,
+    "pageArchitecture": "legacy",
+    "headerFinanceAligned": false,
     "tabsFinanceAligned": false,
-    "typographyConsistent": true,
-    "colorsContrastRisk": false,
+    "typographyConsistent": false,
+    "colorsContrastRisk": true,
     "interactionsLegacy": false,
     "priority": "Low",
-    "action": "DS2-07: align header/tabs tokens"
+    "action": "redirect alias → /dashboard/persons?role=trainer_staff (not a visual surface)"
   },
   {
     "route": "/dashboard/training/new",

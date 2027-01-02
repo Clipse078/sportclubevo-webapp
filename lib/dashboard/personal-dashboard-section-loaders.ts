@@ -56,6 +56,7 @@ export function personalDashboardUsesSharedReadModelCore(): boolean {
 const readPersonalDashboardCoreCached = cache(
   async (ctx: PersonalDashboardSectionContext): Promise<PersonalCommandCenterData> =>
     getPersonalCommandCenterData({
+      deferSecondary: true,
       tenantId: ctx.tenantId,
       userId: ctx.userId,
       actor: ctx.actor,
@@ -144,6 +145,7 @@ const loadPersonalDashboardWorkSectionCached = cache(
     const timeZone = ctx.fmtCfg.timezone ?? "Europe/Zurich";
 
     const personalWork = await loadDashboardPersonalWork({
+      liveTaskPanel: true,
       tenantId: ctx.tenantId,
       userId: ctx.userId,
       fmtCfg: ctx.fmtCfg,
@@ -160,13 +162,13 @@ const loadPersonalDashboardWorkSectionCached = cache(
   },
 );
 
-export async function loadPersonalDashboardTasksSection(ctx: PersonalDashboardSectionContext) {
+export const loadPersonalDashboardTasksSection = cache(async (ctx: PersonalDashboardSectionContext) => {
   return loadLivePersonalTaskSnapshot({
     tenantId: ctx.tenantId,
     userId: ctx.userId,
     fmtCfg: ctx.fmtCfg,
   });
-}
+});
 
 export async function loadPersonalDashboardWorkSection(ctx: PersonalDashboardSectionContext) {
   return loadPersonalDashboardWorkSectionCached(ctx);
@@ -175,18 +177,15 @@ export async function loadPersonalDashboardWorkSection(ctx: PersonalDashboardSec
 export async function loadPersonalDashboardSecondarySection(
   ctx: PersonalDashboardSectionContext,
 ) {
-  // Legacy aggregation also fetches programme and tasks, already owned by their panels.
-  if (!personalDashboardReadModelEnabled()) {
-    return loadSecondarySnapshotSafe({
-      tenantId: ctx.tenantId,
-      actor: ctx.actor,
-      fmtCfg: ctx.fmtCfg,
-      now: new Date(),
-    });
+  if (ctx.actor && ctx.actor.tenantId !== ctx.tenantId) {
+    throw new Error("Secondary dashboard actor tenant mismatch");
   }
-  const core = await readPersonalDashboardCoreCached(ctx);
-  return {
-    newsItems: core.newsItems,
-    activitySources: core.activitySources,
-  };
+  // Both modes use one live, actor-scoped read. Do not resolve the primary
+  // projection again or pull secondary content into the initial grid.
+  return loadSecondarySnapshotSafe({
+    tenantId: ctx.tenantId,
+    actor: ctx.actor,
+    fmtCfg: ctx.fmtCfg,
+    now: new Date(),
+  });
 }

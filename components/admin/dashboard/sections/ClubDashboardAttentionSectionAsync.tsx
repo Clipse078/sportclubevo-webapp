@@ -8,7 +8,7 @@ import {
   type ClubDashboardSectionsBaseProps,
 } from "./ClubDashboardSectionContext";
 
-export default async function ClubDashboardAttentionSectionAsync(
+export async function loadClubDashboardAttentionSectionAsyncNode(
   props: ClubDashboardSectionsBaseProps,
 ) {
   const [tAttention, tSection, outcome] = await Promise.all([
@@ -55,10 +55,14 @@ export default async function ClubDashboardAttentionSectionAsync(
         items={attention.items}
         totalCount={attention.totalCount}
         viewAllHref={attention.viewAllHref}
-        operationalSourcesDegraded={attention.operationalSourcesDegraded}
+        operationalSourcesDegraded={outcome.degraded}
         embeddedInSectionShell
       />
       </div>
     </SceWorkspaceSectionShell>
   );
+}
+
+export default async function ClubDashboardAttentionSectionAsync(props: ClubDashboardSectionsBaseProps) {
+  return loadClubDashboardAttentionSectionAsyncNode(props);
 }

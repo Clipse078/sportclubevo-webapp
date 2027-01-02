@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="480" viewBox="0 0 1240 480" role="img" aria-labelledby="title">
+<title id="title">Kreditoren · gefilterte letzte Seite auf Desktop und Telefon · Vorschlag 2</title>
+<rect width="1240" height="480" fill="#eff4fa"/>
+<g font-family="system-ui,sans-serif" fill="#10294b">
+ <g transform="translate(24 20)">
+ <rect width="760" height="436" rx="18" fill="white"/>
+ <text x="20" y="40" font-size="22" font-weight="650">SportClubEvo</text>
+ <rect x="20" y="60" width="625" height="44" rx="12" stroke="#bfcddd" fill="white"/>
+ <text x="38" y="87">Muster</text><text x="670" y="87" fill="#0b4aa2">Archiv</text>
+ <text x="20" y="148" font-size="14">Lieferanten    45       Offen    CHF 780.00</text>
+ <rect x="15" y="173" width="254" height="30" rx="6" fill="none" stroke="#0b4aa2" stroke-width="2"/>
+ <text x="20" y="194" font-size="14" fill="#526783">31–32 von 32 · Fälligkeit zuerst</text>
+ <path stroke="#dae4ee" d="M20 210H740M20 280H740M20 350H740"/>
+ <text x="22" y="240" font-weight="600">Muster Textil</text><text x="738" y="240" text-anchor="end">CHF 120.00</text>
+ <text x="738" y="261" text-anchor="end" fill="#a12d33" font-size="13">Überfällig · 28.12.2026</text>
+ <text x="22" y="320" font-weight="600">Muster Sport</text><text x="738" y="320" text-anchor="end">Ausgeglichen</text>
+ <rect x="20" y="370" width="90" height="44" rx="12" fill="#e3eefc"/>
+ <text x="37" y="398" fill="#0b4aa2">Zurück</text>
+ <text x="380" y="398" text-anchor="middle" font-size="14">Seite 2 von 2</text>
+ <text x="720" y="398" text-anchor="end" fill="#768497">Weiter</text>
+ </g>
+ <g transform="translate(820 20)">
+ <rect width="390" height="436" rx="18" fill="white"/>
+ <text x="20" y="40" font-size="22" font-weight="650">SportClubEvo</text>
+ <rect x="20" y="60" width="255" height="44" rx="12" stroke="#bfcddd" fill="white"/>
+ <text x="38" y="87">Muster</text><text x="300" y="87" fill="#0b4aa2">Archiv</text>
+ <text x="20" y="148" font-size="14">Lieferanten    45       Offen    CHF 780.00</text>
+ <rect x="15" y="173" width="254" height="30" rx="6" fill="none" stroke="#0b4aa2" stroke-width="2"/>
+ <text x="20" y="194" font-size="14" fill="#526783">31–32 von 32 · Fälligkeit zuerst</text>
+ <path stroke="#dae4ee" d="M20 210H370M20 280H370M20 350H370"/>
+ <text x="22" y="240" font-weight="600">Muster Textil</text><text x="368" y="240" text-anchor="end">CHF 120.00</text>
+ <text x="368" y="261" text-anchor="end" fill="#a12d33" font-size="13">Überfällig · 28.12.2026</text>
+ <text x="22" y="320" font-weight="600">Muster Sport</text><text x="368" y="320" text-anchor="end">Ausgeglichen</text>
+ <rect x="20" y="370" width="90" height="44" rx="12" fill="#e3eefc"/>
+ <text x="37" y="398" fill="#0b4aa2">Zurück</text>
+ <text x="195" y="398" text-anchor="middle" font-size="14">Seite 2 von 2</text>
+ <text x="350" y="398" text-anchor="end" fill="#768497">Weiter</text>
+ </g>
+</g>
+</svg>

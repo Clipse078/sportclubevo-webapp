@@ -24,7 +24,7 @@ function HeaderSearch(props: Props) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLDivElement>(null);
-  const keys = useRef<((event: ReactKey<HTMLInputElement>) => void) | null>(null);
+  const controller = useRef<{ handleKey: (event: ReactKey<HTMLInputElement>) => void; changeQuery: (value: string) => void } | null>(null);
   const [query,change] = useState("");
   const [open,setOpen] = useState(false);
   const [Loaded,setLoaded] = useState<ComponentType<NavigationSearchProps>|null>(null);
@@ -74,16 +74,19 @@ function HeaderSearch(props: Props) {
         aria-expanded={open&&!!Loaded} aria-controls={open&&Loaded?id:undefined} aria-autocomplete="list"
         autoComplete="off" placeholder="Verein durchsuchen …" maxLength={180} value={query}
         onFocus={()=>{setError(false);setOpen(true);}} onClick={()=>setOpen(true)}
-        onChange={e=>{change(e.target.value);setOpen(true);}}
+        onChange={e=>{
+          const value=e.target.value;
+          if(controller.current)controller.current.changeQuery(value);else change(value);
+          setOpen(true);
+        }}
         onKeyDown={e=>{
           if (!open && e.key==="ArrowDown") {e.preventDefault();setOpen(true);}
-          else keys.current?.(e);
+          else controller.current?.handleKey(e);
         }}/>
       {!query && <kbd aria-hidden>Ctrl K</kbd>}
     </label>
     {open && (Loaded
-      ? <Loaded {...props} key={query} inline={{id,query,change,dismiss,input,keys}}/>
+      ? <Loaded {...props} inline={{id,query,change,dismiss,input,controller}}/>
       : <span className="sce-header-results p-4 text-sm" role="status">{error?"Suche konnte nicht geladen werden. Bitte erneut versuchen.":"Suche wird geladen …"}</span>)}
   </div>;
 }
-

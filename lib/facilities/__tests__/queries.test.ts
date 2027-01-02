@@ -163,7 +163,7 @@ describe("getFacilitiesForTenant", () => {
       expect.objectContaining({
         include: {
           resources: expect.objectContaining({
-            where: { status: { not: "ARCHIVED" } },
+            where: { tenantId: TENANT_A, status: { not: "ARCHIVED" } },
           }),
         },
       }),
@@ -498,7 +498,7 @@ describe("archived resource filtering", () => {
       expect.objectContaining({
         include: {
           resources: expect.objectContaining({
-            where: { status: { not: "ARCHIVED" } },
+            where: { tenantId: TENANT_A, status: { not: "ARCHIVED" } },
           }),
         },
       }),

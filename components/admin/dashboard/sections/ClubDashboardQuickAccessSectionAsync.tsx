@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { PersonalDashboardSectionPendingFallback } from "../PersonalDashboardSectionPendingFallback";
+import { runWithSceHotfixLogin01Trace } from "@/lib/incident/sce-hotfix-login-01-trace";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { ReportSceIcon } from "@/components/icons/domain-sce-icon-components";
 import { CalendarDays } from "lucide-react";
@@ -26,21 +28,36 @@ import {
   type ClubDashboardSectionsBaseProps,
 } from "./ClubDashboardSectionContext";
 
-export default async function ClubDashboardQuickAccessSectionAsync(
+// Pins, secondary activity and the four create pickers are independent of
+// today's programme, tasks and attention. Let React schedule their reads
+// after the authorized primary grid is ready, keeping the same request scope.
+export async function loadClubDashboardQuickAccessSectionAsyncNode(
   props: ClubDashboardSectionsBaseProps,
 ) {
+  return (
+    <Suspense fallback={<PersonalDashboardSectionPendingFallback mode="quick-access" />}>
+      <DashboardShortcuts {...props} />
+    </Suspense>
+  );
+}
+
+async function DashboardShortcuts(props: ClubDashboardSectionsBaseProps) {
+  return runWithSceHotfixLogin01Trace("quickaccess-content", () => loadShortcutContent(props));
+}
+
+async function loadShortcutContent(props: ClubDashboardSectionsBaseProps) {
   const locale = props.fmtCfg.locale ?? "de-CH";
   const [tSecondary, tSection, quickAccessBundle, secondaryOutcome, dashboardCreateMenu] = await Promise.all([
     getTranslations("PersonalDashboard.secondary"),
     getTranslations("PersonalDashboard.sectionStatus"),
-    resolvePersonalQuickAccess({
+    runWithSceHotfixLogin01Trace("quickaccess-pins", () => resolvePersonalQuickAccess({
       tenantId: props.tenantId,
       userId: props.userId,
       permissionKeys: props.permissionKeys,
       locale,
-    }),
-    loadPersonalDashboardSecondarySectionOutcome(toPersonalDashboardSectionContext(props)),
-    loadDashboardCreateMenu(props),
+    })),
+    runWithSceHotfixLogin01Trace("quickaccess-secondary", () => loadPersonalDashboardSecondarySectionOutcome(toPersonalDashboardSectionContext(props))),
+    runWithSceHotfixLogin01Trace("quickaccess-create-menu", () => loadDashboardCreateMenu(props)),
   ]);
 
   const activityTagMap: Record<
@@ -152,4 +169,8 @@ async function loadDashboardCreateMenu(props: ClubDashboardSectionsBaseProps) {
   }
 
   return dashboardCreateMenu;
+}
+
+export default async function ClubDashboardQuickAccessSectionAsync(props: ClubDashboardSectionsBaseProps) {
+  return loadClubDashboardQuickAccessSectionAsyncNode(props);
 }

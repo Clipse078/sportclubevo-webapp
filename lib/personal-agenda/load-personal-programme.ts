@@ -3,7 +3,6 @@ import {
   resolvePersonalContext,
 } from "@/lib/dashboard/personal-context";
 import type { PersonalContext } from "@/lib/dashboard/personal-context/types";
-import type { PersonalProgrammeAdapterContext } from "@/lib/dashboard/personal-context/programme-adapter-contract";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import { loadMeetingProgrammeItems } from "./adapters/meeting-programme-adapter";
 import { loadPersonScopeSportingProgrammeItems } from "./load-person-scope-sporting-programme";
@@ -14,7 +13,8 @@ import {
 import { sortPersonalProgrammeItems } from "./programme-sort";
 import {
   enrichPersonalProgrammeItemsTenantBranding,
-  loadTenantProgrammeBranding,
+  loadTenantProgrammeIdentity,
+  toTenantProgrammeBranding,
 } from "./tenant-programme-branding";
 import type { PersonalProgrammeItem } from "./personal-programme-types";
 import {
@@ -100,6 +100,10 @@ export async function loadPersonalProgramme(
     throw error;
   }
 
+  if (personalContext.tenantId !== args.tenantId || personalContext.userId !== args.userId) {
+    return { items: [], range, teamIds: [], hasLinkedPerson: false, supported: false };
+  }
+
   const teamIds = getPersonallyRelevantTeamIds(personalContext);
   const { hasLinkedPerson } = personalContext;
   const hasMeetingScope = Boolean(args.userId);
@@ -139,7 +143,9 @@ export async function loadPersonalProgramme(
     }
   };
 
-  const [programmeQuery, { meetings, tenantBranding }] = await Promise.all([
+  const identity = loadTenantProgrammeIdentity(args.tenantId);
+  const branding = identity.then(toTenantProgrammeBranding);
+  const [programmeQuery, meetings, tenantBranding] = await Promise.all([
     loadAdapter("programme-engine-person", () =>
       loadPersonScopeSportingProgrammeItems({
         tenantId: args.tenantId,
@@ -150,22 +156,18 @@ export async function loadPersonalProgramme(
         rangeStart: range.rangeStart,
         rangeEnd: range.rangeEnd,
         permissionKeys: permissionKeys ?? [],
+        tenantIdentity: identity,
       }),
     ),
-    (async () => {
-      const tenantBranding = await loadTenantProgrammeBranding(args.tenantId);
-
-      const adapterCtx: PersonalProgrammeAdapterContext = {
-        personal: personalContext,
-        permissionKeys,
-        timeZone: args.timeZone,
-        rangeStart: range.rangeStart,
-        rangeEnd: range.rangeEnd,
-        tenantBranding,
-      };
-      const meetings = await loadAdapter("programme-meetings", () => loadMeetingProgrammeItems(adapterCtx));
-      return { meetings, tenantBranding };
-    })(),
+    loadAdapter("programme-meetings", () => loadMeetingProgrammeItems({
+      personal: personalContext,
+      permissionKeys,
+      timeZone: args.timeZone,
+      rangeStart: range.rangeStart,
+      rangeEnd: range.rangeEnd,
+      tenantBranding: branding,
+    })),
+    branding,
   ]);
 
   if (trace) {

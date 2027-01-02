@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
+import type { PersonalDashboardSectionContext } from "@/lib/dashboard/personal-dashboard-section-loaders";
 
 const loadProgramme = vi.fn();
 const loadWork = vi.fn();
@@ -23,12 +24,12 @@ import {
   personalDashboardSectionLoadingSemantics,
 } from "@/lib/dashboard/personal-dashboard-section-status";
 
-const ctx = {
+const ctx: PersonalDashboardSectionContext = {
   tenantId: "tenant-1",
   userId: "user-1",
   actor: { tenantId: "tenant-1", userId: "user-1", permissionKeys: [PERMISSIONS.TASKS_VIEW] },
   fmtCfg: { locale: "de-CH", timezone: "Europe/Zurich" },
-  permissionKeys: [PERMISSIONS.TASKS_VIEW] as const,
+  permissionKeys: [PERMISSIONS.TASKS_VIEW],
 };
 
 describe("personal-dashboard section outcomes", () => {
@@ -129,12 +130,82 @@ describe("personal-dashboard section outcomes", () => {
       tasks: { authorized: true, preview: [] },
     });
 
+    loadTasks.mockResolvedValueOnce({ authorized: true, count: 2, urgency: { overdueCount: 2 } });
     const attention = await loadPersonalDashboardAttentionSectionOutcome(ctx);
     expect(attention.kind).toBe("success");
     if (attention.kind === "success") {
+      expect(attention.data.attention.items).toEqual([
+        expect.objectContaining({ id: "live-overdue-tasks", title: "2 überfällige Aufgaben" }),
+      ]);
+      expect(attention.data.attention.totalCount).toBe(1);
       expect(attention.degraded).toBe(true);
       expect(attention.isEmpty).toBe(false);
     }
+  });
+
+  it("does not report all-clear when the live task source fails and only stale tasks remain", async () => {
+    loadWork.mockResolvedValue({
+      attention: {
+        authorized: true, items: [{ id: "stale", title: "old task", sourceType: "TASK" }],
+        totalCount: 1, viewAllHref: "/inbox",
+      },
+      tasks: { authorized: true, preview: [] },
+    });
+    loadTasks.mockRejectedValueOnce(new Error("private database error"));
+    const outcome = await loadPersonalDashboardAttentionSectionOutcome(ctx);
+    expect(outcome).toMatchObject({
+      kind: "success", section: "attention", degraded: true, isEmpty: false,
+      data: { attention: { items: [], totalCount: 0 } },
+    });
+    expect(JSON.stringify(outcome)).not.toContain("private database error");
+    expect(JSON.stringify(outcome)).not.toContain("old task");
+    loadTasks.mockResolvedValueOnce({ authorized: true, count: 1, urgency: { overdueCount: 1 } });
+    expect(await loadPersonalDashboardAttentionSectionOutcome(ctx)).toMatchObject({
+      kind: "success", degraded: false, isEmpty: false,
+      data: { attention: { items: [{ id: "live-overdue-tasks", title: "1 überfällige Aufgabe" }], totalCount: 1 } },
+    });
+  });
+
+  it("preserves independently authorized attention rows while live tasks fail", async () => {
+    const independent = { id: "expense", title: "Review", sourceType: "EXPENSE" };
+    loadWork.mockResolvedValue({
+      attention: {
+        authorized: true, items: [{ id: "stale", title: "old task", sourceType: "TASK" }, independent],
+        totalCount: 2, viewAllHref: "/inbox",
+      },
+      tasks: { authorized: true, preview: [] },
+    });
+    loadTasks.mockRejectedValueOnce(new Error("timeout"));
+    expect(await loadPersonalDashboardAttentionSectionOutcome(ctx)).toMatchObject({
+      kind: "success", degraded: true, isEmpty: false,
+      data: { attention: { items: [independent], totalCount: 1 } },
+    });
+  });
+
+  it("treats unauthorized tasks as unavailable, not as a failed attention source", async () => {
+    loadWork.mockResolvedValue({
+      attention: {
+        authorized: true, items: [{ id: "stale", title: "old task", sourceType: "TASK" }],
+        totalCount: 1, viewAllHref: "/inbox",
+      },
+      tasks: { authorized: false, preview: [] },
+    });
+    loadTasks.mockResolvedValueOnce({ authorized: false, count: null, preview: [] });
+    expect(await loadPersonalDashboardAttentionSectionOutcome(ctx)).toMatchObject({
+      kind: "success", degraded: false, isEmpty: true,
+      data: { attention: { items: [], totalCount: 0 } },
+    });
+  });
+
+  it("keeps an empty operationally degraded attention source distinct from all-clear", async () => {
+    loadWork.mockResolvedValue({
+      attention: { authorized: true, items: [], totalCount: 0, viewAllHref: "/inbox", operationalSourcesDegraded: true },
+      tasks: { authorized: true, preview: [] },
+    });
+    loadTasks.mockResolvedValueOnce({ authorized: true, count: 0, urgency: { overdueCount: 0 } });
+    expect(await loadPersonalDashboardAttentionSectionOutcome(ctx)).toMatchObject({
+      kind: "success", degraded: true, isEmpty: false,
+    });
   });
 
   it("maps tasks unauthorized to unavailable", async () => {

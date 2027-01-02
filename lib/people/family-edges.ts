@@ -1,10 +1,17 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 
 export type FamilyEdge = { childId:string; parentId:string; childName:string; parentName:string; parentEmail:string|null; parentPhone:string|null; childImage:string|null; parentImage:string|null; imported:boolean };
+export type DirectoryFamilyChild = Pick<FamilyEdge,"parentId"|"childName">;
+type FamilyReadDb = Pick<Prisma.TransactionClient,"$queryRaw">;
 
-// Read-only navigation. Never use these projections for consent, account access or sending.
-export async function familyEdges(tenantId:string, today:string, focus:string|null = null) {
-  return prisma.$queryRaw<FamilyEdge[]>`
+const MAX_PARENT_PAGE = 100;
+
+// Resolve candidates against the whole active tenant before restricting a display
+// window. Otherwise a parent outside that window could hide a duplicate contact.
+// Read-only navigation, not consent, payer authority, account access or sending.
+export function familyEdgeScope(tenantId:string, today:string) {
+  return Prisma.sql`
     WITH children AS (
       SELECT id, "firstName", "lastName", "displayName", "imageUrl" FROM "Person"
       WHERE "tenantId"=${tenantId} AND "isActive"
@@ -38,7 +45,12 @@ export async function familyEdges(tenantId:string, today:string, focus:string|nu
       SELECT child,min(parent) AS parent FROM candidates WHERE priority=1 GROUP BY child,contact,placeholder HAVING count(*)=1
       UNION
       SELECT "childPersonId","guardianPersonId" FROM "GuardianRelationship" WHERE "tenantId"=${tenantId}
-    )
+    )`;
+}
+
+export async function familyEdges(tenantId:string, today:string, focus:string|null = null, db:FamilyReadDb = prisma) {
+  return db.$queryRaw<FamilyEdge[]>(Prisma.sql`
+    ${familyEdgeScope(tenantId,today)}
     SELECT c.id AS "childId", p.id AS "parentId", p.email AS "parentEmail",p.phone AS "parentPhone",
       coalesce(nullif(trim(c."displayName"),''),trim(concat_ws(' ',c."firstName",c."lastName"))) AS "childName",
       coalesce(nullif(trim(p."displayName"),''),trim(concat_ws(' ',p."firstName",p."lastName"))) AS "parentName",
@@ -47,5 +59,33 @@ export async function familyEdges(tenantId:string, today:string, focus:string|nu
     LEFT JOIN "GuardianRelationship" a ON a."tenantId"=${tenantId} AND a."childPersonId"=c.id AND a."guardianPersonId"=p.id
     WHERE ${focus}::text IS NULL OR c.id=${focus} OR p.id=${focus}
     ORDER BY "childName","parentName"
-  `;
+  `);
+}
+
+/** The directory needs only names associated with a parent, not telephone,
+ * mailbox, photo, detailed source flags or the other profile identity.
+ * Callers must separately authorize PEOPLE_CONTACT_VIEW for this tenant.
+ * A future server directory window may pass its bounded parent ID set; omitting
+ * the argument preserves whole-directory search until that UI is paginated.
+ */
+export async function familyDirectoryChildren(
+  tenantId:string, today:string, parentIds?:readonly string[], db:FamilyReadDb = prisma,
+):Promise<DirectoryFamilyChild[]> {
+  if (parentIds !== undefined && (!Array.isArray(parentIds) || parentIds.length > MAX_PARENT_PAGE ||
+      parentIds.some(id => typeof id !== "string" || !id.trim() || id.length > 180))) {
+    throw new Error("Invalid family directory page");
+  }
+  if (parentIds?.length === 0) return [];
+  const parentWindow = parentIds === undefined ? Prisma.empty
+    : Prisma.sql`WHERE p.id IN (${Prisma.join([...new Set(parentIds)])})`;
+  const rows = await db.$queryRaw<DirectoryFamilyChild[]>(Prisma.sql`
+    ${familyEdgeScope(tenantId,today)}
+    SELECT p.id AS "parentId",
+      coalesce(nullif(trim(c."displayName"),''),trim(concat_ws(' ',c."firstName",c."lastName"))) AS "childName"
+    FROM edges e JOIN children c ON c.id=e.child JOIN "Person" p ON p.id=e.parent AND p."tenantId"=${tenantId} AND p."isActive"
+    ${parentWindow}
+    ORDER BY "childName",coalesce(nullif(trim(p."displayName"),''),trim(concat_ws(' ',p."firstName",p."lastName"))),c.id,p.id
+  `);
+  // Explicit output projection also prevents unexpected query/client fields escaping.
+  return rows.map(({parentId,childName}) => ({parentId,childName}));
 }

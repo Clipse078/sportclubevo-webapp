@@ -21,7 +21,7 @@ function readRepo(relativePath: string): string {
 }
 
 const MANDATORY_PAGE_FILES: Record<(typeof SCE_DS2_06_MANDATORY_ROUTES)[number], string> = {
-  "/dashboard": "app/(admin)/dashboard/(personal-dashboard)/page.tsx",
+  "/dashboard": "app/(admin)/(personal-dashboard)/dashboard/page.tsx",
   "/dashboard/org-units": "app/(admin)/dashboard/org-units/page.tsx",
   "/dashboard/teams": "app/(admin)/dashboard/teams/page.tsx",
   "/dashboard/vereine": "app/(admin)/dashboard/vereine/page.tsx",
@@ -106,7 +106,7 @@ describe("SCE-DS2-06 unified page architecture", () => {
   });
 
   it("keeps dashboard greeting without duplicating workspace page title", () => {
-    const page = readRepo("app/(admin)/dashboard/(personal-dashboard)/page.tsx");
+    const page = readRepo(MANDATORY_PAGE_FILES["/dashboard"]);
     const dashboard = readRepo("components/admin/dashboard/ClubDashboardView.tsx");
     expect(page).not.toMatch(/title:\s*["']Dashboard["']/);
     expect(page).not.toContain('eyebrow: "Übersicht"');

@@ -88,6 +88,10 @@ import { listTrainingSessions } from "@/lib/training/session-generation-service"
 import { resolvePersonalContext } from "@/lib/dashboard/personal-context";
 import { canSeeMeeting } from "@/lib/meetings/queries";
 import { loadPersonalProgramme } from "../load-personal-programme";
+import { loadPersonalCalendarEntryProjections } from "../calendar-entries";
+import { loadPersonScopeSportingProgrammeItems } from "../load-person-scope-sporting-programme";
+import { getTenantClubCrestUrlCached } from "@/lib/server/request-cache";
+import { getActorContext } from "@/lib/visibility/get-actor-context";
 import { loadTeamEventProgrammeItems } from "../adapters/team-event-programme-adapter";
 import { loadMeetingProgrammeItems } from "../adapters/meeting-programme-adapter";
 import { resolvePersonalProgrammeRange, DEFAULT_PERSONAL_PROGRAMME_FORWARD_DAYS } from "../programme-range";
@@ -379,6 +383,120 @@ describe("DASHBOARD-02 — personal programme", () => {
       visibleTargetGroupRefs: null,
     };
 
+    it.each(["programme", "calendar"] as const)(
+      "%s shares one tenant identity read and authorizes meetings before branding settles",
+      async (surface) => {
+        let releaseBranding!: () => void;
+        const blocked = new Promise<void>(resolve => { releaseBranding = resolve; });
+        vi.mocked(prisma.tenant.findUnique).mockReturnValueOnce(
+          blocked.then(() => ({ name: "  FC Allschwil  " })) as never,
+        );
+        vi.mocked(prisma.meeting.findMany)
+          .mockResolvedValueOnce([meetingRow] as never)
+          .mockResolvedValueOnce([])
+          .mockResolvedValueOnce([]);
+        const context = buildContext();
+        const scope = adapterCtx(context);
+        const pending = surface === "programme"
+          ? loadPersonalProgramme({
+              tenantId: context.tenantId, userId: context.userId, personalContext: context,
+              permissionKeys: scope.permissionKeys, timeZone: scope.timeZone,
+              from: scope.rangeStart, to: scope.rangeEnd,
+            }).then(result => result.items)
+          : loadPersonalCalendarEntryProjections({
+              tenantId: context.tenantId, userId: context.userId, personalContext: context,
+              actor: { tenantId: context.tenantId, userId: context.userId, permissionKeys: scope.permissionKeys },
+              timeZone: scope.timeZone, rangeStart: scope.rangeStart, rangeEnd: scope.rangeEnd,
+            });
+        try {
+          await vi.waitFor(() => expect(prisma.meeting.findMany).toHaveBeenCalledTimes(3));
+          expect(prisma.tenant.findUnique).toHaveBeenCalledTimes(1);
+          expect(getTenantClubCrestUrlCached).toHaveBeenCalledTimes(1);
+        } finally {
+          releaseBranding();
+          await pending;
+        }
+        const rows = await pending;
+        expect(rows).toHaveLength(1);
+        expect(rows[0].title).toBe(meetingRow.title);
+        expect(rows[0].contextLabel).toBe("Meeting · Teilnehmer");
+        if (surface === "programme") {
+          const presentation = "canonicalPresentation" in rows[0] ? rows[0].canonicalPresentation : undefined;
+          if (presentation?.kind !== "MEETING") throw new Error("Expected meeting presentation");
+          expect(presentation.tenantClub?.displayName).toBe("FC Allschwil");
+          expect(presentation.tenantClub?.logoUrl).toBe("https://cdn.example/fca.png");
+        }
+        expect(prisma.tenant.findUnique).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it("does not load restricted organisational labels for inaccessible or irrelevant meetings", async () => {
+      vi.mocked(prisma.meeting.findMany)
+        .mockResolvedValueOnce([{ ...meetingRow, tenantId: "tenant-b", visibleOrgUnitRefs: ["foreign-org"] }] as never)
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{
+          ...meetingRow, id: "irrelevant", visibilityScope: "RESTRICTED",
+          visibleTeamRefs: ["other-team"], visibleOrgUnitRefs: ["other-org"],
+        }] as never);
+      expect(await loadMeetingProgrammeItems(adapterCtx(buildContext()))).toEqual([]);
+      expect(prisma.orgUnit.findMany).not.toHaveBeenCalled();
+      expect(prisma.team.findMany).not.toHaveBeenCalled();
+    });
+
+    it("keeps scoped organisational labels on the authorized participant projection", async () => {
+      vi.mocked(prisma.meeting.findMany)
+        .mockResolvedValueOnce([{ ...meetingRow, visibleOrgUnitRefs: ["own-org"] }] as never)
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([]);
+      vi.mocked(prisma.orgUnit.findMany).mockResolvedValueOnce([{ id: "own-org", name: "Sport" }] as never);
+      const [item] = await loadMeetingProgrammeItems(adapterCtx(buildContext()));
+      if (item.canonicalPresentation?.kind !== "MEETING") throw new Error("Expected meeting presentation");
+      expect(item.canonicalPresentation.organisationalContext).toBe("Sport");
+      expect(prisma.orgUnit.findMany).toHaveBeenCalledWith({
+        where: { tenantId: "tenant-a", id: { in: ["own-org"] } },
+        select: { id: true, name: true },
+      });
+    });
+
+    it("does not query meetings when live authorization has been revoked despite supplied keys", async () => {
+      vi.mocked(getActorContext).mockResolvedValueOnce({
+        tenantId: "tenant-a", userId: "user-a", permissionKeys: [],
+        roleKeys: [], orgUnitIds: [], targetGroupIds: [],
+      });
+      expect(await loadMeetingProgrammeItems(adapterCtx(buildContext()))).toEqual([]);
+      expect(prisma.meeting.findMany).not.toHaveBeenCalled();
+    });
+
+    it("rejects mismatched pre-resolved contexts before identity, sporting or meeting reads", async () => {
+      const context = buildContext({ tenantId: "tenant-b", userId: "user-b" });
+      const scope = adapterCtx(context);
+      const result = await loadPersonalProgramme({
+        tenantId: "tenant-a", userId: "user-a", personalContext: context, timeZone: scope.timeZone,
+      });
+      expect(result).toMatchObject({ items: [], teamIds: [], hasLinkedPerson: false, supported: false });
+      expect(await loadPersonalCalendarEntryProjections({
+        tenantId: "tenant-a", userId: "user-a", personalContext: context,
+        actor: { tenantId: "tenant-a", userId: "user-a", permissionKeys: scope.permissionKeys },
+        timeZone: scope.timeZone, rangeStart: scope.rangeStart, rangeEnd: scope.rangeEnd,
+      })).toEqual([]);
+      expect(prisma.tenant.findUnique).not.toHaveBeenCalled();
+      expect(prisma.meeting.findMany).not.toHaveBeenCalled();
+      expect(prisma.event.findMany).not.toHaveBeenCalled();
+    });
+
+    it("rejects identity from another tenant before calling the sporting programme engine", async () => {
+      const context = buildContext();
+      const scope = adapterCtx(context);
+      await expect(loadPersonScopeSportingProgrammeItems({
+        tenantId: context.tenantId, userId: context.userId, personalContext: context,
+        timeZone: scope.timeZone, rangeStart: scope.rangeStart, rangeEnd: scope.rangeEnd,
+        permissionKeys: scope.permissionKeys,
+        tenantIdentity: Promise.resolve({ tenantId: "tenant-b", name: "Other club", logoUrl: null }),
+      })).rejects.toThrow("Mismatched programme tenant identity");
+      expect(prisma.event.findMany).not.toHaveBeenCalled();
+      expect(listTrainingSessions).not.toHaveBeenCalled();
+    });
+
     it("includes participant meetings with authorization", async () => {
       vi.mocked(prisma.meeting.findMany)
         .mockResolvedValueOnce([meetingRow] as never)
@@ -388,9 +506,10 @@ describe("DASHBOARD-02 — personal programme", () => {
       const items = await loadMeetingProgrammeItems(adapterCtx(buildContext()));
       expect(items).toHaveLength(1);
       expect(items[0].contextLabel).toBe("Meeting · Teilnehmer");
-      expect(items[0].canonicalPresentation?.kind).toBe("MEETING");
-      expect(items[0].canonicalPresentation?.tenantClub?.displayName).toBe("FC Allschwil");
-      expect(items[0].canonicalPresentation?.tenantClub?.logoUrl).toBe(
+      const presentation = items[0].canonicalPresentation;
+      if (presentation?.kind !== "MEETING") throw new Error("Expected meeting presentation");
+      expect(presentation.tenantClub?.displayName).toBe("FC Allschwil");
+      expect(presentation.tenantClub?.logoUrl).toBe(
         "https://cdn.example/fca.png",
       );
     });
@@ -403,9 +522,9 @@ describe("DASHBOARD-02 — personal programme", () => {
 
       const items = await loadMeetingProgrammeItems(adapterCtx(buildContext()));
       const meeting = items[0].canonicalPresentation;
-      expect(meeting?.kind).toBe("MEETING");
-      expect(meeting?.organisationalContext).toBeUndefined();
-      expect(meeting?.tenantClub?.displayName).toBe("FC Allschwil");
+      if (meeting?.kind !== "MEETING") throw new Error("Expected meeting presentation");
+      expect(meeting.organisationalContext).toBeUndefined();
+      expect(meeting.tenantClub?.displayName).toBe("FC Allschwil");
     });
 
     it("includes organizer meetings", async () => {

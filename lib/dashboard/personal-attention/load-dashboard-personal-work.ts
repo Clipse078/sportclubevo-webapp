@@ -25,10 +25,7 @@ import {
   dedupePersonalAttentionItemsById,
   sortPersonalAttentionItems,
 } from "./sort-attention-items";
-import {
-  collectAttentionTaskIds,
-  selectPersonalAttentionCandidates,
-} from "./select-attention-candidates";
+import { selectPersonalAttentionCandidates } from "./select-attention-candidates";
 import type { DashboardPersonalWorkSnapshot } from "./types";
 import {
   logSceHotfixLogin01Milestone,
@@ -54,6 +51,7 @@ export async function loadDashboardPersonalWork(args: {
   permissionKeys?: readonly string[];
   /** Persisted projections must bypass request-cached family authorization. */
   freshParticipationScope?: boolean;
+  liveTaskPanel?: boolean;
 }): Promise<DashboardPersonalWorkSnapshot> {
   const empty: DashboardPersonalWorkSnapshot = {
     attention: {
@@ -149,6 +147,7 @@ export async function loadDashboardPersonalWork(args: {
         userId: args.userId,
         permissionKeys: mergedPermissionKeys,
         limit: DASHBOARD_PERSONAL_WORK_AGGREGATE_LIMIT,
+        dashboardMode: args.liveTaskPanel ? "attention-only" : "split",
         ...(args.freshParticipationScope ? { freshParticipationScope: true } : {}),
         now,
       });
@@ -171,7 +170,9 @@ export async function loadDashboardPersonalWork(args: {
   }
   const { counts, actions: aggregated } = personalActions;
 
-  const attentionCandidates = selectPersonalAttentionCandidates(aggregated, now);
+  const attentionCandidates = selectPersonalAttentionCandidates(
+    aggregated.filter(action => action.sourceType !== "TASK"), now,
+  );
   const attentionSorted = sortPersonalActions(attentionCandidates, now);
   const personalAttentionItems = mapPersonalActionsToAttentionItems(
     attentionSorted,
@@ -186,19 +187,16 @@ export async function loadDashboardPersonalWork(args: {
     dedupePersonalAttentionItemsById([...personalAttentionItems, ...operationalAttentionItems]),
   );
 
-  const attentionItems = combinedAttention.slice(0, DASHBOARD_PERSONAL_ATTENTION_DISPLAY_LIMIT);
+  const nonTaskAttention = combinedAttention.filter(row=>row.sourceType!=="TASK");
+  const attentionItems = nonTaskAttention.slice(0, DASHBOARD_PERSONAL_ATTENTION_DISPLAY_LIMIT);
 
-  const attentionTaskIds = collectAttentionTaskIds(
-    selectPersonalAttentionCandidates(aggregated, now),
-  );
-
-  const taskActions = filterPersonalActionsForInbox(aggregated, "tasks").filter(
-    (action) => !attentionTaskIds.has(action.id),
-  );
-  const taskSorted = sortPersonalActions(taskActions, now).slice(
-    0,
-    DASHBOARD_PERSONAL_TASK_PREVIEW_LIMIT,
-  );
+  // Attention no longer owns task rows. The fallback/read-model task preview
+  // must retain urgent tasks too, otherwise they disappear from both panels.
+  // The ordinary live panel loads its own authoritative snapshot: never
+  // build a redundant task preview for that path.
+  const taskSorted = args.liveTaskPanel ? [] : sortPersonalActions(
+    filterPersonalActionsForInbox(aggregated, "tasks"), now,
+  ).slice(0, DASHBOARD_PERSONAL_TASK_PREVIEW_LIMIT);
 
   const viewAllHref = buildPersonalInboxFilterHref("all");
 
@@ -210,11 +208,11 @@ export async function loadDashboardPersonalWork(args: {
     attention: {
       authorized: true,
       items: attentionItems,
-      totalCount: combinedAttention.length,
+      totalCount: nonTaskAttention.length,
       viewAllHref,
       operationalSourcesDegraded: operational.failedSourceKeys.length > 0,
     },
-    tasks: {
+    tasks: args.liveTaskPanel ? empty.tasks : {
       authorized: true,
       count: counts.taskActionable,
       preview: mapPersonalActionsToPreviewItems(taskSorted, fmtCfg, locale, timeZone),

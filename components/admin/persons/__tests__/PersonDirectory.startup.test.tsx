@@ -22,7 +22,7 @@ it("bounds initial rows and searches beyond the visible batch", () => {
   fireEvent.click(view.getByRole("button", { name: /Weitere 40/ }));
   expect(links()).toHaveLength(80);
   expect(links()[40]).toHaveFocus();
-  const input = view.getByPlaceholderText(/Name oder E-Mail/);
+  const input = view.getByRole("textbox",{name:"Personen suchen"});
   fireEvent.change(input, { target: { value: "Example 999" } });
   expect(links()).toHaveLength(1);
   expect(links()[0]).toHaveAttribute("href", "/dashboard/persons/999");

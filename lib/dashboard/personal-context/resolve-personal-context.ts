@@ -1,11 +1,10 @@
-import { getActiveRenderMembership } from "@/lib/permissions/active-render-membership";
 import { PersonAssignmentStatus, type Prisma } from "@prisma/client";
 import { activeRootedOrgUnitWhere } from "@/lib/org/active-unit-tree";
 import { currentTeamSeasonWhere } from "@/lib/teams/current-season";
-import { activeTenantMembershipWhere } from "@/lib/auth/active-tenant-membership";
 import { cache } from "react";
 import { prisma } from "@/lib/db/prisma";
 import { recordSceHotfixLogin01DuplicateProbe } from "@/lib/incident/sce-hotfix-login-01-trace";
+import { readLivePersonalContextIdentity } from "./live-context-identity";
 import { currentAssignmentTeamSeasonId } from "./assignment-team-season-scope";
 import { resolveSportingKindFromFunctionKey } from "./sporting-assignment";
 import type {
@@ -119,15 +118,10 @@ async function resolvePersonalContextUncached(
   // Revalidation uses the previously resolved person solely to target the
   // relationship reads. Each read still filters active account/person and
   // tenant, and a final uncached account/link lookup must prove that identity.
-  const [membership, person] = revalidate
-    ? [null, revalidate.personId ? { id: revalidate.personId } : null]
-    : await Promise.all([
-      getActiveRenderMembership(prisma, userId, tenantId),
-      prisma.person.findFirst({ where: livePerson, select: { id: true } }),
-    ]);
-  const personId = person?.id ?? null;
+  const identity = revalidate ? null : await readLivePersonalContextIdentity(prisma, userId, tenantId);
+  if (!identity && !revalidate) return denied();
+  const personId = revalidate ? revalidate.personId : identity?.personId ?? null;
   const hasLinkedPerson = Boolean(personId);
-  if (!membership && !revalidate) return denied();
 
   const [
     trainerRows,
@@ -302,32 +296,17 @@ async function resolvePersonalContextUncached(
     }
   }
 
-  // Reject identities revoked during the multi-source projection. This
-  // preflight is not transaction-atomic through downstream resource reads.
-  if (revalidate) {
-    // One targeted final read instead of redoing the initial membership/person
-    // preflight plus separate end checks. Only identity fields are selected.
-    // A newly linked, disabled, foreign or removed person cannot validate the
-    // old context even if the remaining relationship rows are unchanged.
-    const liveMembership = await prisma.tenantMembership.findFirst({
-      where: activeTenantMembershipWhere(userId, tenantId),
-      select: { id: true, user: { select: { person: { select: { id: true, tenantId: true, isActive: true } } } } },
-    });
-    const linked = liveMembership?.user.person;
-    const livePersonId = linked?.tenantId === tenantId && linked.isActive ? linked.id : null;
-    if (!liveMembership || livePersonId !== personId) return denied();
-  } else {
-    if (!membership) return denied();
-    const liveMembership = await prisma.tenantMembership.findFirst({
-      where: { ...activeTenantMembershipWhere(userId, tenantId), id: membership.id },
-      select: { id: true },
-    });
-    if (!liveMembership) return denied();
-    if (personId && !await prisma.person.findFirst({ where: { ...livePerson, id: personId }, select: { id: true } })) {
-      // A re-linked/disabled person may invalidate mixed role and org projections.
-      return { tenantId, userId, personId: null, hasLinkedPerson: false,
-        hasActiveTenantMembership: true, teams: [], orgUnits: [], assignments: [] };
-    }
+  // Recheck identity after all relationship reads. The initial membership ID
+  // must still match; fresh revalidation targets the previous person without
+  // trusting it as a live grant. A single statement checks both identity parts
+  // at the same snapshot, but does not claim transaction-atomic downstream reads.
+  const live = await readLivePersonalContextIdentity(prisma, userId, tenantId, identity?.membershipId);
+  if (!live) return denied();
+  if (live.personId !== personId) {
+    if (revalidate) return denied();
+    // Account remains active, but a changed link invalidates the mixed
+    // relationship projection. Never combine rows from different identities.
+    return { ...denied(), hasActiveTenantMembership: true };
   }
 
   const teams = Array.from(teamMap.values()).sort((a, b) =>

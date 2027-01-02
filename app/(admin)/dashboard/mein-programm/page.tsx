@@ -93,6 +93,7 @@ export default async function MeinProgrammPage({ searchParams }: PageProps) {
   // A tasks-only month intentionally supplies no team options.
   const monthBundle = calendar && calendarMonthParam
     ? await loadPersonalCalendarMonthBundle({
+        allowPartial: true,
         tenantId: tenantContext.id,
         userId,
         timeZone,
@@ -178,7 +179,7 @@ export default async function MeinProgrammPage({ searchParams }: PageProps) {
       : undefined;
     calendarSection = (
       <>
-      {destination && (invited?.status === "scheduled" ? (
+      {destination && !monthBundle.failedSources?.includes("termine") && (invited?.status === "scheduled" ? (
         <AddToCalendar key={invited.id + destination} resourceKey={invited.id} title={invited.title}
           model={invited.canonicalPresentation} status={invited.status} destination={destination}
           scheduleLabel={calendarTimeLabels[invited.id] ?? ""} />
@@ -193,6 +194,7 @@ export default async function MeinProgrammPage({ searchParams }: PageProps) {
         timeZone={timeZone}
         urlState={kalenderUrlState}
         supported={monthBundle.supported}
+        failedSources={monthBundle.failedSources}
         todayHref={todayHref}
         tenantDisplayNames={[tenantContext.name].filter(Boolean)}
         buildNavigationHref={buildNavigationHref}

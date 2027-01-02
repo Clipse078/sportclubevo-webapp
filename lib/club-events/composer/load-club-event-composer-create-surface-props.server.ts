@@ -1,4 +1,5 @@
 import type { FacilityGroup } from "@/components/admin/training/FacilityResourceSelector";
+import type { ComposerSharedReads } from "@/lib/sce/activity-create/composer-shared-reads.server";
 import { getFacilitiesForTenant } from "@/lib/facilities/queries";
 import type { SceActivityEffectiveGovernance } from "@/lib/sce/activity-governance/types";
 import { SCE_ACTIVITY_DEFAULT_PUBLICATION_AUTHORITY } from "@/lib/sce/activity-governance/types";
@@ -44,10 +45,10 @@ export async function loadClubEventComposerCreateSurfaceProps({
 }: {
   tenantId: string;
   timeZone: string;
-}): Promise<ClubEventComposerCreateSurfaceProps> {
+}, sharedReads?: ComposerSharedReads): Promise<ClubEventComposerCreateSurfaceProps> {
   const [facilities, effectiveGovernance] = await Promise.all([
-    getFacilitiesForTenant(tenantId),
-    loadClubEventEffectiveGovernanceForSession({ tenantId }),
+    sharedReads?.facilities(tenantId) ?? getFacilitiesForTenant(tenantId),
+    sharedReads?.governance(tenantId, "CLUB_EVENT") ?? loadClubEventEffectiveGovernanceForSession({ tenantId }),
   ]);
 
   return {

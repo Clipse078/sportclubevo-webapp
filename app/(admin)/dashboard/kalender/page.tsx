@@ -41,6 +41,7 @@ export default async function PersonalKalenderPage({ searchParams }: PageProps) 
   const permissionKeys = [...platform, ...tenant];
 
   const monthBundle = await loadPersonalCalendarMonthBundle({
+    allowPartial: true,
     tenantId: tenantContext.id,
     userId,
     timeZone,
@@ -67,6 +68,7 @@ export default async function PersonalKalenderPage({ searchParams }: PageProps) 
         timeZone={timeZone}
         urlState={urlState}
         supported={monthBundle.supported}
+        failedSources={monthBundle.failedSources}
         todayHref={todayHref}
         tenantDisplayNames={[tenantContext.name].filter(Boolean)}
       />

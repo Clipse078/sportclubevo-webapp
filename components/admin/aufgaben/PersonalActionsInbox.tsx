@@ -12,6 +12,8 @@ import AufgabenPersonalActionTypeLegend from "./AufgabenPersonalActionTypeLegend
 
 type Props = {
   items: PersonalActionListItem[];
+  page?:number;
+  pages?:number;
   locale: string;
   timeZone: string;
   filter: PersonalInboxFilterParam;
@@ -24,17 +26,19 @@ type Props = {
 
 export default function PersonalActionsInbox({
   items,
+  page=1, pages=1,
   filter,
   showSourceFilters,
   totalActionableCount = null,
   basePath = "/dashboard/aufgaben",
 }: Props) {
-  const inboxHref = buildPersonalInboxFilterHref(filter, basePath);
+  const href = (n:number) => buildPersonalInboxFilterHref(filter, basePath)+(n>1?"&page="+n:"");
+  const inboxHref = href(page);
   const filtered = filter !== "all";
   const hasItems = items.length > 0;
   const rangeSummary =
     totalActionableCount != null
-      ? formatPersonalInboxRangeSummary(items.length, totalActionableCount)
+      ? formatPersonalInboxRangeSummary(items.length, totalActionableCount, page)
       : null;
 
   return (
@@ -85,6 +89,11 @@ export default function PersonalActionsInbox({
           </div>
         )}
       </section>
+      {pages>1 && <nav aria-label="Seiten der Aufgabenliste" className="flex flex-wrap items-center justify-center gap-4">
+        {page>1 && <Link className="sce-link-primary inline-flex min-h-11 items-center" href={href(page-1)}>← Zurück</Link>}
+        <span>Seite {page} von {pages}</span>
+        {page<pages && <Link className="sce-link-primary inline-flex min-h-11 items-center" href={href(page+1)}>Weiter →</Link>}
+      </nav>}
       <details className="rounded-xl border border-[var(--border)] bg-[var(--surface)]">
         <summary className="min-h-11 cursor-pointer px-4 py-3 text-sm font-medium">Was bedeuten die Aktionstypen?</summary>
         <AufgabenPersonalActionTypeLegend className="border-0" />

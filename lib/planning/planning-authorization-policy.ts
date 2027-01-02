@@ -84,7 +84,7 @@ interface PlanningContext {
 // Domain → permission key mapping
 // ---------------------------------------------------------------------------
 
-function permissionForDomain(domain: PlanningDomain): string {
+export function permissionForDomain(domain: PlanningDomain): string {
   if (domain === "training") return PERMISSIONS.TRAININGS_MANAGE;
   return PERMISSIONS.EVENTS_MANAGE;
 }

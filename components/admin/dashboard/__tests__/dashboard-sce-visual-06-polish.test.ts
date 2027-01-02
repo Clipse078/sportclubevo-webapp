@@ -29,8 +29,8 @@ describe("SCE-VISUAL-06 — dashboard polish", () => {
 
   it("keeps Schnellzugriff below cockpit and permission-aware", () => {
     const club = read("components/admin/dashboard/ClubDashboardCommandCenter.tsx");
-    const workspaceIndex = club.indexOf("<ClubDashboardAttentionSectionAsync");
-    const quickIndex = club.indexOf("<ClubDashboardQuickAccessSectionAsync");
+    const workspaceIndex = club.indexOf("{attention}");
+    const quickIndex = club.indexOf("{quickAccess}");
     expect(workspaceIndex).toBeGreaterThan(-1);
     expect(quickIndex).toBeGreaterThan(workspaceIndex);
     expect(read("components/admin/dashboard/sections/ClubDashboardQuickAccessSectionAsync.tsx")).toContain("resolvePersonalQuickAccess");

@@ -21,10 +21,10 @@ const ROOT = process.cwd();
 
 describe("SCE-DS2-07G visual and functional verification", () => {
   it("covers every DS2-07G canonical route in the verification matrix", () => {
-    expect(SCE_DS2_07B_SUMMARY.outstandingByPackage["DS2-07G"]).toBe(226);
-    expect(SCE_DS2_07G_VERIFICATION_MATRIX).toHaveLength(234);
-    expect(SCE_DS2_07G_VERIFICATION_SUMMARY.totalCanonicalRoutes).toBe(234);
-    expect(new Set(SCE_DS2_07G_VERIFICATION_MATRIX.map((row) => row.sourceFile)).size).toBe(234);
+    expect(SCE_DS2_07B_SUMMARY.outstandingByPackage["DS2-07G"]).toBe(224);
+    expect(SCE_DS2_07G_VERIFICATION_MATRIX).toHaveLength(232);
+    expect(SCE_DS2_07G_VERIFICATION_SUMMARY.totalCanonicalRoutes).toBe(232);
+    expect(new Set(SCE_DS2_07G_VERIFICATION_MATRIX.map((row) => row.sourceFile)).size).toBe(232);
   });
 
   it.each(["/dashboard/formulare-freigaben", "/vereinsleitung/material"])(
@@ -143,7 +143,7 @@ describe("SCE-DS2-07G visual and functional verification", () => {
   });
 
   it("runs static canonical audit without blocking defects", () => {
-    expect(SCE_DS2_07G_STATIC_AUDIT.entriesScanned).toBe(234);
+    expect(SCE_DS2_07G_STATIC_AUDIT.entriesScanned).toBe(232);
     expect(SCE_DS2_07G_STATIC_AUDIT.defects).toEqual([]);
   });
 

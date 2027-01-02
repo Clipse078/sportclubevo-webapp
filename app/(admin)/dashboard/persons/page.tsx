@@ -1,6 +1,7 @@
-import { clubLabels } from "@/lib/people/directory-labels";
 import { membershipDayForTenant } from "@/lib/people/membership-validation";
-import { familyEdges } from "@/lib/people/family-edges";
+import { initialDirectoryFilter, buildDirectoryWindow } from "@/lib/people/directory-window";
+import { readPersonDirectoryWindow } from "@/lib/people/directory-window-reader";
+import { readPeopleDirectoryPage } from "./directory-actions";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { resolveRequestAnyPermission } from "@/lib/permissions/resolve-request-any-permission";
 import {ConsentCampaignPanel} from "@/components/consent/ConsentCampaignPanel";
@@ -12,7 +13,6 @@ import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { PERSON_CREATE_PERMISSIONS } from "@/lib/people/person-create-authorization";
 import { getActiveTenantId } from "@/lib/tenants/active-tenant";
 import {
-  getPersonDirectoryRows,
   getOrgUnitsForTenant,
   getTeamsForTenant,
   getActiveSeasonForTenant,
@@ -23,31 +23,27 @@ import PersonsPageClient from "@/components/admin/persons/PersonsPageClient";
 import { PageShell } from "@/components/ui/page";
 import { ListPagePattern } from "@/components/ui/patterns";
 
-export default async function PersonsPage() {
+export default async function PersonsPage({searchParams}:{searchParams:Promise<{role?:string}>}) {
   const session = await requirePermission(PERMISSIONS.PEOPLE_VIEW);
 
   const tenantId = await getActiveTenantId();
 
-  const [persons, orgUnits, teams, activeSeason, tenant] = await Promise.all([
-    tenantId ? getPersonDirectoryRows(tenantId) : Promise.resolve([]),
-    tenantId ? getOrgUnitsForTenant(tenantId) : Promise.resolve([]),
-    tenantId ? getTeamsForTenant(tenantId) : Promise.resolve([]),
-    tenantId ? getActiveSeasonForTenant(tenantId) : Promise.resolve(null),
-    getActiveTenant(),
-  ]);
-
+  const [tenant,params] = await Promise.all([getActiveTenant(),searchParams]);
+  const initialRole=params.role==="spieler"||params.role==="trainer_staff"?params.role:"alle";
   const membershipDay = membershipDayForTenant(new Date(), tenant?.timezone);
-  const labels = tenantId ? await clubLabels(tenantId, membershipDay) : undefined;
-  const childNames = new Map<string,string[]>();
-  if (tenantId && (await resolveRequestAnyPermission([PERMISSIONS.PEOPLE_CONTACT_VIEW],tenantId)).kind==="granted") {
-    if (tenant?.id===tenantId) {
-      for (const edge of await familyEdges(tenantId,membershipDay)) {
-        const names = childNames.get(edge.parentId) ?? [];
-        names.push(edge.childName);
-        childNames.set(edge.parentId,names);
-      }
-    }
-  }
+  // Match the existing contact-only family navigation gate. Resolve once for both
+  // reads, before the directory can select or serialize a contact field.
+  const contactAccess = tenantId && tenant?.id===tenantId
+    ? resolveRequestAnyPermission([PERMISSIONS.PEOPLE_CONTACT_VIEW],tenantId).then(result => result.kind==="granted")
+    : Promise.resolve(false);
+  const [directory,orgUnits,teams,activeSeason,create,assign] = await Promise.all([
+    tenantId && tenant?.id===tenantId ? contactAccess.then(allowed => readPersonDirectoryWindow(tenantId,membershipDay,allowed,initialDirectoryFilter(initialRole))) : buildDirectoryWindow([],initialDirectoryFilter(initialRole)),
+    tenantId ? getOrgUnitsForTenant(tenantId) : [],
+    tenantId ? getTeamsForTenant(tenantId) : [],
+    tenantId ? getActiveSeasonForTenant(tenantId) : null,
+    tenantId ? resolveRequestAnyPermission(PERSON_CREATE_PERMISSIONS,tenantId) : null,
+    tenantId ? resolveRequestAnyPermission([PERMISSIONS.PEOPLE_MANAGE],tenantId) : null,
+  ]);
   const orgUnitOptions = orgUnits.map((ou) => ({ id: ou.id, name: ou.name }));
   const teamOptions = teams.map((t) => ({
     id: t.id,
@@ -59,8 +55,8 @@ export default async function PersonsPage() {
     ].filter(Boolean),
   }));
 
-  const canCreate = Boolean(tenantId && (await resolveRequestAnyPermission(PERSON_CREATE_PERMISSIONS,tenantId)).kind === "granted");
-  const canAssign = Boolean(tenantId && (await resolveRequestAnyPermission([PERMISSIONS.PEOPLE_MANAGE],tenantId)).kind === "granted");
+  const canCreate = create?.kind==="granted";
+  const canAssign = assign?.kind==="granted";
   let canDelete = false;
   if (tenantId) {
     const resolver = createEffectivePermissionResolver(prisma);
@@ -96,7 +92,10 @@ export default async function PersonsPage() {
       >
         <PersonsPageClient
           clubName={tenant?.id===tenantId?tenant?.name:undefined}
-          persons={persons.map(p=>({...p,club:labels?.get(p.id),linkedChildren:childNames.get(p.id)}))}
+          key={initialRole} initialRole={initialRole}
+          persons={[]}
+          initialWindow={directory}
+          readWindowAction={readPeopleDirectoryPage}
           orgUnits={orgUnitOptions}
           teams={teamOptions}
           activeSeason={activeSeason}
@@ -104,7 +103,7 @@ export default async function PersonsPage() {
           canCreate={canCreate}
           canAssign={canAssign}
         />
-        <ConsentCampaignPanel persons={persons.filter(p=>p.isActive).map(p=>({id:p.id,name:p.name,imageUrl:p.imageUrl}))}/>
+        <ConsentCampaignPanel key={tenantId??"none"}/>
       </ListPagePattern>
     </PageShell>
   );

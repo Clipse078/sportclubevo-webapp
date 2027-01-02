@@ -3,7 +3,7 @@
  */
 
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import deMessages from "@/messages/de.json";
 import { PersonalQuickAccess } from "../PersonalQuickAccess";
@@ -75,4 +75,23 @@ describe("PersonalQuickAccess", () => {
 
     vi.unstubAllGlobals();
   });
+  it("closes the focused customization sheet with Escape and restores trigger focus without saving", async () => {
+    const fetchStub = vi.fn();
+    vi.stubGlobal("fetch", fetchStub);
+    try {
+      renderQuickAccess();
+      const trigger = screen.getByRole("button", { name: "Anpassen" });
+      trigger.focus();
+      fireEvent.click(trigger);
+      const heading = await screen.findByRole("heading", { name: "Schnellzugriff anpassen" });
+      expect(heading).toHaveFocus();
+      fireEvent.keyDown(heading, { key: "Escape" });
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(trigger).toHaveFocus();
+      expect(fetchStub).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
 });

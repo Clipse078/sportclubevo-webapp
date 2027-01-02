@@ -29,12 +29,15 @@ const normalize=(s:string)=>s.normalize("NFKC").toLowerCase().replace(/\s+/g," "
 const stale="Eintrag geändert oder nicht verfügbar. Bitte neu laden.";
 function check(x:unknown,message=stale):asserts x {if(!x)throw new InvoiceError(message)}
 
-export async function registerData(db:PrismaClient,ctx:FinanceAuthContext) {
+export async function registerData(db:PrismaClient,ctx:FinanceAuthContext,includeBills=true, key?:string) {
   authorize(ctx);
   const where={tenantId:ctx.tenantId};
+  const partyWhere = key === undefined ? where : {
+    ...where, ...(key.startsWith("party:") ? { id:key.slice(6), source:null } : { source:key }),
+  };
   const [parties,bills]=await Promise.all([
-    db.clubFinanceParty.findMany({where,orderBy:{name:"asc"}}),
-    db.clubSupplierBill.findMany({where,orderBy:[{dueOn:"asc"},{number:"asc"}]}),
+    db.clubFinanceParty.findMany({where:partyWhere,orderBy:{name:"asc"}}),
+    includeBills ? db.clubSupplierBill.findMany({where:key===undefined ? where : {...where,party:partyWhere},orderBy:[{dueOn:"asc"},{number:"asc"}]}) : [],
   ]);
   return {
     parties:parties.map(({address,...p})=>({

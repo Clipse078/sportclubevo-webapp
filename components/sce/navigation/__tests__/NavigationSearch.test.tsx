@@ -1,7 +1,8 @@
 /** @vitest-environment jsdom */
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { NavigationSearch } from "../NavigationSearch";
+import { useRef, useState } from "react";
+import { NavigationSearch, type NavigationSearchProps } from "../NavigationSearch";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import type { NavigationDomain } from "@/lib/nav/app-navigation-domains";
 
@@ -69,6 +70,28 @@ describe("SCE search dialog", () => {
     expect(screen.queryByRole("button", { name: /Personenkarte/ })).toBeNull();
     expect(fetcher).toHaveBeenCalledOnce();
   });
+  it("scrolls only the committed selected option once per keyboard selection", async () => {
+    const scroll = vi.fn();
+    const previous = Object.getOwnPropertyDescriptor(Element.prototype, "scrollIntoView");
+    Object.defineProperty(Element.prototype, "scrollIntoView", { configurable: true, value: scroll });
+    try {
+      fetcher.mockResolvedValue(response([row, { ...row, href: row.href + "2", title: "Second result" }]));
+      const input = setup();
+      fireEvent.change(input, { target: { value: "SCE-47" } });
+      await screen.findByRole("option", { name: /Second result/ });
+      fireEvent.keyDown(input, { key: "ArrowDown" });
+      expect(scroll).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole("option", { selected: true }).textContent).toContain("Second result");
+      expect(input.getAttribute("aria-activedescendant")).toBe(screen.getByRole("option", { selected: true }).id);
+      fireEvent.keyDown(input, { key: "ArrowUp" });
+      expect(scroll).toHaveBeenCalledTimes(2);
+      expect(screen.getByRole("option", { selected: true }).textContent).toContain("Synthetic goal");
+      expect(document.activeElement).toBe(input);
+    } finally {
+      if (previous) Object.defineProperty(Element.prototype, "scrollIntoView", previous);
+      else Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+    }
+  });
   it("shows local destinations immediately and doesn't fetch for empty input", () => {
     const input = setup();
     expect(screen.getByRole("option", { name: /Aufgaben/ })).toBeTruthy();
@@ -121,6 +144,59 @@ describe("SCE search dialog", () => {
     expect(screen.getByRole("status").textContent).toContain("noch nicht verfügbar");
     expect(screen.queryByText("Current result")).toBeNull();
   });
+  it.each(["success", "failure"])("keeps Enter on the chosen local destination after %s", async outcome => {
+    const reply = deferred();
+    fetcher.mockReturnValueOnce(reply.promise);
+    const input = setup();
+    fireEvent.change(input, { target: { value: "Aufg" } });
+    await waitFor(() => expect(fetcher).toHaveBeenCalledOnce());
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    const activeId = input.getAttribute("aria-activedescendant");
+    await act(async () => {
+      reply.resolve(outcome === "failure" ? { ok: false } as Response : response(
+        Array.from({ length: 8 }, (_, i) => ({ ...row, href: row.href + i, title: "Result " + i })),
+      ));
+    });
+    if (outcome === "success") expect(await screen.findByText("Result 0")).toBeTruthy();
+    else expect(screen.getByRole("status").textContent).toContain("vorübergehend");
+    expect(input.getAttribute("aria-activedescendant")).toBe(activeId);
+    expect(screen.getByRole("option", { selected: true }).textContent).toContain("Aufgaben");
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(navigate).toHaveBeenCalledWith("/dashboard/aufgaben?season=fixture");
+  });
+  it("keeps the inline list mounted, aborts the old query and retains the deliberate selection", async () => {
+    const old = deferred(), fresh = deferred();
+    fetcher.mockReturnValueOnce(old.promise).mockReturnValueOnce(fresh.promise);
+    function Harness() {
+      const input = useRef<HTMLInputElement>(null);
+      const controller = useRef<NonNullable<NavigationSearchProps["inline"]>["controller"]["current"]>(null);
+      const [query, change] = useState("");
+      return <>
+        <input ref={input} aria-label="Inline search" value={query}
+          onChange={event => controller.current?.changeQuery(event.target.value)}
+          onKeyDown={event => controller.current?.handleKey(event)}/>
+        <NavigationSearch domains={model} domainLabel={() => "Verein"} navigate={navigate}
+          resolveHref={resolveHref} beforeOpen={() => {}} inline={{id:"fixture-inline",query,change,dismiss:()=>{},input,controller}}/>
+      </>;
+    }
+    render(<Harness/>);
+    const input=screen.getByRole("textbox",{name:"Inline search"});
+    const list=screen.getByRole("listbox");
+    fireEvent.change(input,{target:{value:"Auf"}});
+    await waitFor(()=>expect(fetcher).toHaveBeenCalledTimes(1));
+    fireEvent.change(input,{target:{value:"Aufg"}});
+    await waitFor(()=>expect(fetcher).toHaveBeenCalledTimes(2));
+    expect(fetcher.mock.calls[0][1].signal.aborted).toBe(true);
+    expect(screen.getByRole("listbox")).toBe(list);
+    fireEvent.keyDown(input,{key:"ArrowDown"});
+    await act(async()=>{fresh.resolve(response([{...row,title:"Current remote result"}]));});
+    await act(async()=>{old.resolve(response([row]));});
+    expect(screen.queryByText("Synthetic goal")).toBeNull();
+    expect(screen.getByRole("option",{selected:true}).textContent).toContain("Aufgaben");
+    expect(input.getAttribute("aria-activedescendant")).toBe(screen.getByRole("option",{selected:true}).id);
+    fireEvent.keyDown(input,{key:"Enter"});
+    expect(navigate).toHaveBeenCalledWith("/dashboard/aufgaben?season=fixture");
+  });
   it("shows an explicit fetch failure and clears results on close", async () => {
     fetcher.mockRejectedValueOnce(new Error("network"));
     const input = setup();
@@ -131,7 +207,11 @@ describe("SCE search dialog", () => {
     expect(document.activeElement).toBe(trigger);
     fireEvent.click(trigger);
     const dialog = screen.getByRole("dialog");
-    fireEvent(dialog, new Event("cancel", { cancelable: true }));
+    // jsdom does not implement modal cancellation's native default action.
+    // It must remain uncancelled; emulate the native close event here.
+    const uncancelled = fireEvent(dialog, new Event("cancel", { cancelable: true }));
+    expect(uncancelled).toBe(true);
+    act(() => (dialog as HTMLDialogElement).close());
     expect(dialog.hasAttribute("open")).toBe(false);
     expect(document.activeElement).toBe(trigger);
     expect(navigate).not.toHaveBeenCalled();

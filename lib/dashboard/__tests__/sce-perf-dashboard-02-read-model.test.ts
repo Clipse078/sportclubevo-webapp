@@ -149,7 +149,7 @@ describe("SCE-PERF-DASHBOARD-02 read model", () => {
     const result = await readPersonalDashboardProjection({
       tenantId: "tenant-a",
       userId: "user-a",
-      permissionKeys: [PERMISSIONS.TRAINING_VIEW],
+      permissionKeys: [PERMISSIONS.TRAININGS_VIEW],
       fmtCfg: { locale: "de-CH", timezone: "Europe/Zurich" },
     });
 

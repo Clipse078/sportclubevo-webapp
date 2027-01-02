@@ -1,0 +1,10 @@
+{
+  "areas": [
+    "module-review"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Shared finance navigation on narrow web screens and focus after a register page transition. No native or data logic change.",
+  "access": "Existing finance view and administration scope. No new actions or messages.",
+  "verification": "At 390 px check a single-line wordmark and the unobscured result count. At 1440 px use Enter on the pager. Search retains focus at both sizes."
+}

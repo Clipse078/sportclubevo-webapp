@@ -80,6 +80,13 @@ describe("CR075 — persisted dashboard current-scope guard", () => {
     mock.training.mockRejectedValueOnce(new Error("Synthetic resource unavailable"));
     expect(await readPersonalDashboardProjection(args)).toEqual({ status: "miss", reason: "scope_unverified" });
   });
+  it.each(["tenant", "user"] as const)("denies a substituted resolved %s before hydration", async scope => {
+    mock.scope.mockResolvedValue({ ...context(), ...(scope === "tenant" ? { tenantId: "other" } : { userId: "other" }) });
+    expect(await readPersonalDashboardProjection(args)).toEqual({ status: "miss", reason: "scope_changed" });
+    expect(mock.family).not.toHaveBeenCalled();
+    expect(mock.training).not.toHaveBeenCalled();
+    expect(mock.actor).not.toHaveBeenCalled();
+  });
   it("never queries training for an empty stored programme", async () => {
     const p = payload(); p.programme.items = [];
     mock.find.mockResolvedValue(row(p));

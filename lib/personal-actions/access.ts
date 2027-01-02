@@ -2,8 +2,8 @@
  * AUFGABEN-05-UI — cheap module / navigation capability (no full inbox load).
  */
 
-import { cache } from "react";
 import { prisma } from "@/lib/db/prisma";
+import { getRenderLinkedPerson, readRenderLinkedPerson } from "@/lib/people/render-linked-person";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { canAccessRequirementManagementFromKeys } from "@/lib/requirements/access";
@@ -27,48 +27,14 @@ export async function resolvePersonalParticipationNavCapabilityUncached(args: {
   tenantId: string;
   userId: string;
 }): Promise<boolean> {
-  // Single round-trip: linked tenant person + guardian and/or active squad probe.
-  // Avoids Prisma Promise.all on two counts, which serializes on a single pg pool
-  // connection and costs ~3× latency versus one EXISTS query.
-  const rows = await prisma.$queryRaw<{ capable: boolean }[]>`
-    SELECT EXISTS (
-      SELECT 1
-      FROM "Person" p
-      WHERE p."userId" = ${args.userId}
-        AND p."tenantId" = ${args.tenantId}
-        AND (
-          EXISTS (
-            SELECT 1
-            FROM "GuardianRelationship" gr
-            WHERE gr."tenantId" = ${args.tenantId}
-              AND gr."guardianPersonId" = p."id"
-          )
-          OR EXISTS (
-            SELECT 1
-            FROM "PlayerSquadMember" psm
-            INNER JOIN "TeamSeason" ts ON ts."id" = psm."teamSeasonId"
-            INNER JOIN "Team" t ON t."id" = ts."teamId"
-            WHERE psm."personId" = p."id"
-              AND ts."status" = 'ACTIVE'::"TeamSeasonStatus"
-              AND t."tenantId" = ${args.tenantId}
-          )
-        )
-    ) AS capable
-  `;
-  return Boolean(rows[0]?.capable);
+  return (await readRenderLinkedPerson(prisma, args.tenantId, args.userId)).capable;
 }
 
-// The shell and inbox create separate option objects. Match by primitive
-// identity inside this render only, keeping both tenant and user in the key.
-const participationForRender = cache((tenantId: string, userId: string) =>
-  resolvePersonalParticipationNavCapabilityUncached({ tenantId, userId }),
-);
-
-export function resolvePersonalParticipationNavCapability(args: {
+export async function resolvePersonalParticipationNavCapability(args: {
   tenantId: string;
   userId: string;
 }): Promise<boolean> {
-  return participationForRender(args.tenantId, args.userId);
+  return (await getRenderLinkedPerson(args.tenantId, args.userId)).capable;
 }
 
 /** User has at least one open Requirement obligation they may respond to (bounded count). */
@@ -118,6 +84,22 @@ export async function loadPersonalActionsModuleCapabilities(args: {
       args.tenantId,
     );
     permissionKeys = [...platform, ...tenant];
+  }
+
+  // tasks.view alone already implies both inbox and module access. Neither
+  // participation nor recipient eligibility is returned or needed in this
+  // case. Avoid their extra scope/obligation reads on dashboard, quick-access
+  // and inbox entry; the actual source loaders still authorize every row.
+  if (permissionKeys.includes(PERMISSIONS.TASKS_VIEW)) {
+    return {
+      permissionKeys,
+      ...resolvePersonalActionsModuleCapabilities({
+        ...args,
+        permissionKeys,
+        participationNavCapable: false,
+        requirementRecipientCapable: false,
+      }),
+    };
   }
 
   const [participationNavCapable, requirementRecipientCapable] = await Promise.all([

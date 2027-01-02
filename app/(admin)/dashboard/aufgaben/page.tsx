@@ -33,11 +33,10 @@ import {
 } from "@/lib/requirements/management-service";
 import { resolveRequirementManagementQuery } from "@/lib/requirements/management-navigation";
 import { requirePersonalActionsModuleAccess } from "@/lib/personal-actions/require-module-access";
-import { loadPersonalActions } from "@/lib/personal-actions";
+import { inboxPage } from "@/lib/personal-actions/inbox-page";
+import { buildPersonalInboxFilterHref } from "@/lib/personal-actions/aufgaben-scope";
 import {
-  filterPersonalActionsForInbox,
   mapPersonalActionToListItem,
-  PERSONAL_ACTION_INBOX_DEFAULT_LIMIT,
 } from "@/lib/personal-actions/presentation";
 import {
   buildLegacyAnforderungenBereichRedirectHref,
@@ -103,44 +102,37 @@ export default async function AufgabenPage({ searchParams }: Props) {
           : "meine";
 
   if (effectiveBereich === "meine") {
-    const linkedPerson = await getPersonNameByUserId(session.user.id);
-    const linkedPersonIdentity = await resolvePersonUserIdentityByUserId(tenantId, session.user.id);
+    // The route already resolved this user's platform and tenant permissions.
+    const actor = { tenantId, userId: session.user.id, permissionKeys: capabilities.permissionKeys };
+    const quickCreateCaps = resolveQuickCreateCapabilities(actor);
+    const canCreateTask = hasTaskPermission(actor, PERMISSIONS.TASKS_CREATE);
+    const canCreateReq = canCreateRequirement(actor);
+    const showTaskQuickCreate = canCreateTask && quickCreateCaps.canCreateSelf;
+
+    // The inbox and optional composer identity are independent authorized reads.
+    // Do not serialize the inbox behind identity lookups or load composer-only
+    // identity for users without the task quick-create control.
+    const [inbox, linkedPerson, linkedPersonIdentity] = await Promise.all([
+      inboxPage(actor, inboxFilter, params.page, timeZone),
+      showTaskQuickCreate ? getPersonNameByUserId(session.user.id) : null,
+      showTaskQuickCreate ? resolvePersonUserIdentityByUserId(tenantId, session.user.id) : null,
+    ]);
+    if (inbox.page > inbox.pages) redirect(buildPersonalInboxFilterHref(inboxFilter));
     const identity = resolveAccountIdentityName({
       linkedPerson,
       sessionFirstName: session.user.firstName,
       sessionLastName: session.user.lastName,
       tenantName: tenant?.name,
     });
-
-    // The route already resolved this user's platform and tenant permissions.
-    const actor = { tenantId, userId: session.user.id, permissionKeys: capabilities.permissionKeys };
-    const quickCreateCaps = resolveQuickCreateCapabilities(actor);
-    const canCreateTask = hasTaskPermission(actor, PERMISSIONS.TASKS_CREATE);
-    const canCreateReq = canCreateRequirement(actor);
-
-    // This inbox already resolves every authorized action before limiting the display.
-    // Count the same deduplicated snapshot, avoiding a second pass over all sources.
-    const allActions = await loadPersonalActions({
-      tenantId,
-      userId: session.user.id,
-      permissionKeys: capabilities.permissionKeys,
-    });
-    const rawActions = allActions.slice(0, PERSONAL_ACTION_INBOX_DEFAULT_LIMIT);
-    const filtered = filterPersonalActionsForInbox(rawActions, inboxFilter);
-    const items = filtered.map((action) =>
-      mapPersonalActionToListItem(action, fmtCfg, locale, timeZone),
-    );
-    const sourceTypes = new Set(rawActions.map((a) => a.sourceType));
-    const hasMixedSources = sourceTypes.size > 1;
-
+    const items = inbox.items.map(action=>mapPersonalActionToListItem(action,fmtCfg,locale,timeZone));
     const meineCreateChooser = (
       <AufgabenWorkspaceCreateChooser
         variant="meine"
-        canCreateTask={canCreateTask && quickCreateCaps.canCreateSelf}
+        canCreateTask={showTaskQuickCreate}
         canCreateRequirement={canCreateReq}
         timeZone={timeZone}
         meineQuickCreate={
-          quickCreateCaps.canCreateSelf
+          showTaskQuickCreate
             ? {
                 canCreateSelf: quickCreateCaps.canCreateSelf,
                 canAssignOthers: quickCreateCaps.canAssignOthers,
@@ -169,8 +161,9 @@ export default async function AufgabenPage({ searchParams }: Props) {
           locale={locale}
           timeZone={timeZone}
           filter={inboxFilter}
-          showSourceFilters={hasMixedSources}
-          totalActionableCount={allActions.length}
+          showSourceFilters={inbox.mixed}
+          totalActionableCount={inbox.total}
+          page={inbox.page} pages={inbox.pages}
         />
       </AufgabenWorkspaceShell>
     );

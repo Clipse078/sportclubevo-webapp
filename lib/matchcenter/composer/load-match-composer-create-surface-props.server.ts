@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db/prisma";
 import type { FacilityGroup } from "@/components/admin/training/FacilityResourceSelector";
+import type { ComposerSharedReads } from "@/lib/sce/activity-create/composer-shared-reads.server";
 import { getFacilitiesForTenant } from "@/lib/facilities/queries";
 import { createPlanningAuthorizationPolicy } from "@/lib/planning/planning-authorization-policy";
 import type { SceActivityEffectiveGovernance } from "@/lib/sce/activity-governance/types";
@@ -53,28 +54,28 @@ export async function loadMatchComposerCreateSurfaceProps(input: {
   userId: string;
   tenantClubName: string;
   tenantLogoUrl: string | null;
-}): Promise<MatchComposerCreateSurfaceProps> {
-  const policy = createPlanningAuthorizationPolicy(prisma);
+}, sharedReads?: ComposerSharedReads): Promise<MatchComposerCreateSurfaceProps> {
+  // The picker depends only on writable IDs, not on facilities or governance.
+  const teamRead = sharedReads?.eventTeamRows(input.tenantId, input.userId, "match") ??
+    createPlanningAuthorizationPolicy(prisma)
+      .getWritableTeamIds({ userId: input.userId, tenantId: input.tenantId }, "match")
+      .then(ids => ids.length ? prisma.team.findMany({
+        where: { tenantId: input.tenantId, id: { in: ids }, isActive: true },
+        select: { id: true, name: true, ageGroup: true, genderGroup: true },
+        orderBy: { name: "asc" },
+      }) : []);
 
-  const [facilities, writableTeamIds, seasons, effectiveGovernance] = await Promise.all([
-    getFacilitiesForTenant(input.tenantId),
-    policy.getWritableTeamIds({ userId: input.userId, tenantId: input.tenantId }, "match"),
-    prisma.season.findMany({
+  const [facilities, teamRows, seasons, effectiveGovernance] = await Promise.all([
+    sharedReads?.facilities(input.tenantId) ?? getFacilitiesForTenant(input.tenantId),
+    teamRead,
+    sharedReads?.eventSeasons(input.tenantId) ?? prisma.season.findMany({
       orderBy: { startDate: "desc" },
       select: { id: true, isActive: true },
     }),
-    loadMatchEffectiveGovernanceForSession({ tenantId: input.tenantId }),
+    sharedReads?.governance(input.tenantId, "MATCH") ?? loadMatchEffectiveGovernanceForSession({ tenantId: input.tenantId }),
   ]);
 
   const activeSeason = seasons.find((s) => s.isActive) ?? seasons[0];
-  const teamRows =
-    writableTeamIds.length > 0
-      ? await prisma.team.findMany({
-          where: { tenantId: input.tenantId, id: { in: [...writableTeamIds] }, isActive: true },
-          select: { id: true, name: true, ageGroup: true, genderGroup: true },
-          orderBy: { name: "asc" },
-        })
-      : [];
 
   return {
     activeSeasonId: activeSeason?.id ?? "",

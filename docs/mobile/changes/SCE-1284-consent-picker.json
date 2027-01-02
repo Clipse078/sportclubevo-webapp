@@ -1,0 +1,13 @@
+{
+  "areas": [
+    "membership",
+    "privacy",
+    "module-review",
+    "schema"
+  ],
+  "impact": "web-only",
+  "compatibility": "additive",
+  "reason": "OA11 pagination for the existing People-page invitation contact review; no changes to membership dispatch/history, authoritative consent, native API, recipient verification or messaging. The existing consent.link.issue permission is registered idempotently by an additive Permission-row migration; it adds no role assignment, table, column, mobile payload or client route.",
+  "access": "Live request tenant and existing PEOPLE_VIEW, PEOPLE_CONTACT_VIEW and CONSENT_LINK_ISSUE composed gate before and after each page; no role reconciliation or new grants, no contact, guardian or delivery data in the page.",
+  "verification": "Five migrated SQL and five scoped action cases plus existing signed-in desktop 1440 and mobile 390/320 filtered selection and role proof. Native shared contracts unchanged; exact build, auth screenshots, performance and final acceptance pending. Migration safety and exact native PostgreSQL fixture verification passed on fb1ffa0; older native API and permission-key contracts are unchanged. Integrated exact candidate retest required."
+}

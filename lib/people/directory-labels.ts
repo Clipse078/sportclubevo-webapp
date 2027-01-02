@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { activeMembershipOnDay } from "./membership-validation";
 
@@ -20,15 +21,23 @@ const categories: Record<string,string> = {
 export async function clubLabels(tenantId: string, day: string, id?: string) {
   const people = await prisma.person.findMany({
     where: { tenantId, ...(id ? {id} : {}) },
-    select: {
+    select: clubLabelSelect(tenantId,day),
+  });
+  return mapClubLabels(tenantId,people);
+}
+
+export function clubLabelSelect(tenantId:string,day:string) {
+  return {
       id:true, isPlayer:true, isFunctionary:true, isReferee:true, customFunctions:true,
       userId:true, footballJson:true,
       personMemberships: {
         where: { tenantId, ...activeMembershipOnDay(day) },
         select:{membershipType:true,notes:true,id:true,startsAt:true,endsAt:true,category:{select:{tenantId:true,name:true,colorHex:true}}},
       },
-    },
-  });
+  } as const;
+}
+type LabelSource = Prisma.PersonGetPayload<{select:ReturnType<typeof clubLabelSelect>}>;
+export function mapClubLabels(tenantId:string,people:LabelSource[]) {
   const result = new Map<string,ClubLabels>();
   for (const p of people) {
     const sport = p.footballJson;

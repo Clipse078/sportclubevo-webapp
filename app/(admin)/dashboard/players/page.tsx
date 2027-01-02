@@ -1,35 +1,8 @@
-﻿import PlayersList from "@/components/admin/players/PlayersList";
-import { PageShell } from "@/components/ui/page";
-import { ListPagePattern } from "@/components/ui/patterns";
+import { redirect } from "next/navigation";
 import { requirePermission } from "@/lib/permissions/require-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 
-export default async function PlayersPage() {
+export default async function DirectoryAlias() {
   await requirePermission(PERMISSIONS.PEOPLE_VIEW);
-
-  const players: {
-    id: string;
-    name: string;
-    teamLabel?: string | null;
-    positionLabel?: string | null;
-    birthYear?: string | null;
-    imageSrc?: string | null;
-    isActive?: boolean;
-  }[] = [];
-
-  return (
-    <PageShell fullWidth>
-      <ListPagePattern
-        eyebrow="Spieler"
-        title="Spieler"
-        description="Spieler, Teams und Positionen"
-        breadcrumbs={[
-          { label: "Dashboard", href: "/dashboard" },
-          { label: "Spieler" },
-        ]}
-      >
-        <PlayersList players={players} />
-      </ListPagePattern>
-    </PageShell>
-  );
+  redirect("/dashboard/persons?role=spieler");
 }

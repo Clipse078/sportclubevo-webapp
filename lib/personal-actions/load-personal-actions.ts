@@ -48,7 +48,11 @@ export async function loadDashboardPersonalActions(
  * Avoids duplicate adapter/DB work from parallel count + load.
  */
 export async function loadPersonalActionsWithCounts(
-  args: LoadPersonalActionsArgs & { freshParticipationScope?: boolean },
+  args: LoadPersonalActionsArgs & {
+    freshParticipationScope?: boolean;
+    /** Separate the dashboard's two independent budgets. The live panel already owns tasks. */
+    dashboardMode?: "split" | "attention-only";
+  },
 ): Promise<{ actions: PersonalAction[]; counts: PersonalActionCounts }> {
   const trace = sceHotfixLogin01TraceEnabled();
   if (trace) {
@@ -101,7 +105,7 @@ export async function loadPersonalActionsWithCounts(
 
   const [taskActions, taskActionable, attendanceActions, requirementActions] =
     await Promise.all([
-      loadSource(
+      args.dashboardMode === "attention-only" ? [] : loadSource(
         "personal-actions:tasks",
         () => taskPersonalActionSource.loadActionable(dashboardCtx),
         (actions) => ({
@@ -109,7 +113,7 @@ export async function loadPersonalActionsWithCounts(
           candidateCount: perSourceCap ?? actions.length,
         }),
       ),
-      loadSource(
+      args.dashboardMode === "attention-only" ? 0 : loadSource(
         "personal-actions:tasks-count",
         () => taskPersonalActionSource.countActionable(dashboardCtx),
         (count) => ({ count }),
@@ -156,12 +160,12 @@ export async function loadPersonalActionsWithCounts(
     markSceHotfixLogin01StepStart("personal-actions:merge");
   }
 
-  const merged = sortPersonalActions(
-    dedupePersonalActionsById([...taskActions, ...attendanceActions, ...requirementActions]),
-    ctx.now,
-  );
-  const actions =
-    args.limit != null && args.limit > 0 ? merged.slice(0, args.limit) : merged;
+  const candidates = dedupePersonalActionsById([...taskActions, ...attendanceActions, ...requirementActions]);
+  // A dashboard can show both 50 urgent tasks and pending participation.
+  // Keep its bounded sources separate until each panel applies its own order and limit.
+  const merged = args.dashboardMode === "split" ? candidates : sortPersonalActions(candidates, ctx.now);
+  const actions = perSourceCap != null && args.dashboardMode !== "split"
+    ? merged.slice(0, perSourceCap) : merged;
 
   if (trace) {
     logSceHotfixLogin01StepFinished("personal-actions:merge", {

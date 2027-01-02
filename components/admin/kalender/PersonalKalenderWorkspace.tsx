@@ -14,6 +14,7 @@ type Props = {
   timeZone: string;
   urlState: PersonalKalenderUrlState;
   supported: boolean;
+  failedSources?: readonly ("termine" | "aufgaben")[];
   todayHref?: string;
   tenantDisplayNames?: string[];
 };
@@ -36,6 +37,7 @@ export default function PersonalKalenderWorkspace({
   timeZone,
   urlState,
   supported,
+  failedSources = [],
   todayHref,
   tenantDisplayNames,
   basePath = "/dashboard/kalender",
@@ -55,6 +57,21 @@ export default function PersonalKalenderWorkspace({
     { key: "termine", label: "Termine" },
     { key: "aufgaben", label: "Aufgaben" },
   ];
+
+  const warning = failedSources.length ? (
+    <div role="status" data-testid="personal-calendar-source-warning"
+      className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-sm">
+      <p className="min-w-0 flex-1 basis-48">
+        {failedSources.length > 1 ? "Termine und Aufgaben konnten nicht geladen werden."
+          : failedSources[0] === "termine" ? "Termine konnten nicht geladen werden."
+          : "Aufgaben konnten nicht geladen werden."}
+      </p>
+      <a href={hrefFor({})} className="sce-link-primary inline-flex min-h-11 items-center rounded-lg px-2 font-semibold underline focus-visible:outline-2">
+        Erneut laden
+      </a>
+    </div>
+  ) : null;
+  if (!supported && warning) return warning;
 
   if (!supported && urlState.quelle === "aufgaben") {
     return (
@@ -78,6 +95,8 @@ export default function PersonalKalenderWorkspace({
   }
 
   return (
+    <>
+    {warning}
     <PersonalKalenderMonthWorkspace
       tenantClub={tenantClub}
       key={urlState.month + ":" + (initialDayKey ?? "")}
@@ -99,5 +118,6 @@ export default function PersonalKalenderWorkspace({
       }))}
       tenantDisplayNames={tenantDisplayNames}
     />
+    </>
   );
 }

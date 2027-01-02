@@ -76,14 +76,25 @@ describe("SCE-DS2-07F remaining workspaces migration", () => {
     expect(SCE_DS2_07F_ASSIGNED_SOURCES).toHaveLength(45);
     expect(SCE_DS2_07B_SUMMARY.outstandingByPackage["DS2-07F"]).toBe(0);
     expect(SCE_DS2_07B_SUMMARY.verifiedAuthenticatedVisualCount).toBe(8);
-    expect(SCE_DS2_07B_SUMMARY.architecture.CANONICAL).toBe(234);
+    expect(SCE_DS2_07B_SUMMARY.architecture.CANONICAL).toBe(232);
     expect(SCE_DS2_07B_SUMMARY.architecture.PARTIAL).toBe(0);
     expect(SCE_DS2_07B_SUMMARY.architecture.LEGACY).toBe(0);
-    expect(SCE_DS2_07B_SUMMARY.outstandingByPackage["DS2-07G"]).toBe(226);
+    expect(SCE_DS2_07B_SUMMARY.outstandingByPackage["DS2-07G"]).toBe(224);
 
     for (const sourceFile of SCE_DS2_07F_ASSIGNED_SOURCES) {
       const entry = SCE_DS2_07B_ROUTE_REGISTRY.find((item) => item.sourceFile === sourceFile);
       expect(entry, sourceFile).toBeDefined();
+      if (sourceFile === "app/(admin)/dashboard/players/page.tsx" || sourceFile === "app/(admin)/dashboard/trainers/page.tsx") {
+        const role = sourceFile.includes("/players/") ? "spieler" : "trainer_staff";
+        const destination = `/dashboard/persons?role=${role}`;
+        expect(entry?.routeKind).toBe("REDIRECT_ALIAS");
+        expect(entry?.migrationStatus).toBe("EXCEPTION");
+        expect(entry?.redirectDestination).toBe(destination);
+        const source = readFileSync(join(ROOT, sourceFile), "utf8");
+        expect(source).toContain("await requirePermission(PERMISSIONS.PEOPLE_VIEW)");
+        expect(source).toContain(`redirect("${destination}")`);
+        continue;
+      }
       if (sourceFile === "app/(admin)/vereinsleitung/finanzen/rechnungen/page.tsx") {
         expect(entry?.routeKind).toBe("REDIRECT_ALIAS");
         expect(entry?.migrationStatus).toBe("EXCEPTION");

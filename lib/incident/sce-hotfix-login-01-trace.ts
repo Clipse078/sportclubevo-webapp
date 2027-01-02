@@ -5,6 +5,7 @@
  */
 
 import { headers } from "next/headers";
+import { cache } from "react";
 import { randomUUID } from "node:crypto";
 import {
   createSceHotfixLogin01TraceStore,
@@ -65,37 +66,44 @@ async function emitRequestMeta(store: SceHotfixLogin01TraceStore): Promise<void>
   const requestClass = classifyRequest(headerStore);
   const vercelRegion = process.env.VERCEL_REGION ?? "unknown";
   const deploymentId = process.env.VERCEL_DEPLOYMENT_ID ?? "unknown";
-  const secFetchDest = headerStore.get("sec-fetch-dest") ?? "-";
-  const secFetchMode = headerStore.get("sec-fetch-mode") ?? "-";
-  const accept = headerStore.get("accept")?.split(",")[0] ?? "-";
 
   console.info(
-    `${PREFIX} cid=${store.correlationId} meta=request requestClass=${requestClass} vercelRegion=${vercelRegion} deploymentId=${deploymentId} secFetchDest=${secFetchDest} secFetchMode=${secFetchMode} accept=${accept}`,
+    `${PREFIX} cid=${store.correlationId} meta=request requestClass=${requestClass} vercelRegion=${vercelRegion} deploymentId=${deploymentId}`,
   );
 }
 
-export async function initSceHotfixLogin01DashboardTrace(): Promise<string> {
-  if (!TRACE_ENABLED) return "disabled";
-
-  const existing = getSceHotfixLogin01TraceStore();
-  if (existing) {
-    await emitRequestMeta(existing);
-    return existing.correlationId;
-  }
-
+// React's server-render cache shares the trace between sibling layout/page
+// entry points for this render only. No process-wide correlation map.
+const getRenderTraceStore = cache(async () => {
   const headerStore = await headers();
-  const correlationId =
-    headerStore.get("x-vercel-id") ??
-    headerStore.get("x-request-id") ??
-    randomUUID().slice(0, 12);
+  const suppliedId = headerStore.get("x-vercel-id") ?? headerStore.get("x-request-id");
+  // Correlation tokens only, never raw arbitrary header values.
+  const correlationId = suppliedId && /^[a-zA-Z0-9:_-]{1,96}$/.test(suppliedId)
+    ? suppliedId : randomUUID().slice(0, 12);
+  return createSceHotfixLogin01TraceStore(correlationId);
+});
 
-  const store = createSceHotfixLogin01TraceStore(correlationId);
-  sceHotfixLogin01TraceStorage.enterWith(store);
-
-  logSceHotfixLogin01Step("dashboard");
-  logSceHotfixLogin01Milestone("T0_REQUEST");
-  await emitRequestMeta(store);
-  return correlationId;
+/**
+ * Scope the actual asynchronous work, not merely trace initialization.
+ * enterWith() inside an awaited initializer cannot change a continuation
+ * already registered by its caller. run() also restores the parent scope on
+ * failure and keeps concurrent requests separate.
+ */
+export async function withSceHotfixLogin01DashboardTrace<T>(
+  operation: () => Promise<T>,
+): Promise<T> {
+  if (!TRACE_ENABLED) return operation();
+  const existing = getSceHotfixLogin01TraceStore();
+  if (existing) return operation();
+  const store = await getRenderTraceStore();
+  return sceHotfixLogin01TraceStorage.run(store, async () => {
+    if (!store.requestMetaLogged) {
+      logSceHotfixLogin01Step("dashboard");
+      logSceHotfixLogin01Milestone("T0_REQUEST");
+      await emitRequestMeta(store);
+    }
+    return operation();
+  });
 }
 
 /** Count repeated resolver entry points within one request (no cross-request cache). */
@@ -192,9 +200,9 @@ export function logSceHotfixLogin01StepFailed(step: string, error: unknown): voi
   if (!store) return;
   store.stepStartedAtMs.delete(step);
   const elapsedMs = Date.now() - store.originMs;
-  const message = error instanceof Error ? error.message : "unknown";
+  const errorKind = error instanceof Error ? "error" : "unknown";
   console.error(
-    `${PREFIX} cid=${store.correlationId} step=${step} elapsedMs=${elapsedMs} phase=failure message=${message}`,
+    `${PREFIX} cid=${store.correlationId} step=${step} elapsedMs=${elapsedMs} phase=failure errorKind=${errorKind}`,
   );
 }
 

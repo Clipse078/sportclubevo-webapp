@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import {render,screen,within,fireEvent} from "@testing-library/react";
+import {render,screen,within,fireEvent,act} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {useState} from "react";
 import {describe,it,expect,vi,beforeEach} from "vitest";
@@ -70,13 +70,49 @@ describe("CR084 disclosure, route state and accessibility",()=>{
     const more=within(nav).getByRole("button",{name:"Mehr"});await user.click(more);
     const panel=screen.getByRole("region",{name:"Navigation"});
     expect(within(panel).getByRole("button",{name:labels.close})).toHaveFocus();
+    expect(document.documentElement).toHaveAttribute("data-sce-adaptive-more-open","true");
     const club=within(panel).getByRole("button",{name:"Verein"});await user.click(club);
     await user.click(within(panel).getByRole("link",{name:"Personen & Teams"}));
     expect(panel).not.toBeInTheDocument();
+    expect(document.documentElement).not.toHaveAttribute("data-sce-adaptive-more-open");
     expect(within(nav).getAllByRole("link").map(x=>x.textContent)).toEqual(["Übersicht","Planung","Aufgaben"]);
-    await user.click(more);await user.keyboard("{Escape}");
+    await user.click(more);
+    const closePanel=screen.getByRole("region",{name:"Navigation"});
+    const focusedStates: boolean[]=[];
+    more.addEventListener("focus",()=>focusedStates.push(
+      !document.documentElement.hasAttribute("data-sce-adaptive-more-open")&&closePanel.hasAttribute("inert")
+    ));
+    await user.keyboard("{Escape}");
+    expect(focusedStates).toEqual([true]);
     expect(more).toHaveFocus();
     expect(more).toHaveAttribute("aria-expanded","false");
+  });
+  it("retains only the explicitly opened same-route panel while hidden, and reprojects live grants",async()=>{
+    const user=userEvent.setup();const view=render(<Fixture/>);
+    const mobile=screen.getByRole("navigation",{name:labels.mobile});
+    const more=within(mobile).getByRole("button",{name:"Mehr"});
+    expect(document.querySelector(".sce-adaptive-mobile-more")).toBeNull();
+    await user.click(more);
+    const panel=screen.getByRole("region",{name:labels.navigation});
+    const club=within(panel).getByRole("button",{name:"Verein"});
+    await user.click(club);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("region",{name:labels.navigation})).not.toBeInTheDocument();
+    expect(panel).toHaveAttribute("aria-hidden","true");
+    expect(panel).not.toHaveAttribute("hidden");
+    expect(panel).toHaveAttribute("inert");
+    expect(more).toHaveFocus();
+    await user.click(more);
+    expect(screen.getByRole("region",{name:labels.navigation})).toBe(panel);
+    expect(club).toHaveAttribute("aria-expanded","true");
+    expect(panel).not.toHaveAttribute("inert");
+    expect(panel).not.toHaveAttribute("aria-hidden");
+    await user.keyboard("{Escape}");
+    view.rerender(<Fixture rights={[]}/>);
+    await user.click(more);
+    const projected=screen.getByRole("region",{name:labels.navigation});
+    expect(within(projected).queryByRole("button",{name:"Verein"})).not.toBeInTheDocument();
+    expect(within(projected).queryByText("Finanzen")).not.toBeInTheDocument();
   });
   it("dismisses More with Escape after focus moves to a persistent tab, but respects a foreground modal",async()=>{
     const user=userEvent.setup();render(<Fixture/>);
@@ -95,6 +131,40 @@ describe("CR084 disclosure, route state and accessibility",()=>{
     expect(more).toHaveAttribute("aria-expanded","false");
     expect(screen.queryByRole("region",{name:"Navigation"})).not.toBeInTheDocument();
     expect(more).toHaveFocus();
+  });
+  it("suspends the rail resize listener and root width on phones, restoring the in-session preference on tablet",()=>{
+    let railVisible=true;
+    const changes=new Set<()=>void>();
+    vi.stubGlobal("matchMedia",vi.fn((query:string)=>({
+      get matches(){return railVisible;},
+      addEventListener:(_event:string,callback:()=>void)=>{if(query.includes("768px"))changes.add(callback);},
+      removeEventListener:(_event:string,callback:()=>void)=>{changes.delete(callback);},
+    })));
+    const remove=vi.spyOn(window,"removeEventListener"),add=vi.spyOn(window,"addEventListener");
+    const initial=localStorage.getItem("sce.navigation.layout.v1.width");
+    localStorage.removeItem("sce.navigation.layout.v1.width");
+    const save=vi.spyOn(Storage.prototype,"setItem").mockImplementation(()=>{throw new Error("unavailable");});
+    try{
+      const view=render(<Fixture/>);
+      const separator=screen.getByRole("separator",{name:"Navigationsbreite"});
+      fireEvent.keyDown(separator,{key:"ArrowRight"});
+      expect(document.documentElement.style.getPropertyValue("--sce-user-rail-width")).toBe("260px");
+      expect(add.mock.calls.some(([type])=>type==="resize")).toBe(true);
+      act(()=>{railVisible=false;for(const notify of changes)notify();});
+      expect(screen.queryByRole("separator",{name:"Navigationsbreite",hidden:true})).not.toBeInTheDocument();
+      expect(document.documentElement.style.getPropertyValue("--sce-user-rail-width")).toBe("");
+      expect(remove.mock.calls.some(([type])=>type==="resize")).toBe(true);
+      fireEvent(window,new Event("resize"));
+      expect(document.documentElement.style.getPropertyValue("--sce-user-rail-width")).toBe("");
+      act(()=>{railVisible=true;for(const notify of changes)notify();});
+      expect(screen.getByRole("separator",{name:"Navigationsbreite"})).toHaveAttribute("aria-valuenow","260");
+      expect(document.documentElement.style.getPropertyValue("--sce-user-rail-width")).toBe("260px");
+      view.unmount();
+      expect(document.documentElement.style.getPropertyValue("--sce-user-rail-width")).toBe("");
+    }finally{
+      save.mockRestore();remove.mockRestore();add.mockRestore();
+      if(initial!==null)localStorage.setItem("sce.navigation.layout.v1.width",initial);
+    }
   });
   it("renders no unauthorized finance/member/team/management links when actor loses grants",async()=>{
     render(<Fixture rights={[]} personal={true}/>);

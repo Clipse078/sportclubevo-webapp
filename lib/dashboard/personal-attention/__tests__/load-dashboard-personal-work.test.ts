@@ -78,7 +78,7 @@ describe("DASHBOARD-05 — loadDashboardPersonalWork", () => {
     expect(mocks.loadPersonalActionsWithCounts).not.toHaveBeenCalled();
   });
 
-  it("A — surfaces urgent tasks and obligations; preview excludes attention tasks", async () => {
+  it("A — urgent and upcoming tasks stay in task preview, obligations in attention", async () => {
     mocks.loadPersonalActionsModuleCapabilities.mockResolvedValue({
       personalInbox: true,
       permissionKeys: [PERMISSIONS.TASKS_VIEW],
@@ -141,12 +141,51 @@ describe("DASHBOARD-05 — loadDashboardPersonalWork", () => {
     });
 
     expect(work.attention.authorized).toBe(true);
-    expect(work.attention.totalCount).toBe(2);
-    expect(work.attention.items.map((i) => i.id)).toEqual(
-      expect.arrayContaining(["task:overdue", "participation:p1"]),
-    );
-    expect(work.tasks.preview.map((p) => p.id)).toEqual(["task:later"]);
+    expect(work.attention.totalCount).toBe(1);
+    expect(work.attention.items.map((i) => i.id)).toEqual(["participation:p1"]);
+    expect(work.tasks.preview.map((p) => p.id)).toEqual(["task:overdue", "task:later"]);
     expect(work.tasks.count).toBe(2);
+    expect(mocks.loadPersonalActionsWithCounts).toHaveBeenCalledWith(expect.objectContaining({ dashboardMode: "split" }));
+
+    const live = await loadDashboardPersonalWork({
+      tenantId: "tenant-a", userId: "user-a", liveTaskPanel: true,
+      now: new Date("2026-09-24T12:00:00.000Z"),
+    });
+    // Even if an adapter supplies task rows, the independent live panel owns
+    // them and attention must never consume them or duplicate their count.
+    expect(live.attention.items.map(item => item.id)).toEqual(["participation:p1"]);
+    expect(live.attention.totalCount).toBe(1);
+    expect(live.tasks).toEqual({ authorized: false, count: null, preview: [] });
+    expect(mocks.loadPersonalActionsWithCounts).toHaveBeenLastCalledWith(expect.objectContaining({ dashboardMode: "attention-only" }));
+  });
+
+  it("keeps the five most urgent task rows and the obligation when the task backlog fills its budget", async () => {
+    mocks.loadPersonalActionsModuleCapabilities.mockResolvedValue({
+      personalInbox: true, permissionKeys: [PERMISSIONS.TASKS_VIEW],
+    });
+    const tasks = Array.from({ length: 50 }, (_, index) => ({
+      id: `task:${index}`, sourceType: "TASK", sourceId: String(index),
+      title: `Task ${index}`, subtitle: null, status: "ACTIONABLE",
+      dueAt: new Date(Date.UTC(2026, 7, 1 + index)).toISOString(),
+      createdAt: "2026-07-01T00:00:00.000Z", priority: "NORMAL",
+      href: `/dashboard/aufgaben/${index}`, actionKind: "TASK",
+    }));
+    mocks.loadPersonalActionsWithCounts.mockResolvedValue({
+      counts: { totalActionable: 51, taskActionable: 50, attendanceActionable: 1, requirementActionable: 0 },
+      actions: [...tasks.reverse(), {
+        id: "participation:p1", sourceType: "ATTENDANCE_RESPONSE", sourceId: null,
+        title: "Training", subtitle: null, dueAt: null, status: "ACTIONABLE",
+        href: "/dashboard/participation/x", actionKind: "PARTICIPATION_RESPONSE",
+      }],
+    });
+    const work = await loadDashboardPersonalWork({
+      tenantId: "tenant-a", userId: "user-a", now: new Date("2026-09-24T12:00:00.000Z"),
+      locale: "de-CH", timeZone: "Europe/Zurich",
+    });
+    expect(work.attention.totalCount).toBe(1);
+    expect(work.attention.items.map(item => item.id)).toEqual(["participation:p1"]);
+    expect(work.tasks.count).toBe(50);
+    expect(work.tasks.preview.map(item => item.id)).toEqual(["task:0", "task:1", "task:2", "task:3", "task:4"]);
   });
 
   it("E — tenant isolation passes tenantId to personal-actions", async () => {
@@ -174,7 +213,7 @@ describe("DASHBOARD-05 — loadDashboardPersonalWork", () => {
     );
   });
 
-  it("merges personal and operational attention without id collision", async () => {
+  it("keeps operational attention and the urgent task in independent panels", async () => {
     mocks.loadPersonalActionsModuleCapabilities.mockResolvedValue({
       personalInbox: true,
       permissionKeys: [PERMISSIONS.TASKS_VIEW],
@@ -229,11 +268,10 @@ describe("DASHBOARD-05 — loadDashboardPersonalWork", () => {
       now: new Date("2026-09-24T12:00:00.000Z"),
     });
 
-    expect(work.attention.totalCount).toBe(2);
-    expect(work.attention.items.map((i) => i.sourceType).sort()).toEqual([
-      "DOMAIN_OPERATIONAL",
-      "TASK",
-    ]);
+    expect(work.attention.totalCount).toBe(1);
+    expect(work.attention.items.map((i) => i.sourceType)).toEqual(["DOMAIN_OPERATIONAL"]);
+    expect(work.tasks.count).toBe(1);
+    expect(work.tasks.preview.map((p) => p.id)).toEqual(["task:one"]);
   });
 
   it("reuses pre-resolved permissionKeys and skips effective-permissions resolver", async () => {

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render,screen,fireEvent,waitFor,within } from "@testing-library/react";
+import { act,render,screen,fireEvent,waitFor,within } from "@testing-library/react";
 import { afterEach,expect,it,vi } from "vitest";
 import PersonMembershipTab from "../PersonMembershipTab";
 import type {PersonMembershipRecord} from "@/lib/people/queries";
@@ -11,7 +11,7 @@ const passive = {id:"cat-2",name:"Gönner",colorHex:"#BCA86D",legacyType:"PASSIV
 const legacy:PersonMembershipRecord = {id:"membership-1",tenantId:"tenant-a",personId:"person-a",membershipType:"ACTIVE_MEMBER",status:"ACTIVE",memberNumber:null,startsAt:start,endsAt:null,notes:null,createdAt:start,updatedAt:start};
 afterEach(()=>vi.unstubAllGlobals());
 it("lists all current memberships, including tenant-selected category colours",()=>{
-  render(<PersonMembershipTab personId="person-a" memberships={[{...legacy,category},{...legacy,id:"membership-2",membershipType:"PASSIVE_MEMBER",category:passive}]} canManage={false}/>);
+  render(<PersonMembershipTab personId="person-a" membershipDay="2027-01-01" memberships={[{...legacy,category},{...legacy,id:"membership-2",membershipType:"PASSIVE_MEMBER",category:passive}]} canManage={false}/>);
   expect(screen.getByText("Aktuelle Mitgliedschaften")).toBeVisible();
   expect(screen.getByText("Kinderfussball")).toHaveStyle({backgroundColor:"#165C36",color:"#FFFFFF"});
   expect(screen.getByText("Gönner")).toHaveStyle({backgroundColor:"#BCA86D",color:"#000000"});
@@ -24,7 +24,7 @@ it("chooses a custom type and retains entered fields when focus moves",async()=>
     return {ok:true,json:async()=>({membership:{...legacy,id:"membership-2",membershipType:"PASSIVE_MEMBER",category:passive}})};
   });
   vi.stubGlobal("fetch",fetchMock);
-  render(<PersonMembershipTab personId="person-a" memberships={[legacy]} canManage/>);
+  render(<PersonMembershipTab personId="person-a" membershipDay="2027-01-01" memberships={[legacy]} canManage/>);
   fireEvent.click(screen.getByRole("button",{name:"Mitgliedschaft erfassen"}));
   const dialog=await screen.findByRole("dialog");
   const select=within(dialog).getByLabelText("Mitgliedschaftstyp");
@@ -64,7 +64,7 @@ it("previews the default and requires both explicit selection and ordinary save"
     };
   });
   vi.stubGlobal("fetch", fetchMock);
-  render(<PersonMembershipTab personId="person-a" memberships={[legacy]} canManage />);
+  render(<PersonMembershipTab personId="person-a" membershipDay="2027-01-01" memberships={[legacy]} canManage />);
   fireEvent.click(screen.getByRole("button", { name: "Mitgliedschaft erfassen" }));
 
   const dialog = await screen.findByRole("dialog");
@@ -92,7 +92,7 @@ it("preselects a renewal only after explicit action, checks inclusive overlap an
     return {ok:true,json:async()=>({membership:{...legacy,id:"renewed",category,startsAt:new Date("2027-01-01")}})};
   });
   vi.stubGlobal("fetch",fetchMock);
-  render(<PersonMembershipTab personId="person-a" memberships={[previous]} canManage/>);
+  render(<PersonMembershipTab personId="person-a" membershipDay="2027-01-01" memberships={[previous]} canManage/>);
   fireEvent.click(screen.getByRole("button",{name:"Mitgliedschaft Kinderfussball erneuern"}));
   const dialog=await screen.findByRole("dialog");
   await waitFor(()=>expect(within(dialog).getByLabelText("Mitgliedschaftstyp")).toHaveValue("category:cat-1"));
@@ -109,23 +109,78 @@ it("preselects a renewal only after explicit action, checks inclusive overlap an
   await waitFor(()=>expect(screen.queryByRole("dialog")).toBeNull());
   expect(screen.getAllByText("Kinderfussball")).toHaveLength(2);
 });
-it("refreshes an exact-date suggestion without overwriting a manual membership choice", async () => {
-  // Keep the second date distinct from the form default across time zones.
-  const changedDate = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
-  const fetchMock=vi.fn(async (url:string)=>{
-    const changed=url.includes(`onDate=${changedDate}`);
-    return {ok:true,json:async()=>({categories:[category,passive],suggestion:{categoryId:changed?category.id:passive.id,orgUnitName:"Junioren",source:"team"}})};
+it.each([
+  ["2026-12-31", "2027-01-01"],
+  ["2027-01-01", "2027-01-02"],
+  ["2028-02-29", "2028-03-01"],
+])("refreshes an exact-date suggestion from %s to %s without overwriting a manual membership choice", async (initialDay, changedDay) => {
+  const fetchMock = vi.fn(async (url: string) => {
+    const query = new URL(url, "https://fixture.invalid").searchParams;
+    expect(query.get("suggestFor")).toBe("person-a");
+    const day = query.get("onDate");
+    expect([initialDay, changedDay]).toContain(day);
+    return {
+      ok: true,
+      json: async () => ({
+        categories: [category, passive],
+        suggestion: { categoryId: day === changedDay ? category.id : passive.id, orgUnitName: "Junioren", source: "team" },
+      }),
+    };
   });
-  vi.stubGlobal("fetch",fetchMock);
-  render(<PersonMembershipTab personId="person-a" memberships={[legacy]} canManage/>);
-  fireEvent.click(screen.getByRole("button",{name:"Mitgliedschaft erfassen"}));
-  const dialog=await screen.findByRole("dialog");
+  vi.stubGlobal("fetch", fetchMock);
+  render(<PersonMembershipTab personId="person-a" membershipDay={initialDay} memberships={[legacy]} canManage />);
+  fireEvent.click(screen.getByRole("button", { name: "Mitgliedschaft erfassen" }));
+  const dialog = await screen.findByRole("dialog");
+  const select = within(dialog).getByLabelText("Mitgliedschaftstyp");
+  const date = within(dialog).getByLabelText(/Eintrittsdatum/);
+  expect(date).toHaveValue(initialDay);
   expect(await within(dialog).findByText("Vorschlag: Gönner")).toBeVisible();
-  fireEvent.change(within(dialog).getByLabelText("Mitgliedschaftstyp"),{target:{value:"category:cat-2"}});
-  fireEvent.change(within(dialog).getByLabelText(/Eintrittsdatum/),{target:{value:changedDate}});
   expect(fetchMock).toHaveBeenCalledTimes(1);
-  fireEvent.click(within(dialog).getByRole("button",{name:"Vorschlag aktualisieren"}));
+  expect(fetchMock.mock.calls[0][0]).toContain(`onDate=${initialDay}`);
+  fireEvent.change(select, { target: { value: "category:cat-2" } });
+  fireEvent.change(date, { target: { value: changedDay } });
+  expect(within(dialog).queryByText(/Vorschlag: /)).not.toBeInTheDocument();
+  expect(within(dialog).getByText("Vorschlag für das gewählte Eintrittsdatum neu prüfen.")).toBeVisible();
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  fireEvent.click(within(dialog).getByRole("button", { name: "Vorschlag aktualisieren" }));
   expect(await within(dialog).findByText("Vorschlag: Kinderfussball")).toBeVisible();
-  expect(within(dialog).getByLabelText("Mitgliedschaftstyp")).toHaveValue("category:cat-2");
+  expect(select).toHaveValue("category:cat-2");
+  expect(date).toHaveValue(changedDay);
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  expect(fetchMock.mock.calls[1][0]).toContain(`onDate=${changedDay}`);
+});
+
+it("does not offer a late suggestion for a date that was changed during the request", async () => {
+  let completeInitial!: (value: { categories: Array<typeof category | typeof passive>; suggestion: { categoryId: string; orgUnitName: string; source: string } }) => void;
+  const initial = new Promise<unknown>(resolve => { completeInitial = resolve; });
+  const fetchMock = vi.fn(async (url: string) => {
+    const day = new URL(url, "https://fixture.invalid").searchParams.get("onDate");
+    return {
+      ok: true,
+      json: async () => day === "2027-01-01" ? initial : ({
+        categories: [category, passive],
+        suggestion: { categoryId: category.id, orgUnitName: "Junioren", source: "team" },
+      }),
+    };
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  render(<PersonMembershipTab personId="person-a" membershipDay="2027-01-01" memberships={[legacy]} canManage />);
+  fireEvent.click(screen.getByRole("button", { name: "Mitgliedschaft erfassen" }));
+  const dialog = await screen.findByRole("dialog");
+  const select = within(dialog).getByLabelText("Mitgliedschaftstyp");
+  fireEvent.change(select, { target: { value: "PASSIVE_MEMBER" } });
+  fireEvent.change(within(dialog).getByLabelText(/Eintrittsdatum/), { target: { value: "2027-01-02" } });
+  expect(within(dialog).getByRole("button", { name: "Vorschlag wird geprüft…" })).toBeDisabled();
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  await act(async () => completeInitial({
+    categories: [category, passive],
+    suggestion: { categoryId: passive.id, orgUnitName: "Junioren", source: "team" },
+  }));
+  expect(within(dialog).queryByText(/Vorschlag: /)).not.toBeInTheDocument();
+  expect(within(dialog).getByText("Vorschlag für das gewählte Eintrittsdatum neu prüfen.")).toBeVisible();
+  expect(select).toHaveValue("PASSIVE_MEMBER");
+  fireEvent.click(within(dialog).getByRole("button", { name: "Vorschlag aktualisieren" }));
+  expect(await within(dialog).findByText("Vorschlag: Kinderfussball")).toBeVisible();
+  expect(select).toHaveValue("PASSIVE_MEMBER");
   expect(fetchMock).toHaveBeenCalledTimes(2);
 });

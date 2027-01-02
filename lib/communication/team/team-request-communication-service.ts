@@ -643,28 +643,28 @@ export async function listRequestsWithOpenCapacity(input: {
       communicationId: { in: [...input.communicationIds] },
       lifecycle: "OPEN",
     },
-    include: { slots: true },
+    select: {
+      communicationId: true, lifecycle: true, deadlineAt: true,
+      slots: { where: { tenantId: input.tenantId }, select: { id: true, requiredCapacity: true } },
+    },
   });
-
-  const openCommunicationIds: string[] = [];
-  for (const request of requests) {
-    if (request.deadlineAt && request.deadlineAt.getTime() < Date.now()) continue;
-    const slotIds = request.slots.map((s) => s.id);
-    const claimCounts =
-      slotIds.length === 0
-        ? []
-        : await prisma.platformCommunicationRequestClaim.groupBy({
-            by: ["slotId"],
-            where: { tenantId: input.tenantId, slotId: { in: slotIds } },
-            _count: { _all: true },
-          });
-    const countBySlot = new Map(claimCounts.map((row) => [row.slotId, row._count._all]));
-    const hasOpen = request.slots.some(
-      (slot) => (countBySlot.get(slot.id) ?? 0) < slot.requiredCapacity,
-    );
-    if (hasOpen) openCommunicationIds.push(request.communicationId);
-  }
-  return openCommunicationIds;
+  // Reminder previews share one tenant-scoped capacity read, irrespective of
+  // the number of requests. Claim mutations retain their own locked recheck.
+  const start = new Date();
+  const active = requests.filter(request => requestIsEffectivelyOpen({ ...request, now: start }));
+  const slotIds = active.flatMap(request => request.slots.map(slot => slot.id));
+  if (slotIds.length === 0) return [];
+  const claimCounts = await prisma.platformCommunicationRequestClaim.groupBy({
+    by: ["slotId"],
+    where: { tenantId: input.tenantId, slotId: { in: slotIds } },
+    _count: { _all: true },
+  });
+  const countBySlot = new Map(claimCounts.map(row => [row.slotId, row._count._all]));
+  const now = new Date();
+  return active
+    .filter(request => requestIsEffectivelyOpen({ ...request, now }) &&
+      request.slots.some(slot => (countBySlot.get(slot.id) ?? 0) < slot.requiredCapacity))
+    .map(request => request.communicationId);
 }
 
 export async function listRequestSlotsWithOpenCapacity(input: {
@@ -782,21 +782,46 @@ export async function loadRequestTimelineBatch(input: {
   viewerUserId: string;
   viewerCanSend: boolean;
 }): Promise<Map<string, TeamRequestTimelineDto>> {
-  const requestItems = input.items.filter((i) => i.kind === "REQUEST");
+  const ids = input.items.filter(item=>item.kind==="REQUEST").map(item=>item.communicationId);
   const map = new Map<string, TeamRequestTimelineDto>();
-  await Promise.all(
-    requestItems.map(async (item) => {
-      const dto = await buildRequestTimelineDto({
-        tenantId: input.tenantId,
-        teamId: input.teamId,
-        communicationId: item.communicationId,
-        kind: item.kind,
-        viewerUserId: input.viewerUserId,
-        viewerCanSend: input.viewerCanSend,
-      });
-      if (dto) map.set(item.communicationId, dto);
+  if (!ids.length) return map;
+  const {tenantId,teamId,viewerUserId,viewerCanSend}=input;
+  const communicationId={in:ids};
+  const [requests,snapshots]=await Promise.all([
+    prisma.platformCommunicationRequest.findMany({
+      where:{tenantId,communicationId,communication:{tenantId,kind:"REQUEST",status:"PUBLISHED",conversation:{tenantId,teamId}}},
+      include:{slots:{where:{tenantId},orderBy:{sortOrder:"asc"}}},
     }),
-  );
+    prisma.platformCommunicationRecipientSnapshot.findMany({
+      where:{tenantId,communicationId,deliveryUserId:viewerUserId},select:{id:true,communicationId:true},
+    }),
+  ]);
+  if (!requests.length) return map;
+  const slotId={in:requests.flatMap(r=>r.slots.map(s=>s.id))};
+  const [counts,claims]=await Promise.all([
+    slotId.in.length ? prisma.platformCommunicationRequestClaim.groupBy({by:["slotId"],where:{tenantId,slotId},_count:{_all:true}}) : [],
+    slotId.in.length && snapshots.length ? prisma.platformCommunicationRequestClaim.findMany({
+      where:{tenantId,slotId,recipientSnapshotId:{in:snapshots.map(s=>s.id)}},
+      select:{slotId:true,recipientSnapshotId:true},
+    }) : [],
+  ]);
+  const countBySlot=new Map(counts.map(c=>[c.slotId,c._count._all]));
+  const recipient=new Map(snapshots.map(s=>[s.id,s.communicationId]));
+  const eligible=new Set(recipient.values());
+  const mine=new Map(claims.map(c=>[c.slotId,recipient.get(c.recipientSnapshotId)]));
+  const now=new Date();
+  for(const request of requests){
+    const own=new Set(request.slots.filter(s=>mine.get(s.id)===request.communicationId).map(s=>s.id));
+    const slots=request.slots.map(s=>computeSlotCapacity(s,countBySlot.get(s.id)??0,own));
+    const isOpen=requestIsEffectivelyOpen({...request,now});
+    map.set(request.communicationId,{
+      requestId:request.id,kind:"REQUEST",lifecycle:request.lifecycle,
+      deadlineAt:request.deadlineAt?.toISOString()??null,closedAt:request.closedAt?.toISOString()??null,
+      eventId:request.eventId,isExpired:request.lifecycle==="OPEN"&&!isOpen,isOpen,
+      canClaim:isOpen&&eligible.has(request.communicationId),canManage:viewerCanSend,
+      canViewClaimantDetail:viewerCanSend,slots,aggregate:computeAggregate(slots),viewerClaimedSlotIds:[...own],
+    });
+  }
   return map;
 }
 

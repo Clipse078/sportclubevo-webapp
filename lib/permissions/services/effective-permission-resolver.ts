@@ -1,4 +1,4 @@
-import { getActiveRenderMembership } from "@/lib/permissions/active-render-membership";
+import { getRenderPermissionSnapshot } from "./render-permission-snapshot";
 import { getTenantClubAdminRoleKey } from "@/lib/roles/tenant-role-keys";
 import { PLATFORM_SUPERADMIN_ROLE_KEY } from "@/lib/security/platform-superadmin";
 /**
@@ -387,10 +387,15 @@ async function resolveCombinedPlatformAndTenantRoleKeys(
   userId: string,
   tenantId: string,
 ): Promise<{ platform: Set<string>; tenantRoleBaseline: Set<string> }> {
-  return mapRoleRows(await roleRows(prisma, userId, tenantId), tenantId);
+  const rows = await roleRows(prisma, userId, tenantId);
+  return mapRoleRows(rows, tenantId);
 }
 
-function roleRows(prisma: Pick<PrismaClient, "userRole">, userId: string | { in: string[] }, tenantId: string) {
+function roleRows(
+  prisma: Pick<PrismaClient, "userRole">,
+  userId: string | { in: string[] },
+  tenantId: string,
+) {
   return prisma.userRole.findMany({
     where: {
       userId,
@@ -441,6 +446,35 @@ function roleRows(prisma: Pick<PrismaClient, "userRole">, userId: string | { in:
       },
     },
   });
+}
+
+// One live compound render read serves the effective-key and shell visibility projections.
+// API and transaction authority retain their existing canonical uncached queries.
+export async function hasRenderPlatformSuperAdminRole(db: PrismaClient, userId: string, tenantId: string): Promise<boolean> {
+  if (!userId || !tenantId) return false;
+  // The render snapshot uses the same active account, platform/null tenant, unscoped,
+  // non-template/non-archived predicates as usablePlatformSuperAdminWhere.
+  return (await getRenderPermissionSnapshot(db, userId, tenantId)).roles.some(
+    row => row.tenantId === null && row.role.key === PLATFORM_SUPERADMIN_ROLE_KEY,
+  );
+}
+
+/** Authenticated shell visibility only: share both ordinary and platform role
+ * identities with the effective-key read. The active membership validates the
+ * exact tenant key; platform superadmins still require an active tenant check
+ * at the caller. Route/API/transaction authority continues to read live. */
+export async function getRenderVereinsleitungNavigationAccess(db: PrismaClient, userId: string, tenantId: string) {
+  if (!userId || !tenantId) return { superAdmin: false, regular: false };
+  const { roles: rows, tenantKey } = await getRenderPermissionSnapshot(db, userId, tenantId);
+  const adminKey = tenantKey?.trim() ? getTenantClubAdminRoleKey(tenantKey) : null;
+  return {
+    superAdmin: rows.some(row => row.tenantId === null && row.role.key === PLATFORM_SUPERADMIN_ROLE_KEY),
+    regular: Boolean(tenantKey && rows.some(row =>
+      (row.tenantId === null || row.tenantId === tenantId) && (
+        row.role.canAccessVereinsleitung === true ||
+        (row.tenantId === tenantId && row.role.isSystem === true && row.role.key === adminKey)
+      ))),
+  };
 }
 
 function mapRoleRows(userRoles: Awaited<ReturnType<typeof roleRows>>, tenantId: string) {
@@ -745,18 +779,25 @@ export class EffectivePermissionResolver {
       };
     }
 
+    if (this.requestScoped) {
+      const snapshot = await getRenderPermissionSnapshot(this.prisma, userId, tenantId);
+      const { platform, tenantRoleBaseline } = mapRoleRows(snapshot.roles, tenantId);
+      const tenant = snapshot.membershipId !== null
+        ? applyPermissionOverrides(tenantRoleBaseline, mapOverrideRows(snapshot.overrides))
+        : new Set<string>();
+      return { platform: [...platform].sort(), tenant: [...tenant].sort() };
+    }
+
     const [roleKeys, active, overrides] = await Promise.all([
       resolveCombinedPlatformAndTenantRoleKeys(this.prisma, userId, tenantId),
-      this.requestScoped
-        ? getActiveRenderMembership(this.prisma, userId, tenantId).then(Boolean)
-        : this.prisma.tenantMembership.findUnique({
-            where: { tenantId_userId: { tenantId, userId } },
-            select: {
-              isActive: true,
-              tenant: { select: { status: true } },
-              user: { select: { isActive: true } },
-            },
-          }).then(tenantMembershipGrantsAccess),
+      this.prisma.tenantMembership.findUnique({
+        where: { tenantId_userId: { tenantId, userId } },
+        select: {
+          isActive: true,
+          tenant: { select: { status: true } },
+          user: { select: { isActive: true } },
+        },
+      }).then(tenantMembershipGrantsAccess),
       loadTenantWidePermissionOverrides(this.prisma, userId, tenantId),
     ]);
 

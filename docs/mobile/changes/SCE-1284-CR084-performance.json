@@ -1,0 +1,12 @@
+{
+  "areas": [
+    "membership",
+    "module-review",
+    "schedule"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Reduce authenticated first-render database work with one request-only permission projection; native Escape cancellation and corrected separate timing diagnostics. No native API or route contract change. Commit correct directory pagination focus before paint, cancel superseded focus commands and preserve intentional input focus. Restore browser-native closed search layout and install a self-contained browser-phase probe only after scored samples. Combine linked display profile and navigation participation hint in one scoped render read, reuse already validated request permission membership for the dashboard, and remove redundant full-screen strict containment; no native endpoint or persisted-data change.",
+  "access": "Exact active actor, tenant membership, tenant status, unscoped live role ownership and permission filters; permanent overrides through the existing canonical grant/deny mapper. Preview and write/transaction authority unchanged; malformed snapshots fail closed. Exact tenant and explicit linked user only; participation is a navigation hint, not row access or guardian/payer authority. Isolated capacity preview still checks active membership separately.",
+  "verification": "a8dfe84 exact native PostgreSQL OA09 9/9, OA11 5/5, render permissions 5/5; directory contract 41/41, signed-in desktop/390/320 productivity and functional navigation passed. Comparative: zero hard failures, 14 relative and four margin gaps. Successor local 16 search, 4 dashboard actor, 8 participation scope and 8 migrated PGlite cases passed. Exact integrated authenticated browser, PostgreSQL and applicable native acceptance pending; no 9.5 claim."
+}

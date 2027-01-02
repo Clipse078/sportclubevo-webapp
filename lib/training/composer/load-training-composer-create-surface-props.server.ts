@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db/prisma";
 import type { FacilityGroup } from "@/components/admin/training/FacilityResourceSelector";
+import type { ComposerSharedReads } from "@/lib/sce/activity-create/composer-shared-reads.server";
 import { getFacilitiesForTenant } from "@/lib/facilities/queries";
 import { getTenantOperationalDurationPolicy } from "@/lib/operational/tenant-operational-duration-policy-service";
 import { createPlanningAuthorizationPolicy } from "@/lib/planning/planning-authorization-policy";
@@ -58,12 +59,12 @@ export async function loadTrainingComposerCreateSurfaceProps({
   tenantId: string;
   userId: string;
   timeZone: string;
-}): Promise<TrainingComposerCreateSurfaceProps> {
+}, sharedReads?: ComposerSharedReads): Promise<TrainingComposerCreateSurfaceProps> {
   const policy = createPlanningAuthorizationPolicy(prisma);
 
   const [facilities, teamSeasons, operationalDurationPolicy, effectiveGovernance] =
     await Promise.all([
-      getFacilitiesForTenant(tenantId),
+      sharedReads?.facilities(tenantId) ?? getFacilitiesForTenant(tenantId),
       policy.getWritableTeamIds({ userId, tenantId }, "training").then(ids =>
         ids.length ? prisma.teamSeason.findMany({
           where: { ...trainingSeriesTeamSeasonEligibilityWhere(tenantId), teamId: { in: ids } },
@@ -75,8 +76,8 @@ export async function loadTrainingComposerCreateSurfaceProps({
           orderBy: [{ team: { category: "asc" } }, { team: { sortOrder: "asc" } }, { team: { name: "asc" } }],
         }) : [],
       ),
-      getTenantOperationalDurationPolicy(tenantId),
-      loadTrainingEffectiveGovernanceForSession({ tenantId }),
+      sharedReads?.durations(tenantId) ?? getTenantOperationalDurationPolicy(tenantId),
+      sharedReads?.governance(tenantId, "TRAINING") ?? loadTrainingEffectiveGovernanceForSession({ tenantId }),
     ]);
 
   return {

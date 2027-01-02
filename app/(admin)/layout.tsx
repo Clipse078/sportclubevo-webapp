@@ -1,13 +1,12 @@
 import AccessRefresh from "@/components/admin/layout/AccessRefresh";
 import { dashboardStartup } from "@/lib/dashboard/preview-startup";
-import { cookies } from "next/headers";
-import { isolatedPreview } from "@/lib/db/preview-capacity";
 ﻿import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { cookies } from "next/headers";
+import { isolatedPreview } from "@/lib/db/preview-capacity";
 import AdaptiveClubNavigation from "@/components/admin/layout/AdaptiveClubNavigation";
-import AppShellNavigation from "@/components/admin/layout/AppShellNavigation";
+import PlatformAppShellNavigation from "@/components/admin/layout/PlatformAppShellNavigation";
 import ImpersonationSafetyChrome from "@/components/admin/layout/ImpersonationSafetyChrome";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { generateTenantCssVars } from "@/lib/tenant-runtime/theme";
@@ -23,9 +22,9 @@ import "./global-app-navigation.css";
 import "./adaptive-club-navigation.css";
 import { resolvePersonalParticipationNavCapability } from "@/lib/personal-actions/access";
 import { resolveShellNavigationPermissionKeys } from "@/lib/nav/resolve-shell-navigation-permission-keys";
-import { userHasVereinsleitungWorkspaceAccess } from "@/lib/permissions/vereinsleitung-workspace-access";
+import { userHasVereinsleitungNavigationAccess } from "@/lib/permissions/vereinsleitung-workspace-access";
 import {
-  initSceHotfixLogin01DashboardTrace,
+  withSceHotfixLogin01DashboardTrace,
   logSceHotfixLogin01Milestone,
   runWithSceHotfixLogin01Trace,
   sceHotfixLogin01TraceEnabled,
@@ -39,59 +38,49 @@ type AdminLayoutProps = {
 
 export const dynamic = "force-dynamic";
 
+function traceNavigationRead<T>(step: string, read: () => Promise<T>): Promise<T> {
+  return sceHotfixLogin01TraceEnabled() ? runWithSceHotfixLogin01Trace(step, read) : read();
+}
+
 function loadNavigation(userId: string, actorUserId: string, activeTenantId: string | null) {
-  // Start with the identity reads. Propagate even an early failure inside the navigation boundary.
+  // Start the identity and permission reads together with the tenant context. Retain early failures until joined.
   return Promise.all([
-    getPersonProfileByUserIdCached(userId, activeTenantId),
-    resolveShellNavigationPermissionKeys({ effectiveUserId: actorUserId, activeTenantId }),
+    traceNavigationRead("layout-nav-profile", () => getPersonProfileByUserIdCached(userId, activeTenantId)),
+    traceNavigationRead("layout-nav-permissions", () =>
+      resolveShellNavigationPermissionKeys({ effectiveUserId: actorUserId, activeTenantId })),
     activeTenantId
-      ? sceHotfixLogin01TraceEnabled()
-        ? runWithSceHotfixLogin01Trace("layout-participation-nav", () =>
-            resolvePersonalParticipationNavCapability({
-              tenantId: activeTenantId,
-              userId,
-            }),
-          )
-        : resolvePersonalParticipationNavCapability({
-            tenantId: activeTenantId,
-            userId,
-          })
+      ? traceNavigationRead("layout-participation-nav", () =>
+          resolvePersonalParticipationNavCapability({ tenantId: activeTenantId, userId }))
       : Promise.resolve(false),
     activeTenantId
-      ? userHasVereinsleitungWorkspaceAccess(actorUserId, activeTenantId)
+      ? traceNavigationRead("layout-nav-vereinsleitung", () => userHasVereinsleitungNavigationAccess(actorUserId, activeTenantId))
       : Promise.resolve(false),
   ]).then(values => ({ values }), (error: unknown) => ({ error }));
 }
 
 export default async function AdminLayout({ children }: AdminLayoutProps) {
-  // Measure shell delivery without changing pool limits or session initialisation.
-  if (process.env.SCE_STREAM_SHELL_TRIAL === "1" && isolatedPreview()) {
-    // A cookie is only a scheduling hint. The nested layout always authenticates
-    // before rendering children. Keep ordinary anonymous redirects unstreamed.
-    const jar = await cookies();
-    if (jar.getAll().some(({ name }) => /^(?:__Secure-)?(?:authjs|next-auth)\.session-token(?:\.\d+)?$/.test(name))) {
-      return (
-        <Suspense fallback={
-          <div {...sceWhiteEditionThemeDataAttributes()} className="sce-warm-layout min-h-screen" aria-busy="true" data-sce-shell-loading="">
-            <div style={{ height: "calc(var(--topnav-height) + 1px)", background: "var(--sce-app-chrome)" }} />
-            <div role="status" className="mx-auto max-w-[1400px] px-5 py-8">
-              <span className="sr-only">Wird geladen …</span>
-              <div className="h-7 w-48 rounded-md bg-black/5 motion-safe:animate-pulse" />
-            </div>
-          </div>
-        }>
-          <AuthenticatedLayout>{children}</AuthenticatedLayout>
-        </Suspense>
-      );
-    }
+  // Keep ordinary authenticated responses on the first response. A stale
+  // isolated-preview cookie still gets the neutral boundary required to avoid
+  // exposing page content while the session is rechecked; this path is never
+  // used for normal desktop/mobile shell requests.
+  const previewHint = isolatedPreview() && process.env.SCE_STREAM_SHELL_TRIAL === "1" &&
+    (await cookies()).getAll().some(cookie =>
+      cookie.name.startsWith("authjs.session-token.") || cookie.name.startsWith("__Secure-authjs.session-token."));
+  if (previewHint) {
+    return (
+      <Suspense fallback={<div data-sce-auth-shell-fallback aria-hidden="true" />}>
+        <AuthenticatedLayout>{children}</AuthenticatedLayout>
+      </Suspense>
+    );
   }
   return AuthenticatedLayout({ children });
 }
 
 async function AuthenticatedLayout({ children }: AdminLayoutProps) {
-  if (sceHotfixLogin01TraceEnabled()) {
-    await initSceHotfixLogin01DashboardTrace();
-  }
+  return withSceHotfixLogin01DashboardTrace(() => loadAuthenticatedLayout(children));
+}
+
+async function loadAuthenticatedLayout(children: ReactNode) {
 
   const session = sceHotfixLogin01TraceEnabled()
     ? await runWithSceHotfixLogin01Trace("layout-auth", () => getRequestAuthSession())
@@ -139,6 +128,12 @@ async function AuthenticatedLayout({ children }: AdminLayoutProps) {
     sessionLastName: session.user.lastName,
     tenantName: ctx?.name,
   });
+  // The shell and permission-projected navigation share the first paint. A
+  // separate streamed reveal can cost React's entire reveal batching window.
+  // The reads were started concurrently with tenant resolution above.
+  const resolvedNavigation = await navigation;
+  if ("error" in resolvedNavigation) throw resolvedNavigation.error;
+  if (sceHotfixLogin01TraceEnabled()) logSceHotfixLogin01Milestone("T_LAYOUT_NAV_READY");
   const whiteEditionTheme = sceWhiteEditionThemeDataAttributes();
 
   return (
@@ -167,18 +162,16 @@ async function AuthenticatedLayout({ children }: AdminLayoutProps) {
           />
         </div>
 
-        <Suspense fallback={<div aria-hidden="true" style={{ height: "calc(var(--topnav-height) + 1px)", background: "var(--sce-app-chrome)" }} />}>
-          <ResolvedNavigation
-            key={JSON.stringify([session.user.id, actorUserId, activeTenantId, session.user.activeMembershipId, workspaceContext, Boolean(session.user.isImpersonating)])}
-            data={navigation}
-            workspaceContext={workspaceContext}
-            clubName={ctx?.name}
-            logoUrl={ctx?.logoUrl}
-            firstName={session.user.firstName ?? ""}
-            lastName={session.user.lastName ?? ""}
-            email={session.user.email}
-          />
-        </Suspense>
+        <ResolvedNavigation
+          key={JSON.stringify([session.user.id, actorUserId, activeTenantId, session.user.activeMembershipId, workspaceContext, Boolean(session.user.isImpersonating)])}
+          data={resolvedNavigation}
+          workspaceContext={workspaceContext}
+          clubName={ctx?.name}
+          logoUrl={ctx?.logoUrl}
+          firstName={session.user.firstName ?? ""}
+          lastName={session.user.lastName ?? ""}
+          email={session.user.email}
+        />
       </div>
 
       <div className={`${SCE_APP_MAIN_COLUMN} sce-app-main-with-mobile-nav`}>
@@ -197,23 +190,23 @@ async function AuthenticatedLayout({ children }: AdminLayoutProps) {
   );
 }
 
-type NavigationProps = Pick<React.ComponentProps<typeof AppShellNavigation>,
+type NavigationProps = Pick<React.ComponentProps<typeof PlatformAppShellNavigation>,
   "workspaceContext" | "clubName" | "logoUrl" | "firstName" | "lastName" | "email" | "imageUrl">;
 
-async function ResolvedNavigation({ data, ...identity }: NavigationProps & {
-  data: ReturnType<typeof loadNavigation>;
+function ResolvedNavigation({ data, ...identity }: NavigationProps & {
+  data: Awaited<ReturnType<typeof loadNavigation>>;
 }) {
-  const result = await data;
+  const result = data;
   if ("error" in result) throw result.error;
   const [linkedPersonProfile, shellNavigationPermissionKeys, personalActionsModule, vereinsleitungWorkspace] = result.values;
-  // For ordinary sessions only navigation consumes the profile. Keep its request off the page's critical path.
+  // The linked profile is request-scoped and shares the shell projection.
   const shellIdentity = resolveAccountIdentityName({
     linkedPerson: linkedPersonProfile,
     sessionFirstName: identity.firstName,
     sessionLastName: identity.lastName,
     tenantName: identity.clubName,
   });
-  const Navigation = identity.workspaceContext === "platform" ? AppShellNavigation : AdaptiveClubNavigation;
+  const Navigation = identity.workspaceContext === "platform" ? PlatformAppShellNavigation : AdaptiveClubNavigation;
   return (
     <Navigation
       {...identity}

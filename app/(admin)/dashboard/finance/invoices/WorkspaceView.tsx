@@ -2,7 +2,7 @@ import { EngagementDesk } from "@/components/admin/sponsoring/EngagementDesk";
 import { readFinanceDeals } from "@/lib/sponsoring/engagements/read";
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
 import { PartyRegister } from "./PartyRegister";
-import { registerData } from "@/lib/finance/invoicing/register";
+import { registerBounds } from "@/lib/finance/invoicing/register-page";
 import { listRuns } from "@/lib/finance/invoicing/runs";
 import { invoiceAppearance } from "@/lib/finance/invoicing/appearance";
 import { catalog, productList } from "@/lib/finance/invoicing/pricing";
@@ -27,14 +27,12 @@ export async function ClubInvoicesPage({inline=false, header, memberSeason, SceW
   const mode=register==="customers"||register==="suppliers" ? register : null;
 
   if (mode) {
-    const [profile, people, rows, initial] = await Promise.all([
+    const [profile, dates] = await Promise.all([
       prisma.clubInvoiceProfile.findUnique({ where: { tenantId: ctx.tenantId }, select: {tenantId: true} }),
-      contacts(prisma, ctx),
-      ledger(prisma, ctx),
-      registerData(prisma, ctx),
+      registerBounds(prisma, ctx, mode),
     ]);
-    const registerContent = <PartyRegister key={ctx.tenantId+mode} initial={initial} role={mode}
-      tenantId={ctx.tenantId} day={today()} rows={rows} people={people} configured={!!profile} />;
+    const registerContent = <PartyRegister key={ctx.tenantId+mode} dates={dates} role={mode}
+      tenantId={ctx.tenantId} day={today()} configured={!!profile} />;
     if (inline) return registerContent;
     return (
       <PageShell>
