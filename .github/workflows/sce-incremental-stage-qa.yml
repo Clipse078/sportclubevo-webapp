@@ -546,6 +546,19 @@ jobs:
         with:
           node-version: '24'
       - run: bash scripts/stage/feature-build-ci.sh install
+      - name: Exact live operator predicate and independent material gates
+        if: github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231'
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/material-authority-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" lib/club-operations/mutation-authority.test.mts
+          node - "$output" <<'JS'
+          const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const suites=data.testResults??[];
+          const cases=suites.flatMap(suite=>suite.assertionResults??[]);
+          if(suites.length!==1||cases.length!==7||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||suites.some(suite=>suite.status!=="passed"))process.exit(1);
+          console.log("Material authority: "+cases.length+" passed, no skipped cases.");
+          JS
       - run: node_modules/.bin/playwright install --with-deps chromium
       - name: Actual Chromium and atomic stock custody
         env:
@@ -644,6 +657,18 @@ jobs:
             rm -f "$physical_output"
           fi
           npm run ds2-07g:seed-verification-fixtures
+          if [ "$FUNDING_PHYSICAL" = true ]; then
+            authority_output="$(mktemp /tmp/sce-material-authority.XXXXXX.json)"
+            SCE_MATERIAL_AUTHORITY_PHYSICAL_DB=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$authority_output" lib/club-operations/mutation-authority-db.test.mts
+            node - "$authority_output" <<'JS'
+          const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const suites=data.testResults??[];
+          const cases=suites.flatMap(suite=>suite.assertionResults??[]);
+          if(suites.length!==1||cases.length!==10||cases.some(c=>c.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||suites.some(s=>s.status!=="passed"))process.exit(1);
+          console.log("Exact material authority: "+cases.length+" PostgreSQL16 cases, no skips.");
+          JS
+            rm -f "$authority_output"
+          fi
           node_modules/.bin/next start --hostname 127.0.0.1 --port 3000 > /tmp/sce-auth-server.log 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
@@ -746,7 +771,10 @@ jobs:
           persist-credentials: false
       - name: Exact baseline same fixture and lab
         if: (github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231')
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
+          test "$(git -C .sce-funding-baseline rev-parse HEAD)" = "$BASE_SHA"
           cp scripts/stage/season-funding-authenticated-performance.ts scripts/stage/season-funding-qa-run.sh .sce-funding-baseline/scripts/stage/
           cd .sce-funding-baseline
           bash scripts/stage/feature-build-ci.sh install
@@ -2867,6 +2895,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -2875,8 +2904,37 @@ jobs:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
       - run: bash scripts/stage/feature-build-ci.sh install
-      - name: Mandatory repository lint
-        run: npm run lint
+      - name: Root stylesheet cascade and partition regression
+        run: node --test scripts/root-style-partition.test.mjs
+      - name: Mandatory repository lint (no warnings)
+        run: npm run lint -- --max-warnings=0
+      - name: Exact scoped shared shell and deferred notification regressions
+        if: github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231'
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/finance-shell-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+            lib/nav/__tests__/adaptive-club-navigation.test.ts \
+            'app/(admin)/__tests__/admin-layout-auth-gate.test.ts' \
+            components/admin/notifications/__tests__/NotificationReadState.test.tsx \
+            components/admin/notifications/__tests__/notification-refresh.test.ts
+          node - "$output" <<'JS'
+          const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const suites=data.testResults??[];
+          const cases=suites.flatMap(suite=>suite.assertionResults??[]);
+          if(suites.length!==4||cases.length!==35||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||suites.some(suite=>suite.status!=="passed"))process.exit(1);
+          console.log("Shared shell: "+cases.length+" passed, no skipped cases.");
+          JS
+      - name: Strict exact finance scope lint
+        if: github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor "$BASE_SHA" HEAD
+          mapfile -d '' files < <(git diff --name-only --diff-filter=ACMR -z "$BASE_SHA" HEAD -- '*.ts' '*.tsx' '*.mjs' '*.mts')
+          test "${#files[@]}" -gt 0
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/eslint --max-warnings 0 -- "${files[@]}"
       - name: Install actual browser
         if: ${{ !cancelled() }}
         run: node_modules/.bin/playwright install --with-deps chromium
@@ -2897,8 +2955,11 @@ jobs:
             lib/finance/__tests__/season-funding-plan-summary.test.ts \
             lib/finance/__tests__/own-team-budget.test.ts \
             components/admin/finance/__tests__/SeasonFundingPreview.browser.test.ts \
+            components/admin/finance/__tests__/BudgetFundingJumpLinks.test.tsx \
             components/admin/finance/__tests__/SeasonFundingPreview.test.tsx \
             components/admin/finance/__tests__/FinanceBudgetWorkspacePanel.ux.test.tsx \
+            components/admin/finance/__tests__/FinanceFundingIntent.test.tsx \
+            components/admin/finance/__tests__/FinanceBudgetReadOnlyRows.test.tsx \
             lib/finance/__tests__/finance-07b-commitment-workspace.test.ts \
             lib/finance/__tests__/finance-07d-approval-policy.test.ts \
             lib/finance/__tests__/finance-07e-supplier-bill-evidence.test.ts \
@@ -2908,7 +2969,7 @@ jobs:
           const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
           const results=data.testResults??[];
           const cases=results.flatMap(result=>result.assertionResults??[]);
-          if(results.length!==15||cases.length<46||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
+          if(results.length!==18||cases.length<136||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
           console.log("Reviewed funding and commitment: "+cases.length+" passed, no skipped cases, disposable migration and actual Chromium included.");
           JS
       - name: Finance stylesheet delivery and adjacent range and policy regressions
@@ -2924,14 +2985,24 @@ jobs:
             lib/finance/__tests__/finance-03b-r1-period-slicer.test.ts \
             lib/finance/__tests__/finance-04d-05-workspace-ux.test.ts \
             lib/finance/__tests__/finance-05c-management-pnl.test.ts \
-            lib/finance/__tests__/finance-policy-settings-route.test.tsx
+            lib/finance/__tests__/finance-policy-settings-route.test.tsx \
+            lib/finance/presentation/__tests__/finance-money-presentation.test.ts \
+            lib/finance/__tests__/finance-01d-budget-performance.test.ts \
+            lib/finance/__tests__/finance-01d-navigation.test.ts \
+            lib/finance/__tests__/finance-01d-budget-query.test.ts \
+            lib/nav/__tests__/nav-ia-v2-01-foundation.test.ts \
+            components/sce/context-tabs/__tests__/SceContextTabs.test.tsx \
+            lib/club-operations/inventory-batch-actions.test.mts \
+            lib/clubcorner/__tests__/confirmation-action.test.ts \
+            components/sce/route-loading/__tests__/initial-route-content.test.tsx
           node - "$output" <<'JS'
           const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
           const results=data.testResults??[];
           const cases=results.flatMap(result=>result.assertionResults??[]);
-          if(results.length!==7||cases.length<60||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
+          if(results.length!==16||cases.length<109||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
           console.log("Finance delivery and adjacent regression cases: "+cases.length+" passed, no skipped cases.");
           JS
+
 
   supplier-draft-authenticated:
     if: >-

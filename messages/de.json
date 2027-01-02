@@ -1668,6 +1668,9 @@
     "budget": {
       "pageTitle": "Budget",
       "pageDescription": "Planbeträge pro Konto und Finanzjahr. Freigabe schützt die genehmigte Baseline.",
+      "fundingNavigation": "Saisonbudget-Navigation",
+      "seasonFundingJump": "Saisonbudgets planen",
+      "crossYearFundingJump": "Saisonbudget über Finanzjahre",
       "yearLabel": "Finanzjahr",
       "currencyLabel": "Währung",
       "currencyUnsetHint": "Legen Sie in der Finanz-Einrichtung eine Basiswährung fest, damit Planbeträge eindeutig sind.",
@@ -1747,7 +1750,7 @@
       "historicalApprovedBadge": "Frühere Baseline",
       "workingRevisionHint": "Änderungen unten gelten nur für die Arbeitsrevision. Auswertungen und Abweichungen nutzen die freigegebene Baseline bis zu einer späteren Re-Baseline.",
       "revisionStartTitle": "Planung nach Freigabe fortsetzen",
-      "revisionStartBody": "Die freigegebene Baseline bleibt für Auswertungen gesperrt. Starten Sie eine Arbeitsrevision, um aktualisierte Pläne zu erkunden, ohne die Governance-Baseline zu ändern.",
+      "revisionStartBody": "Die freigegebene Baseline bleibt für Auswertungen gesperrt. Planänderungen erfolgen in einer Arbeitsrevision, ohne die Baseline zu ändern.",
       "revisionStartAction": "Arbeitsrevision starten",
       "versionHistoryTitle": "Versionsverlauf",
       "versionHistoryEntry": "Version {number}",

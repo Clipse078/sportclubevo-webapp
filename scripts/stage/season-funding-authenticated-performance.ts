@@ -12,6 +12,9 @@ import { PERMISSIONS as P } from "@/lib/permissions/permissions";
 import { createFinanceCommitment } from "@/lib/finance/services/finance-commitment-service";
 import { SCE_DS2_07G_VERIFICATION_TENANT_ID as tenantId, SCE_DS2_07G_VERIFICATION_USER_ID as userId, SCE_DS2_07G_VERIFICATION_PERSONA_EMAIL as email, SCE_DS2_07G_VERIFICATION_FIXTURE_IDS as ids } from "@/lib/design-system/sce-ds2-07g-verification-fixture-constants";
 
+// Privacy-safe lab attribution: no text content, URLs, query strings or identifiers.
+// Do not alter sampling, selectors, waits or comparator thresholds.
+type LcpAttribution={tag:string|null;size:number;renderTime:number;loadTime:number;inMain:boolean;inHeader:boolean;surface:string|null};
 const base="http://127.0.0.1:3000";
 const mode=process.env.SCE_FUNDING_QA_MODE;
 const password=process.env.SCE_DS2_07G_VERIFICATION_PERSONA_PASSWORD;
@@ -145,9 +148,16 @@ async function main(){
       // Keep the original interception/no-cache lab as a mandatory regression alongside real browser warm-cache navigation.
       if(cacheMode==="uncached")await page.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
       await page.addInitScript(()=>{
-        const w=window as Window&{qaLcp?:number;qaCls?:number;qaEvents?:number[];qaLongTasks?:number[]};
+        const w=window as Window&{qaLcp?:number;qaLcpAttribution?:LcpAttribution;qaCls?:number;qaEvents?:number[];qaLongTasks?:number[]};
         w.qaLcp=0;w.qaCls=0;w.qaEvents=[];w.qaLongTasks=[];
-        new PerformanceObserver(list=>{const last=list.getEntries().at(-1);if(last)w.qaLcp=last.startTime;}).observe({type:"largest-contentful-paint",buffered:true});
+        new PerformanceObserver(list=>{
+          const last=list.getEntries().at(-1) as LargestContentfulPaint|undefined;
+          if(!last)return;
+          w.qaLcp=last.startTime;
+          const el=last.element;
+          const surfaces=[["#finance-season-funding","season-funding"],["#finance-cross-year-funding","cross-year-funding"],["[data-finance-surface=context]","budget-context"],["[data-finance-surface=summary]","budget-summary"],["[data-finance-surface=budget-section]","budget-accounts"],["[data-finance-surface=revision-start]","revision-start"],["[data-testid=team-custody-workspace]","team-custody"],["header","header"],["main","main"]];
+          w.qaLcpAttribution={tag:el?.tagName??null,size:last.size,renderTime:last.renderTime,loadTime:last.loadTime,inMain:!!el?.closest("main"),inHeader:!!el?.closest("header"),surface:surfaces.find(([selector])=>el?.closest(selector))?.[1]??null};
+        }).observe({type:"largest-contentful-paint",buffered:true});
         new PerformanceObserver(list=>{for(const raw of list.getEntries()){const e=raw as PerformanceEntry&{hadRecentInput?:boolean;value?:number};if(!e.hadRecentInput)w.qaCls=(w.qaCls??0)+(e.value??0);}}).observe({type:"layout-shift",buffered:true});
         if(PerformanceObserver.supportedEntryTypes.includes("event"))new PerformanceObserver(list=>{for(const raw of list.getEntries()){const e=raw as PerformanceEntry&{interactionId?:number};if(e.interactionId)w.qaEvents?.push(e.duration);}}).observe({type:"event",buffered:true,durationThreshold:16} as PerformanceObserverInit);
         if(PerformanceObserver.supportedEntryTypes.includes("longtask"))new PerformanceObserver(list=>{for(const e of list.getEntries())w.qaLongTasks?.push(e.duration);}).observe({type:"longtask",buffered:true});
@@ -169,11 +179,16 @@ async function main(){
         await page.waitForLoadState("load");
         await page.waitForTimeout(500);
         const m=await page.evaluate(()=>{
-          const w=window as Window&{qaLcp?:number;qaCls?:number};
+          const w=window as Window&{qaLcp?:number;qaLcpAttribution?:LcpAttribution;qaCls?:number};
           const nav=performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
           const resources=performance.getEntriesByType("resource") as PerformanceResourceTiming[];
+          const styles=resources.filter(r=>{
+            const url=new URL(r.name);
+            return url.origin===location.origin&&(url.pathname.startsWith("/_next/static/")||url.pathname.startsWith("/sce-styles/"))&&url.pathname.endsWith(".css");
+          }).map(r=>({path:new URL(r.name).pathname,bytes:r.transferSize,start:Math.round(r.startTime),end:Math.round(r.responseEnd),renderBlocking:(r as PerformanceResourceTiming&{renderBlockingStatus?:string}).renderBlockingStatus??null}));
+          const paintTrace={responseEnd:Math.round(nav.responseEnd),fcp:performance.getEntriesByName("first-contentful-paint")[0]?.startTime??null,domContentLoaded:Math.round(nav.domContentLoadedEventEnd),styles};
           const waterfall=resources.filter(r=>r.transferSize>0).map(r=>({path:new URL(r.name).pathname,type:r.initiatorType,bytes:r.transferSize,start:Math.round(r.startTime),end:Math.round(r.responseEnd)})).sort((a,b)=>b.bytes-a.bytes).slice(0,20);
-          return {lcp:w.qaLcp||null,cls:w.qaCls??null,ttfb:nav.responseStart,transfer:nav.transferSize+resources.reduce((n,r)=>n+r.transferSize,0),cachedStatic:resources.filter(r=>new URL(r.name).pathname.startsWith("/_next/static/")&&r.transferSize===0&&r.decodedBodySize>0).length,overflow:document.documentElement.scrollWidth>innerWidth+1,waterfall};
+          return {lcp:w.qaLcp||null,lcpAttribution:w.qaLcpAttribution??null,cls:w.qaCls??null,ttfb:nav.responseStart,transfer:nav.transferSize+resources.reduce((n,r)=>n+r.transferSize,0),cachedStatic:resources.filter(r=>new URL(r.name).pathname.startsWith("/_next/static/")&&r.transferSize===0&&r.decodedBodySize>0).length,overflow:document.documentElement.scrollWidth>innerWidth+1,waterfall,paintTrace};
         });
         const openStart=performance.now();
         await open.click();
@@ -208,11 +223,16 @@ async function main(){
         const usefulMs=performance.now()-start;
         await page.waitForLoadState("load");await page.waitForTimeout(500);
         const m=await page.evaluate(()=>{
-          const w=window as Window&{qaLcp?:number;qaCls?:number};
+          const w=window as Window&{qaLcp?:number;qaLcpAttribution?:LcpAttribution;qaCls?:number};
           const nav=performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
           const resources=performance.getEntriesByType("resource") as PerformanceResourceTiming[];
+          const styles=resources.filter(r=>{
+            const url=new URL(r.name);
+            return url.origin===location.origin&&(url.pathname.startsWith("/_next/static/")||url.pathname.startsWith("/sce-styles/"))&&url.pathname.endsWith(".css");
+          }).map(r=>({path:new URL(r.name).pathname,bytes:r.transferSize,start:Math.round(r.startTime),end:Math.round(r.responseEnd),renderBlocking:(r as PerformanceResourceTiming&{renderBlockingStatus?:string}).renderBlockingStatus??null}));
+          const paintTrace={responseEnd:Math.round(nav.responseEnd),fcp:performance.getEntriesByName("first-contentful-paint")[0]?.startTime??null,domContentLoaded:Math.round(nav.domContentLoadedEventEnd),styles};
           const waterfall=resources.filter(r=>r.transferSize>0).map(r=>({path:new URL(r.name).pathname,type:r.initiatorType,bytes:r.transferSize,start:Math.round(r.startTime),end:Math.round(r.responseEnd)})).sort((a,b)=>b.bytes-a.bytes).slice(0,20);
-          return {lcp:w.qaLcp||null,cls:w.qaCls??null,ttfb:nav.responseStart,transfer:nav.transferSize+resources.reduce((n,r)=>n+r.transferSize,0),cachedStatic:resources.filter(r=>new URL(r.name).pathname.startsWith("/_next/static/")&&r.transferSize===0&&r.decodedBodySize>0).length,overflow:document.documentElement.scrollWidth>innerWidth+1,waterfall};
+          return {lcp:w.qaLcp||null,lcpAttribution:w.qaLcpAttribution??null,cls:w.qaCls??null,ttfb:nav.responseStart,transfer:nav.transferSize+resources.reduce((n,r)=>n+r.transferSize,0),cachedStatic:resources.filter(r=>new URL(r.name).pathname.startsWith("/_next/static/")&&r.transferSize===0&&r.decodedBodySize>0).length,overflow:document.documentElement.scrollWidth>innerWidth+1,waterfall,paintTrace};
         });
         const startOpen=performance.now();await open.click();
         await page.getByRole("button",{name:/Synthetic Lab Stock 000.*Hinzufügen/}).waitFor();
@@ -230,7 +250,57 @@ async function main(){
       const page=await browser.newPage({viewport:{width:1440,height:900},locale:"de-CH"});
       await page.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
       await login(page,email);
+      // CR058: both planning destinations are reachable from the top of the
+      // authorized annual workspace by ordinary keyboard fragment navigation.
+      // Separate from the unchanged paired timing samples and real funding save.
+      const jumpNav=page.getByRole("navigation",{name:"Saisonbudget-Navigation",exact:true});
+      for(const width of [1440,390]){
+        await fit(page,width);
+        await page.goto(base+route,{waitUntil:"load"});
+        // Resolve against the current hydrated DOM after navigation, not an
+        // element handle captured before the streamed workspace was replaced.
+        await jumpNav.waitFor({state:"visible"});
+        await jumpNav.evaluate(node=>node.scrollIntoView({block:"center"}));
+        assert(await jumpNav.isVisible());
+        await page.screenshot({path:output+"/funding-jump-links-"+width+".png"});
+        for(const [label,id] of [["Saisonbudgets planen","finance-season-funding"],["Saisonbudget über Finanzjahre","finance-cross-year-funding"]]){
+          const link=jumpNav.getByRole("link",{name:label,exact:true});
+          assert.equal(await link.getAttribute("href"),"#"+id);
+          await link.press("Enter");
+          await page.waitForFunction(hash=>location.hash==="#"+hash,id);
+          const target=page.locator("#"+id);
+          await target.waitFor();
+          const surface=await target.evaluate(el=>({container:getComputedStyle(el).containerType,border:getComputedStyle(el).borderTopWidth}));
+          assert.deepEqual(surface,{container:"inline-size",border:"1px"},"Planner shell must be styled before editor intent");
+          assert.equal(await target.getByRole("combobox").count(),0,"Fragment and proximity may warm code but must not open/load the planner");
+          await page.waitForFunction(hash=>{
+            const el=document.getElementById(hash);
+            if(!el||document.activeElement!==el)return false;
+            const top=el.getBoundingClientRect().top;
+            return top>=0&&top<innerHeight-80;
+          },id);
+          assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+          await page.screenshot({path:output+"/funding-jump-"+id+"-"+width+".png"});
+        }
+      }
+      await fit(page,1440);
       await page.goto(base+route);
+      // The initial batch is compact; expand the actual authorised scope,
+      // preserving the complete annual total and every synthetic account.
+      const expenses=page.locator('[data-flow="expense"]');
+      const annualResult=page.locator('[data-budget-summary="result"]');
+      await annualResult.waitFor();
+      const totalBefore=await annualResult.innerText();
+      const rows=expenses.locator("tbody tr");
+      assert.equal(await rows.count(),10);
+      const more=expenses.getByRole("button",{name:/Weitere Konten anzeigen/});
+      while(await more.count()){
+        const before=await rows.count();
+        await more.click();
+        await page.waitForFunction(previous=>document.querySelectorAll('[data-flow="expense"] tbody tr').length>previous,before);
+      }
+      for(let account=0;account<20;account++)assert.equal(await expenses.getByText("Synthetic funding account "+String(account).padStart(2,"0"),{exact:true}).count(),1);
+      assert.equal(await annualResult.innerText(),totalBefore);
       const region=page.getByRole("region",{name:"Saisonbudgets planen"});
       await region.getByRole("button",{name:"Vorschau öffnen"}).click();
       await region.getByRole("combobox",{name:"Saison",exact:true}).selectOption(season);
@@ -242,7 +312,14 @@ async function main(){
       const save=region.getByRole("button",{name:"Zuteilungen speichern"});
       assert.equal(await confirm.getAttribute("aria-checked"),"false");
       assert(await save.isDisabled());
-      for(const width of [320,360,390,430,1280,1440,1920,3440]){await fit(page,width);await confirm.scrollIntoViewIfNeeded();await assertSwitchVisual(confirm,false);if(width!==320&&width!==3440)await screenshot(page,"review-"+width);}
+      for(const width of [320,360,390,430,1280,1440,1920,3440]){
+        await fit(page,width);await confirm.scrollIntoViewIfNeeded();await assertSwitchVisual(confirm,false);
+        const button=await save.evaluate(el=>{const style=getComputedStyle(el);return {display:style.display,background:style.backgroundColor,height:el.getBoundingClientRect().height};});
+        assert.equal(button.display,"flex","Lazy planner action layout");
+        assert(!["transparent","rgba(0, 0, 0, 0)"].includes(button.background),"Lazy planner action must retain its semantic fill");
+        assert(button.height>=44,"Lazy planner action must retain touch target");
+        if(width!==320&&width!==3440)await screenshot(page,"review-"+width);
+      }
       assert.equal(await region.getByRole("checkbox").count(),0);
       await confirm.focus();await page.keyboard.press("Space");await assertSwitchVisual(confirm,true);
       await save.click();
@@ -334,7 +411,7 @@ async function main(){
     }
   }finally{
     const result={mode,revision:process.env.SCE_FUNDING_QA_REVISION,dataset:{teams:40,accounts:20,commitments:1,stockArticles:100},observations,interactions,note:"Local Chromium, paired original request-interception uncached and separate cache-enabled repeat visits (reject-only loopback proxy, static cache hit evidence; material follows funding in each same context), phone 4x CPU 150ms Fast 4G, no hosted/field INP or cold server claims."};
-    writeFileSync(output+"/measurements.json",JSON.stringify(result,null,2));console.log("SCE_FUNDING_QA_PERFORMANCE",JSON.stringify({...result,observations:observations.map(value=>{const {waterfall,...compact}=value as Record<string,unknown>;void waterfall;return compact;})}));
+    writeFileSync(output+"/measurements.json",JSON.stringify(result,null,2));console.log("SCE_FUNDING_QA_PERFORMANCE",JSON.stringify({...result,observations:observations.map(value=>{const {waterfall,paintTrace,...compact}=value as Record<string,unknown>;void waterfall;void paintTrace;return compact;})}));
     for(const entry of observations as Array<{cacheMode:string;scenario:string;width:number;visit:number;waterfall:unknown}>)if(entry.visit===1)console.log("SCE_FUNDING_WATERFALL",JSON.stringify(entry));
     try{await browser?.close();}finally{await new Promise<void>((resolve,reject)=>proxy.close(error=>error?reject(error):resolve()));}
   }

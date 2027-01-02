@@ -7,6 +7,7 @@ import {
   getFinanceMoneyPresentationFormatters,
   iso4217MinorUnitsPerMajor,
   roundAmountMinorToWholeMajorPresentation,
+  resolveIso4217FractionDigits,
 } from "@/lib/finance/presentation/finance-money-presentation";
 
 function expectedWholeMajorNumber(value: number, locale: string): string {
@@ -112,6 +113,30 @@ describe("FIN-01E R5 finance money presentation", () => {
     const second = getFinanceMoneyPresentationFormatters("EUR", "de-DE");
     expect(first).toBe(second);
     expect(first.wholeMajorNumber).toBe(second.wholeMajorNumber);
+  });
+
+  it("reuses runtime currency precision safely across case, locales, zero and three decimals", () => {
+    for (const code of ["CHF", "JPY", "KWD", "BHD", "EUR", "USD"]) {
+      const expected = new Intl.NumberFormat("en", { style: "currency", currency: code }).resolvedOptions().maximumFractionDigits ?? 2;
+      for (const equivalent of [code, code.toLowerCase(), code]) {
+        expect(resolveIso4217FractionDigits(equivalent)).toBe(expected);
+        expect(iso4217MinorUnitsPerMajor(equivalent)).toBe(10 ** expected);
+      }
+    }
+    expect(resolveIso4217FractionDigits("invalid")).toBe(2);
+    expect(resolveIso4217FractionDigits("ZZZ")).toBe(2);
+  });
+
+  it("keeps signed management rounding and ISO precision after cache reuse", () => {
+    for (const [code, factor] of [["CHF",100],["JPY",1],["KWD",1000]] as const) {
+      for (const minor of [0,1,Math.floor(factor/2),factor+Math.floor(factor/2),-factor-Math.floor(factor/2),1234567]) {
+        const major=minor/factor;
+        const rounded=major>=0 ? Math.round(major) : -Math.round(Math.abs(major));
+        const expected=new Intl.NumberFormat("de-CH",{maximumFractionDigits:0}).format(rounded);
+        expect(formatFinanceAutomaticForecastMoneyMinor(minor,code,"de-CH")).toBe(`${expected}${FINANCE_MONEY_ISO_SUFFIX_SEPARATOR}${code}`);
+        expect(roundAmountMinorToWholeMajorPresentation(minor,code)).toBe(rounded*factor);
+      }
+    }
   });
 
   describe("FIN-04B automatic forecast whole-unit presentation", () => {

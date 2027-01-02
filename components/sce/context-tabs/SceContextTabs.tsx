@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+// Visible tabs must not speculatively fetch every permitted workspace.
+import Link from "@/components/sce/navigation/IntentLink";
 import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { cn } from "@/lib/cn";

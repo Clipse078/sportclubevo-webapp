@@ -204,7 +204,7 @@ None.
 | `/dashboard/events/trainings/new` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/events/trainings/new/page.tsx` |
 | `/dashboard/finance` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/page.tsx` |
 | `/dashboard/finance/actuals` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/actuals/page.tsx` |
-| `/dashboard/finance/budget` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/budget/page.tsx` |
+| `/dashboard/finance/budget` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/(finance-budget)/dashboard/finance/budget/page.tsx` |
 | `/dashboard/finance/commitments` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/commitments/page.tsx` |
 | `/dashboard/finance/commitments/approvals` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/commitments/approvals/page.tsx` |
 | `/dashboard/finance/forecast` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/finance/forecast/page.tsx` |

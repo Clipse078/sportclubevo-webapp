@@ -1250,6 +1250,9 @@
     "budget": {
       "pageTitle": "Budget",
       "pageDescription": "Plan amounts against your financial accounts for a financial year. Approval establishes the protected baseline.",
+      "fundingNavigation": "Season budget navigation",
+      "seasonFundingJump": "Plan season budgets",
+      "crossYearFundingJump": "Season budgets across financial years",
       "yearLabel": "Financial year",
       "currencyLabel": "Currency",
       "currencyUnsetHint": "Set a base currency in finance setup so planned amounts are unambiguous.",
@@ -1329,7 +1332,7 @@
       "historicalApprovedBadge": "Previous baseline",
       "workingRevisionHint": "Changes below apply to the working revision only. Reporting and variance use the approved baseline until a future re-baseline.",
       "revisionStartTitle": "Continue planning after approval",
-      "revisionStartBody": "The approved baseline stays locked for reporting. Start a working revision to explore updated plans without changing the governance baseline.",
+      "revisionStartBody": "The approved baseline stays locked for reporting. Use a working revision to update plans without changing the baseline.",
       "revisionStartAction": "Start working revision",
       "versionHistoryTitle": "Version history",
       "versionHistoryEntry": "Version {number}",

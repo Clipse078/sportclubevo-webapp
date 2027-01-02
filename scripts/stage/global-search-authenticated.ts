@@ -27,6 +27,23 @@ async function shot(page:Page,name:string){
   await page.screenshot({path:out+"/"+name+".png",fullPage:true});
 }
 
+// Desktop #1274 has a persistent inline field. The phone must still use
+// the authorized native modal and its separate return target.
+async function openSearch(page:Page,width:number){
+  const dialog=page.getByRole("dialog",{name:"Verein durchsuchen",exact:true});
+  if(width>=1024){
+    const field=page.locator(".sce-header-search").getByRole("combobox",{name:"Verein durchsuchen",exact:true});
+    await field.waitFor();await field.click();
+    await page.getByRole("listbox",{name:"Suchergebnisse",exact:true}).waitFor();
+    assert(!await dialog.isVisible(),"Desktop search must remain inline");
+    return field;
+  }
+  await page.getByRole("button",{name:"Verein durchsuchen",exact:true}).click();
+  const field=dialog.getByRole("combobox",{name:"Verein durchsuchen",exact:true});
+  await field.waitFor();
+  assert(await dialog.isVisible(),"Mobile search must open its modal");
+  return field;
+}
 async function main(){
  const reader="search-auth-reader",readerEmail=reader+"@example.test",person=reader+"-person";
  const role=await db.role.create({data:{key:reader,name:"Synthetic Search Reader",scope:"TENANT",tenantId}});
@@ -65,15 +82,13 @@ async function main(){
    assert.deepEqual(await query("Dokument Search Auth"),[{kind:"documents",title:"Search Auth Report",href:"/dashboard/workspace?document="+doc,reference:null,status:null}]);
    assert.deepEqual(await query("Ordner Search Auth"),[{kind:"folders",title:"Search Auth Folder",href:"/dashboard/workspace?folder="+folder,reference:null,status:null}]);
    assert.deepEqual(await query("Dokument private-name"),[]);
-   const btn=page.getByRole("button",{name:"Verein durchsuchen",exact:true});await btn.click();
-   const input=page.getByRole("combobox",{name:"Verein durchsuchen"});await input.fill("Dokument Search Auth");
+   const input=await openSearch(page,width);await input.fill("Dokument Search Auth");
    const option=page.getByRole("option",{name:/Search Auth Report/});await option.waitFor();
    assert.equal(await page.getByRole("option",{name:/Search Auth (Hidden|Pending|Broadening)/}).count(),0);
    await shot(page,"document-"+width);
    if(width===1440) await input.press("Enter"); else await option.click();
    await page.waitForURL(u=>u.pathname==="/dashboard/workspace"&&u.searchParams.get("document")===doc);
-   await page.getByRole("button",{name:"Verein durchsuchen",exact:true}).click();
-   await page.getByRole("combobox",{name:"Verein durchsuchen"}).fill("Ordner Search Auth");
+   const folderInput=await openSearch(page,width);await folderInput.fill("Ordner Search Auth");
    const folderOption=page.getByRole("option",{name:/Search Auth Folder/});await folderOption.waitFor();
    await shot(page,"folder-"+width);await folderOption.click();
    await page.waitForURL(u=>u.pathname==="/dashboard/workspace"&&u.searchParams.get("folder")===folder);

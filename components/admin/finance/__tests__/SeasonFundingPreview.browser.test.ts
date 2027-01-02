@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { build } from "esbuild";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { chromium } from "playwright";
 import { expect, it } from "vitest";
@@ -25,6 +25,30 @@ function fixture(persistence=false) {
       createRoot(document.getElementById("root")).render(<SeasonFundingPreview yearId="year" baselineId="base" locale="de-CH" load={load} persist={${persistence} ? persist : undefined}/>);
     `}});
 }
+it("keeps the initial planner shell independent of editor-only styling",()=>{
+  for(const file of ["DepartmentPlan.tsx","SeasonFundingPreview.tsx","CrossYearSeasonFundingPreview.tsx"]){
+    const source=readFileSync(resolve("components/admin/finance",file),"utf8");
+    expect(source).toContain('from "./budgetPlannerShell.module.css"');
+    expect(source).not.toContain('from "./budgetReview.module.css"');
+    expect(source).toContain("data-finance-budget-planner");
+  }
+  // Rules live in the one lazy editor graph, not a second root import chain.
+  for(const file of ["SeasonFundingPreview.tsx","CrossYearSeasonFundingPreview.tsx"]){
+    const source=readFileSync(resolve("components/admin/finance",file),"utf8");
+    expect(source).toContain("loadFields()");
+    expect(source).not.toMatch(/const loadRules|setRules|rules=\{rules\}/);
+  }
+  for(const file of ["SeasonFundingFields.tsx","CrossYearSeasonFundingFields.tsx"]){
+    const source=readFileSync(resolve("components/admin/finance",file),"utf8");
+    expect(source).toMatch(/import \{ (previewSeasonFunding|commonFundingTeamSeasons)/);
+  }
+  const shell=readFileSync(resolve("components/admin/finance/budgetPlannerShell.module.css"),"utf8");
+  expect(shell).toContain("container-type:inline-size");
+  expect(shell).not.toMatch(/\.fundingFields|\.attributionGrid|\.distribution/);
+  const editor=readFileSync(resolve("components/admin/finance/budgetReview.module.css"),"utf8");
+  expect(editor).toContain(":global([data-finance-budget-planner]) .commit");
+  expect(editor).toContain(":global([data-finance-season-funding]) .commit");
+});
 it("bundles the actual planning preview and responsive CSS without external assets",async()=>{
   const bundle=await fixture();
   expect(bundle.outputFiles.some(file=>file.path.endsWith(".js"))).toBe(true);
@@ -44,9 +68,16 @@ browserTest("supports keyboard and touch-sized, responsive local-only planning a
     await page.addStyleTag({content:css.text+'\n*{box-sizing:border-box}body{margin:0;padding:12px;font:16px system-ui}button,input,select{font:inherit}button{background:none;border:0;cursor:pointer}:root{--sce-primary:#925024;--foreground:#18304a;--muted:#52606f;--surface:#fff;--surface-2:#f8f6f3;--surface-3:#eef0f2;--border:#c8d1dc;--border-strong:#aebbc9}'});
     await page.addScriptTag({content:js.text});
     const region=page.getByRole("region",{name:"Saisonbudgets planen"});
-    await region.getByRole("button",{name:"Vorschau öffnen"}).focus();
+    const previewTrigger=region.getByRole("button",{name:"Vorschau öffnen"});
+    await previewTrigger.waitFor();
+    expect(await region.evaluate(el=>({container:getComputedStyle(el).containerType,border:getComputedStyle(el).borderTopWidth}))).toEqual({container:"inline-size",border:"1px"});
+    expect(await previewTrigger.evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+    expect(await region.getByRole("combobox").count()).toBe(0);
+    const originalTrigger=await previewTrigger.elementHandle();
+    await previewTrigger.focus();
     await page.keyboard.press("Enter");
     await region.getByRole("combobox",{name:"Saison",exact:true}).waitFor();
+    expect(await originalTrigger?.evaluate(el=>el.isConnected&&el.textContent==="Neu laden")).toBe(true);
     await region.getByRole("combobox",{name:"Team",exact:true}).selectOption("first");
     await region.getByRole("combobox",{name:"Aufwandskonto",exact:true}).selectOption("line");
     await region.getByLabel("Betrag (CHF)").fill("250");
@@ -91,6 +122,7 @@ browserTest("requires explicit review, persists a complete set, reloads the curr
     expect(await region.getByText(/Nicht gespeichert, nicht reserviert/).count()).toBe(1);
     const confirm=region.getByRole("switch",{name:"Ich habe die Zuteilungen geprüft"});
     const save=region.getByRole("button",{name:"Zuteilungen speichern"});
+    expect(await save.evaluate(el=>({display:getComputedStyle(el).display,background:getComputedStyle(el).backgroundColor,minHeight:getComputedStyle(el).minHeight}))).toEqual({display:"flex",background:"rgb(163, 80, 26)",minHeight:"44px"});
     expect(await confirm.getAttribute("aria-checked")).toBe("false");
     expect(await save.isDisabled()).toBe(true);
     await confirm.focus(); await page.keyboard.press("Space");

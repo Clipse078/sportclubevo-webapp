@@ -12,7 +12,11 @@ function isDynamicSegment(segment: string): boolean {
 }
 
 function segmentToRoutePart(segment: string): string | null {
-  if (isDynamicSegment(segment)) {
+  // App Router route groups organize loading/layout boundaries but are not URL
+  // segments. Only a complete group is omitted; ordinary paths still reach
+  // the existing completeness audit as before.
+  const isRouteGroup = /^\([^()]+\)$/.test(segment);
+  if (isDynamicSegment(segment) || isRouteGroup) {
     return null;
   }
   return segment;
@@ -43,9 +47,9 @@ function walkPages(dir: string, routePrefix: string, out: string[]): void {
 }
 
 /** Static authenticated page routes under app/(admin) (dynamic segments omitted). */
-export function scanAuthenticatedStaticRoutes(): string[] {
+export function scanAuthenticatedStaticRoutes(root = ADMIN_APP_ROOT): string[] {
   const routes: string[] = [];
-  walkPages(ADMIN_APP_ROOT, "", routes);
+  walkPages(root, "", routes);
   return [...new Set(routes)].sort((a, b) => a.localeCompare(b));
 }
 

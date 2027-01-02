@@ -92,7 +92,7 @@ describe("FIN-01D budget workspace UX", () => {
     expect(panel).not.toContain("toLocaleDateString(props.snapshot.financeYear");
     expect(panel).not.toContain("startDate");
     expect(panel).toContain("break-words");
-    expect(panel).toContain("key={`${selectedYearId}:${snapshot.versionId}`}");
+    expect(panel).toContain('key={`${selectedYearId}:${snapshot.versionId}:${readOnly ? "read" : "edit"}`}');
   });
 
   it("FIN-02C R1 preserves tenant-defined year names verbatim via translation year param", () => {
@@ -106,4 +106,10 @@ it("bounds the initial account table while computing the chart from every draft 
   expect(panel).toContain("props.rows.slice(0, limit)");
   expect(panel).toContain("setLimit(n => n + 25)");
   expect(panel).toContain("rows={props.snapshot.rows.filter");
+});
+
+it("uses server totals for read-only views and sparse draft overrides for editors",()=>{
+  expect(panel).toContain("props.readOnly ? props.snapshot.totals : budgetTotalsFromDraft");
+  expect(panel).toContain("useState<BudgetDraftAmounts>({})");
+  expect(panel).not.toContain("buildBudgetDraftAmounts(props.snapshot.rows)");
 });

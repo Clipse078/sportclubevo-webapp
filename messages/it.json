@@ -715,6 +715,9 @@
     "budget": {
       "pageTitle": "Budget",
       "pageDescription": "Importi pianificati per conto e anno finanziario. L'approvazione stabilisce la baseline protetta.",
+      "fundingNavigation": "Navigazione dei budget stagionali",
+      "seasonFundingJump": "Pianificare i budget stagionali",
+      "crossYearFundingJump": "Budget stagionali su più esercizi",
       "yearLabel": "Anno finanziario",
       "currencyLabel": "Valuta",
       "currencyUnsetHint": "Imposta una valuta base nella configurazione finanziaria così gli importi pianificati sono inequivocabili.",

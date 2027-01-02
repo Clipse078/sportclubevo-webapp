@@ -2,7 +2,8 @@
  * SCE-NAV-IA-V2-01 — architecture foundation audit tests (spec baseline).
  */
 
-import { writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { PERMISSIONS, type PermissionKey } from "@/lib/permissions/permissions";
@@ -19,7 +20,11 @@ import {
   TARGET_L1_SCE_ICONS,
 } from "@/lib/nav/nav-ia-v2/target-ia-matrix";
 import { NAV_IA_V2_DEPTH_CONTRACT } from "@/lib/nav/nav-ia-v2/contracts";
-import { isExcludedAuthenticatedRoute } from "@/lib/nav/nav-ia-v2/scan-authenticated-routes";
+import {
+  isExcludedAuthenticatedRoute,
+  scanAuthenticatedStaticRoutes,
+  summarizeUnregisteredRoutes,
+} from "@/lib/nav/nav-ia-v2/scan-authenticated-routes";
 
 const CLUB_ADMIN_KEYS = Object.values(PERMISSIONS) as PermissionKey[];
 
@@ -91,6 +96,32 @@ describe("SCE-NAV-IA-V2-01 foundation", () => {
     expect(isExcludedAuthenticatedRoute("/anliegen")).toBe(true);
     expect(isExcludedAuthenticatedRoute("/dashboard/anliegen-meldungen")).toBe(false);
     expect(isExcludedAuthenticatedRoute("/anliegen/new")).toBe(false);
+  });
+
+  it("normalizes nested App Router groups without hiding unregistered pages", () => {
+    const root = mkdtempSync(join(tmpdir(), "sce-nav-ia-groups-"));
+    try {
+      for (const relativeDir of [
+        "(personal)/dashboard",
+        "(finance)/(budget)/dashboard/finance/budget",
+        "(new-module)/unregistered",
+        "ordinary",
+      ]) {
+        const dir = join(root, relativeDir);
+        mkdirSync(dir, { recursive: true });
+        writeFileSync(join(dir, "page.tsx"), "export default function Page() { return null; }");
+      }
+      const routes = scanAuthenticatedStaticRoutes(root);
+      expect(routes).toEqual(["/dashboard", "/dashboard/finance/budget", "/ordinary", "/unregistered"]);
+      expect(summarizeUnregisteredRoutes(routes, ["/dashboard", "/ordinary"])).toEqual(["/unregistered"]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+    // The actual relocated authenticated pages remain represented by their exact URLs.
+    const actual = scanAuthenticatedStaticRoutes();
+    expect(actual).toEqual(expect.arrayContaining(["/dashboard", "/dashboard/finance/budget"]));
+    expect(actual).not.toContain("/(personal-dashboard)/dashboard");
+    expect(actual).not.toContain("/(finance-budget)/dashboard/finance/budget");
   });
 
   it("has no unexpected unregistered authenticated static routes after exclusions", () => {

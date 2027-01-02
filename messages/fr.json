@@ -715,6 +715,9 @@
     "budget": {
       "pageTitle": "Budget",
       "pageDescription": "Planifier les montants par compte et exercice. L'approbation établit la baseline protégée.",
+      "fundingNavigation": "Navigation des budgets de saison",
+      "seasonFundingJump": "Planifier les budgets de saison",
+      "crossYearFundingJump": "Budgets de saison sur plusieurs exercices",
       "yearLabel": "Exercice",
       "currencyLabel": "Devise",
       "currencyUnsetHint": "Définissez une devise de base dans la configuration financière pour des montants planifiés sans ambiguïté.",

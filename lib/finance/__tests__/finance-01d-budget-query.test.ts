@@ -85,3 +85,29 @@ it("reuses the current club setup and excludes allocation JSON from initial budg
   expect(other.snapshot).toBeNull();
   expect(db.financeBudget.findUnique).toHaveBeenCalledTimes(1);
 });
+
+it("starts the authorised budget read before the independent account projection resolves", async () => {
+  vi.clearAllMocks();
+  let completeAccounts!: (value: Awaited<ReturnType<typeof db.financialAccount.findMany>>) => void;
+  const accountFixture = await db.financialAccount.findMany();
+  const deferredAccounts = new Promise<typeof accountFixture>(resolve => { completeAccounts = resolve; });
+  const budgetStarted = vi.fn(async () => null);
+  const scopedDb = {
+    ...db,
+    financialAccount: {findMany: vi.fn(() => deferredAccounts)},
+    financeBudget: {findUnique: budgetStarted},
+  };
+  const ctx = {tenantId, userId:"qa", permissionKeys:new Set([PERMISSIONS.FINANCE_BUDGET_VIEW])};
+  const pending = loadBudgetWorkspaceSnapshot(scopedDb as never,ctx,"year-1");
+  try {
+    await vi.waitFor(() => expect(budgetStarted).toHaveBeenCalledWith(expect.objectContaining({
+      where:{tenantId_financeYearId:{tenantId,financeYearId:"year-1"}}
+    })));
+  } finally {
+    completeAccounts(accountFixture);
+    await pending;
+  }
+  const result = await pending;
+  expect(result.snapshot?.financeYearId).toBe("year-1");
+  expect(result.hasAccounts).toBe(true);
+});

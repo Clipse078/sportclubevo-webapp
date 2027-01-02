@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { PrismaClient, type Prisma } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
-import { chromium, type Page } from "playwright";
+import { chromium, type Page, type Locator } from "playwright";
 import { assertSafeVerificationDatabase, assertVerificationMutationAuthorized } from "@/lib/test/safe-verification-database";
 import type { Inventory } from "@/lib/club-operations/inventory";
 import {hashPassword} from "@/lib/auth/password";
@@ -45,10 +45,11 @@ async function fit(page:Page,width:number){
 
 // Log bounded screenshots of synthetic, loopback-only fixtures for visual review when
 // the binary CI artifact cannot be downloaded. Retain the original full PNG artifacts.
-async function visualEvidence(page:Page, name:string){
+async function visualEvidence(page:Page, name:string, detail:Locator){
   assert.equal(new URL(page.url()).origin,base);
-  let jpeg=await page.screenshot({type:"jpeg",quality:50,fullPage:false});
-  if(jpeg.length>140000)jpeg=await page.screenshot({type:"jpeg",quality:30,fullPage:false});
+  // Focused locator capture avoids an in-flight smooth scroll on narrow screens.
+  let jpeg=await detail.screenshot({type:"jpeg",quality:50,animations:"disabled"});
+  if(jpeg.length>140000)jpeg=await detail.screenshot({type:"jpeg",quality:30,animations:"disabled"});
   assert(jpeg.length<=180000,"Synthetic visual evidence exceeds limit");
   const chunks=jpeg.toString("base64").match(/.{1,12000}/g)??[];
   for(const [index,chunk] of chunks.entries())console.log("SCE_ORDER_VISUAL "+name+" "+(index+1)+"/"+chunks.length+" "+chunk);
@@ -183,7 +184,7 @@ async function main(){
     assert(await capture.getByRole("button",{name:"Externe Bestellung zuordnen"}).isDisabled());
     await capture.getByLabel("Synthetic Ball Steuer",{exact:true}).fill("8");
     await capture.getByRole("switch",{name:"Bereits extern ausgelöste Bestellung und Angebot geprüft"}).click();
-    for(const width of reviewWidths){await fit(admin,width);await admin.screenshot({path:".tmp/supplier-order-auth/order-"+width+".png",fullPage:true});if(width===390||width===1440){assert.equal(await capture.getByRole("checkbox").count(),0);await capture.evaluate(el=>el.scrollIntoView({block:"start"}));await visualEvidence(admin,"order-"+width);}}
+    for(const width of reviewWidths){await fit(admin,width);await admin.screenshot({path:".tmp/supplier-order-auth/order-"+width+".png",fullPage:true});if(width===390||width===1440){assert.equal(await capture.getByRole("checkbox").count(),0);await visualEvidence(admin,"order-"+width,capture);}}
     const orderBefore=await db.$queryRaw`SELECT id,revision,body FROM "ClubOperation" WHERE tenant=${tenantId} ORDER BY id,revision`;
     const commitmentBefore=await db.financeCommitment.findUniqueOrThrow({where:{id:"external-cart-commitment"}});
     const managerPerm=await db.permission.findUniqueOrThrow({where:{key:"finance.commitment.manage"}});
@@ -336,7 +337,7 @@ async function main(){
     await orderCard.getByRole("link",{name:"Rechnung BILL-APPROVED"}).waitFor();
     assert.equal(await db.materialSupplierReceiptClaim.count({where:{tenantId,orderId:captured.id}}),1);
     assert.deepEqual(await ledger(),receiptBefore);
-    for(const width of reviewWidths){await fit(admin,width);await admin.screenshot({path:".tmp/supplier-order-auth/backorder-"+width+".png",fullPage:true});if(width===390||width===1440){assert.equal(await orderCard.getByRole("checkbox").count(),0);await orderCard.evaluate(el=>el.scrollIntoView({block:"start"}));await visualEvidence(admin,"backorder-"+width);}}
+    for(const width of reviewWidths){await fit(admin,width);await admin.screenshot({path:".tmp/supplier-order-auth/backorder-"+width+".png",fullPage:true});if(width===390||width===1440){assert.equal(await orderCard.getByRole("checkbox").count(),0);await visualEvidence(admin,"backorder-"+width,orderCard);}}
     await db.clubSupplierBill.update({where:{tenantId_id:{tenantId,id:"receipt-approved"}},data:{status:"VOID",closedAt:new Date(),closedBy:adminActor.id}});
     await admin.goto(base+selected);await admin.getByText("Die ursprüngliche Freigabe ist nicht mehr bestätigt. Referenz bleibt als Historie erhalten.").waitFor();
     assert.deepEqual(await references(),evidence);
@@ -367,9 +368,80 @@ async function main(){
     assert.equal(await orderRegion.getByRole("article").count(),10);
     assert.equal(await orderCard.count(),0);
     console.log("SCE_ORDER_TIMING",JSON.stringify({operation:"ten-order-page-visible",elapsedMs:performance.now()-pageStarted}));
+    // Actual useful-content timing, not URL-only. Keep the preceding one-shot
+    // measurement and every authorization assertion. Repeat both directions at
+    // the three required widths; phone uses the existing 4x / Fast 4G lab profile.
+    const navigationBudgets: {width:number;direction:string;samples:number[];p75:number}[]=[];
+    const coldBudgets: {width:number;raw:{usefulMs:number;lcp:number;cls:number;ttfb:number}[];p75:{usefulMs:number;lcp:number;cls:number;ttfb:number}}[]=[];
+    await admin.addInitScript(()=>{
+      const lab=window as Window&{orderLcp?:number;orderCls?:number};lab.orderLcp=0;lab.orderCls=0;
+      new PerformanceObserver(list=>{const last=list.getEntries().at(-1);if(last)lab.orderLcp=last.startTime;}).observe({type:"largest-contentful-paint",buffered:true});
+      new PerformanceObserver(list=>{for(const raw of list.getEntries()){const value=raw as PerformanceEntry&{hadRecentInput?:boolean;value?:number};if(!value.hadRecentInput)lab.orderCls=(lab.orderCls??0)+(value.value??0);}}).observe({type:"layout-shift",buffered:true});
+    });
+    const cdp=await admin.context().newCDPSession(admin);
+    try {
+      for(const width of [1440,390,3440]){
+        await fit(admin,width);
+        const constrained=width===390;
+        await cdp.send("Emulation.setCPUThrottlingRate",{rate:constrained?4:1});
+        await cdp.send("Network.emulateNetworkConditions",{
+          offline:false,latency:constrained?150:0,
+          downloadThroughput:constrained?1600000/8:-1,uploadThroughput:constrained?750000/8:-1,
+        });
+        const cold:{usefulMs:number;lcp:number;cls:number;ttfb:number}[]=[];
+        const p75=(values:number[])=>[...values].sort((a,b)=>a-b)[Math.ceil(values.length*.75)-1];
+        // A new document with interception/cache disabled; not a cold server.
+        for(let repeat=0;repeat<5;repeat++){
+          const started=performance.now();
+          await admin.goto(base+path+"?sicht=lieferanten&quelle=geprueft&bestellseite=10",{waitUntil:"domcontentloaded"});
+          await pages.getByText("Seite 10",{exact:true}).waitFor();
+          await orderRegion.getByRole("article").last().waitFor();
+          assert.equal(await orderRegion.getByRole("article").count(),10);
+          const usefulMs=performance.now()-started;
+          await admin.waitForLoadState("load");await admin.waitForTimeout(500);
+          const metrics=await admin.evaluate(()=>{
+            const lab=window as Window&{orderLcp?:number;orderCls?:number};
+            const navigation=performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
+            return {lcp:lab.orderLcp??0,cls:lab.orderCls??0,ttfb:navigation.responseStart};
+          });
+          assert(metrics.lcp>0,"Missing cold document LCP");
+          cold.push({usefulMs,...metrics});
+        }
+        coldBudgets.push({width,raw:cold,p75:{usefulMs:p75(cold.map(v=>v.usefulMs)),lcp:p75(cold.map(v=>v.lcp)),cls:p75(cold.map(v=>v.cls)),ttfb:p75(cold.map(v=>v.ttfb))}});
+        const samples:Record<string,number[]>={next:[],previous:[]};
+        for(let repeat=0;repeat<30;repeat++){
+          let started=performance.now();
+          await pages.getByRole("link",{name:"Weiter",exact:true}).click();
+          await pages.getByText("Seite 11",{exact:true}).waitFor();
+          await orderCard.getByRole("link",{name:"Rechnungsverknüpfung prüfen"}).waitFor();
+          assert.equal(await orderRegion.getByRole("article").count(),1);
+          samples.next.push(performance.now()-started);
+          started=performance.now();
+          await pages.getByRole("link",{name:"Zurück",exact:true}).click();
+          await pages.getByText("Seite 10",{exact:true}).waitFor();
+          await orderRegion.getByRole("article").last().waitFor();
+          assert.equal(await orderRegion.getByRole("article").count(),10);
+          assert.equal(await orderCard.count(),0);
+          samples.previous.push(performance.now()-started);
+        }
+        for(const [direction,values] of Object.entries(samples)){
+          const p75=[...values].sort((a,b)=>a-b)[Math.ceil(values.length*0.75)-1];
+          navigationBudgets.push({width,direction,samples:values,p75});
+        }
+      }
+    } finally {
+      await cdp.send("Emulation.setCPUThrottlingRate",{rate:1});
+      await cdp.send("Network.emulateNetworkConditions",{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
+      await cdp.detach();
+    }
+    for(const sample of navigationBudgets)console.log("SCE_ORDER_REPEAT_TIMING",JSON.stringify({...sample,cache:"request interception, no HTTP cache; authenticated in-app client transition",dataset:{orders:101,commitments:501},budget:1000}));
+    for(const sample of coldBudgets)console.log("SCE_ORDER_COLD_TIMING",JSON.stringify({...sample,cache:"request interception, no HTTP cache; fresh authenticated document, warm server",dataset:{orders:101,commitments:501},budgets:{lcp:2500,cls:0.1,ttfb:800}}));
     // One broken member of the bounded page must still hide the whole register,
     // not silently return a partial result. This mutation is of a disposable fixture only.
     const corrupted=await db.materialSupplierOrder.findUniqueOrThrow({where:{tenantId_id:{tenantId,id:"archive-order-0"}}});
+    // Assert the independent database shape restriction; keep the separate
+    // schema-1 domain corruption below to exercise fail-closed replay.
+    await assert.rejects(()=>db.materialSupplierOrder.update({where:{tenantId_id:{tenantId,id:corrupted.id}},data:{body:{schema:0}}}),/MaterialSupplierOrder_body_check|check constraint/i);
     // Retain the required envelope version but omit the order and allocation evidence.
     await db.materialSupplierOrder.update({where:{tenantId_id:{tenantId,id:corrupted.id}},data:{body:{schema:1}}});
     await admin.goto(base+path+"?sicht=lieferanten&quelle=geprueft&bestellseite=10");
@@ -381,6 +453,9 @@ async function main(){
     await admin.goto(base+path+"?sicht=lieferanten&quelle=geprueft&bestellseite=10");
     await pages.getByText("Seite 10",{exact:true}).waitFor();
     assert.equal(await orderRegion.getByRole("article").count(),10);
+    // Do not let performance hide a functional or security assertion above.
+    assert(navigationBudgets.length===6&&navigationBudgets.every(v=>v.samples.length===30&&v.p75<=1000),"Order register repeat useful-content budget: "+JSON.stringify(navigationBudgets));
+    assert(coldBudgets.length===3&&coldBudgets.every(v=>v.raw.length===5&&v.p75.lcp<=2500&&v.p75.cls<=0.1&&v.p75.ttfb<=800),"Order register cold document budget: "+JSON.stringify(coldBudgets));
     console.log("PASS signed-in external order, exact approved commitment, explicit deny, partial backorder and canonical documentary approved supplier bill reference: physical evidence retained, stale void and pending denied, concurrent duplicate rejected, finance/stock/cart untouched, trainer and explicit finance deny isolated, void history retained, desktop/mobile.");
   }finally{await browser.close();}
 }

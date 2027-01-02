@@ -39,7 +39,7 @@ export async function readStockBatch(tenant:string,actor:string,holder:string,is
   const rights={material:true,[scope]:true,...(scope==="teams"&&ctx.people?{people:true}:{})};
   if(!await currentOperationAuthority(prisma,tenant,actor,rights)||!await holderExists(prisma,tenant,holder,issue)||sourceSeason&&!await sourceSeasonExists(prisma,tenant,holder.slice(5),sourceSeason))return {ok:false};
   try{
-    const rows=await prisma.$queryRaw<BatchArticle[]>`
+    const rowsRead=prisma.$queryRaw<BatchArticle[]>`
     SELECT id,revision,body FROM (
       SELECT DISTINCT ON(id) id,revision,body FROM "ClubOperation" WHERE tenant=${tenant} AND kind='stock'
       ORDER BY id,revision DESC
@@ -53,10 +53,20 @@ export async function readStockBatch(tenant:string,actor:string,holder:string,is
     AND (${!sourceSeason} OR EXISTS (SELECT 1 FROM jsonb_array_elements(coalesce(body->'lots','[]'::jsonb)) AS lot
       WHERE lot->>'holder'=${holder} AND lot#>>'{custody,teamSeasonId}'=${sourceSeason}))
     ORDER BY body->>'title',id LIMIT ${BATCH_RESULT_LIMIT+1}`;
-    const visible=rows.slice(0,BATCH_RESULT_LIMIT);
+    // Both reads are tenant-scoped and start only after the same fresh authority
+    // and holder checks above. The eligible destination does not depend on stock.
     const heldLots=(row:BatchArticle)=>loans(row.body).filter(l=>l.holder===holder&&(!sourceSeason||l.custody?.teamSeasonId===sourceSeason));
-    const matching=issue?[]:visible.flatMap(heldLots);
-    const [resolve,seasons]=await Promise.all([custodyDirectory(prisma,tenant,matching,ctx.people),scope==="teams"&&ctx.people?activeCustodySeasons(prisma,tenant,holder.slice(5)):Promise.resolve([])]);
+    const [{rows,visible,resolve},seasons]=await Promise.all([
+      rowsRead.then(async rows=>{
+        const visible=rows.slice(0,BATCH_RESULT_LIMIT);
+        const matching=issue?[]:visible.flatMap(heldLots);
+        const resolve=await custodyDirectory(prisma,tenant,matching,ctx.people);
+        return {rows,visible,resolve};
+      }),
+      scope==="teams"&&ctx.people?activeCustodySeasons(prisma,tenant,holder.slice(5)):Promise.resolve([]),
+    ]);
+    // Keep the complete independent fresh authority, actor and holder recheck
+    // after both reads. No stock, labels or season data escape a revoked scope.
     const end=await inventoryContext();
     if(end.t!==tenant||end.user!==actor||!end[scope]||end.people!==ctx.people||!await currentOperationAuthority(prisma,tenant,actor,rights)||!await holderExists(prisma,tenant,holder,issue)||sourceSeason&&!await sourceSeasonExists(prisma,tenant,holder.slice(5),sourceSeason))return {ok:false};
     const articles=visible.map(row=>{

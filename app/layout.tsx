@@ -8,10 +8,11 @@ import { rootStyles } from "@/app/root-styles";
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
-  // Do not compete with render-blocking CSS on the first mobile connection.
-  // next/font still serves the identical face with its metric-adjusted fallback.
+  // Keep the brand body face and metric-adjusted fallback. On a slow first
+  // navigation, prefer a stable fallback for that paint to a late text reflow;
+  // cached/fast requests still use Inter. Display typography remains unchanged.
   preload: false,
-  display: "swap",
+  display: "optional",
 });
 
 const barlowSemiCondensed = Barlow_Semi_Condensed({
@@ -40,6 +41,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
   return (
     <html lang="de">
       <head>
+        {/* Keep root and route CSS on native stylesheet scheduling priority. */}
         {rootStyles.map(({href,media}) => <link key={href} rel="stylesheet" precedence="root" href={href} media={media} />)}
       </head>
       <body className={`${inter.variable} ${barlowSemiCondensed.variable}`}>
