@@ -1,0 +1,12 @@
+{
+  "areas": [
+    "module-review",
+    "membership"
+  ],
+  "impact": "follow-up",
+  "compatibility": "unchanged",
+  "reason": "Internal expense review against the existing supplier register. No UI or native contract change. No new ledger or payment command.",
+  "access": "Own active membership with fresh finance view and admin grants. Exclude claimant from review and enforce separate approval capability. Require the exact clean current version and canonical Workspace read access in addition to server-verified document and bill links.",
+  "verification": "Ten migrated PGlite tests for Workspace revocation, scan and version changes, reviewer separation, denied approval, duplicate evidence, changed inputs, invalid links and unreconciled payment. No transfers. Receipt capture, allocation, bank matching, signed-in web and native checks outstanding.",
+  "backlog": "CW04, docs/roadmap/SCE-BACKLOG.md on codex/club-workflows-20270101"
+}
