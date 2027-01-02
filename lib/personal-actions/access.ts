@@ -86,6 +86,22 @@ export async function loadPersonalActionsModuleCapabilities(args: {
     permissionKeys = [...platform, ...tenant];
   }
 
+  // tasks.view alone already implies both inbox and module access. Neither
+  // participation nor recipient eligibility is returned or needed in this
+  // case. Avoid their extra scope/obligation reads on dashboard, quick-access
+  // and inbox entry; the actual source loaders still authorize every row.
+  if (permissionKeys.includes(PERMISSIONS.TASKS_VIEW)) {
+    return {
+      permissionKeys,
+      ...resolvePersonalActionsModuleCapabilities({
+        ...args,
+        permissionKeys,
+        participationNavCapable: false,
+        requirementRecipientCapable: false,
+      }),
+    };
+  }
+
   const [participationNavCapable, requirementRecipientCapable] = await Promise.all([
     resolvePersonalParticipationNavCapability({
       tenantId: args.tenantId,

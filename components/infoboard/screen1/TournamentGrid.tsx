@@ -20,9 +20,6 @@ export function TournamentGrid({ entries, pitch, offset = 0, example = false }: 
   if (count === 1) {
     return (
       <div className={styles.singleCup}>
-        <div className={styles.cupHeading}>TEAMS</div>
-        <div className={styles.cupHeading}>KABINE</div>
-        <div className={styles.cupHeading}>PLATZ</div>
         <div className={styles.team}>
           {entries.map(entry => (
             <span key={entry.id}>{entry.logo}<i>{entry.name}</i></span>
@@ -47,13 +44,12 @@ export function TournamentGrid({ entries, pitch, offset = 0, example = false }: 
             <div className={styles.meta}>
               <b>{example ? "GRUPPE " + letter : "TEAMS " + (offset + start + 1) + "–" + (offset + end)}</b>
               <strong>{example ? "KUNSTRASEN 2 " + letter : pitch}</strong>
-              <em>KABINE</em>
             </div>
             {entries.slice(start, end).map(entry => (
               <div key={entry.id} className={styles.club}>
                 <div className={styles.crest}>{entry.logo}</div>
                 <i>{entry.name}</i>
-                <b>{entry.room || "—"}</b>
+                <b aria-label={`Kabine ${entry.room || "—"}`}>{entry.room || "—"}</b>
               </div>
             ))}
           </div>

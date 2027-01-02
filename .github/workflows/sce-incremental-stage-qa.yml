@@ -3357,8 +3357,9 @@ jobs:
             lib/dashboard/__tests__/render-actor.test.ts \
             lib/personal-actions/__tests__/access.test.ts \
             lib/personal-actions/__tests__/participation-render-cache.test.ts \
+            lib/dashboard/personal-attention/__tests__/load-dashboard-personal-work.test.ts \
             'app/(admin)/dashboard/__tests__/superadmin-shell-01b-dashboard-routing.test.tsx'
-          node -e 'const r=require(process.argv[1]); if(r.numPassedTests!==44 || r.numTotalTests!==44 || !r.success)process.exit(1)' "$output"
+          node -e 'const r=require(process.argv[1]); if(r.numPassedTests!==56 || r.numTotalTests!==56 || !r.success)process.exit(1)' "$output"
 
   adaptive-navigation-authenticated:
     if: >-

@@ -25,10 +25,7 @@ import {
   dedupePersonalAttentionItemsById,
   sortPersonalAttentionItems,
 } from "./sort-attention-items";
-import {
-  collectAttentionTaskIds,
-  selectPersonalAttentionCandidates,
-} from "./select-attention-candidates";
+import { selectPersonalAttentionCandidates } from "./select-attention-candidates";
 import type { DashboardPersonalWorkSnapshot } from "./types";
 import {
   logSceHotfixLogin01Milestone,
@@ -193,17 +190,13 @@ export async function loadDashboardPersonalWork(args: {
   const nonTaskAttention = combinedAttention.filter(row=>row.sourceType!=="TASK");
   const attentionItems = nonTaskAttention.slice(0, DASHBOARD_PERSONAL_ATTENTION_DISPLAY_LIMIT);
 
-  const attentionTaskIds = collectAttentionTaskIds(
-    selectPersonalAttentionCandidates(aggregated, now),
-  );
-
-  const taskActions = filterPersonalActionsForInbox(aggregated, "tasks").filter(
-    (action) => !attentionTaskIds.has(action.id),
-  );
-  const taskSorted = sortPersonalActions(taskActions, now).slice(
-    0,
-    DASHBOARD_PERSONAL_TASK_PREVIEW_LIMIT,
-  );
+  // Attention no longer owns task rows. The fallback/read-model task preview
+  // must retain urgent tasks too, otherwise they disappear from both panels.
+  // The ordinary live panel loads its own authoritative snapshot: never
+  // build a redundant task preview for that path.
+  const taskSorted = args.liveTaskPanel ? [] : sortPersonalActions(
+    filterPersonalActionsForInbox(aggregated, "tasks"), now,
+  ).slice(0, DASHBOARD_PERSONAL_TASK_PREVIEW_LIMIT);
 
   const viewAllHref = buildPersonalInboxFilterHref("all");
 
