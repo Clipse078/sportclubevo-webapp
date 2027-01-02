@@ -1,8 +1,9 @@
 import {beforeEach,describe,expect,it,vi} from "vitest";
 const mocks=vi.hoisted(()=>({
-  access:vi.fn(),policyContext:vi.fn(),review:vi.fn(),
+  session:vi.fn(),membership:vi.fn(),access:vi.fn(),policyContext:vi.fn(),review:vi.fn(),
 }));
-vi.mock("@/lib/db/prisma",()=>({prisma:{}}));
+vi.mock("@/lib/auth/get-request-auth-session",()=>({getRequestAuthSession:mocks.session}));
+vi.mock("@/lib/db/prisma",()=>({prisma:{tenantMembership:{findFirst:mocks.membership}}}));
 vi.mock("@/lib/finance/invoicing/access",()=>({invoiceContext:mocks.access}));
 vi.mock("@/lib/finance/invoicing/household-offer-review-service",()=>({reviewFamilyOffer:mocks.review}));
 vi.mock("@/lib/finance/invoicing/family-offer-context",()=>({readFamilyOfferContext:mocks.policyContext}));
@@ -15,11 +16,40 @@ const ctx={userId:"fixture",tenantId:"club-a",permissionKeys:new Set([PERMISSION
 const input={season:"2026-27",expectedTariffUpdatedAt:version,members:[{key:"member:a",tariff:"Junior",role:"discount"}],controls:initialFamilyOfferControls};
 beforeEach(()=>{
   vi.resetAllMocks();
+  mocks.session.mockResolvedValue({user:{id:ctx.userId,activeTenantId:ctx.tenantId,activeMembershipId:"current"}});
+  mocks.membership.mockResolvedValue({id:"current"});
   mocks.access.mockResolvedValue({ctx,tenant:{id:"club-a",key:"fixture-club"}});
   mocks.policyContext.mockResolvedValue({season:"2026-27",tariffUpdatedAt:version});
   mocks.review.mockResolvedValue({kind:"STAFF_REHEARSAL_ONLY",canIssue:false});
 });
 describe("combined family offer action boundary",()=>{
+  it("requires the exact staff membership before reading prices or family details",async()=>{
+    for (const user of [
+      {id:ctx.userId,activeTenantId:ctx.tenantId},
+      {id:ctx.userId,activeTenantId:ctx.tenantId,activeMembershipId:"previous"},
+      {id:"different",activeTenantId:ctx.tenantId,activeMembershipId:"current"},
+      {id:ctx.userId,activeTenantId:ctx.tenantId,activeMembershipId:"current",isImpersonating:true},
+    ]) {
+      mocks.session.mockResolvedValue({user});
+      expect((await familyOfferReviewContext("club-a","2026-27")).ok).toBe(false);
+      expect((await previewCombinedFamilyOffers("club-a",input)).ok).toBe(false);
+    }
+    expect(mocks.policyContext).not.toHaveBeenCalled();
+    expect(mocks.review).not.toHaveBeenCalled();
+  });
+  it("withholds both results on membership replacement during the read",async()=>{
+    mocks.membership.mockResolvedValueOnce({id:"current"}).mockResolvedValueOnce(null);
+    const meta=await familyOfferReviewContext("club-a","2026-27");
+    expect(mocks.policyContext).toHaveBeenCalledOnce();
+    expect(meta).toEqual({ok:false,error:expect.any(String)});
+    mocks.membership.mockResolvedValueOnce({id:"current"}).mockResolvedValueOnce({id:"new"});
+    const result=await previewCombinedFamilyOffers("club-a",input);
+    expect(mocks.review).toHaveBeenCalledOnce();
+    expect(result).toEqual(meta);
+    expect(mocks.membership).toHaveBeenLastCalledWith(expect.objectContaining({
+      where:expect.objectContaining({id:"current",userId:ctx.userId,tenantId:ctx.tenantId,isActive:true}),
+    }));
+  });
   it("rejects wrong tenant, no people grant, denied grant and failed session before metadata or review",async()=>{
     expect((await familyOfferReviewContext("club-b","2026-27")).ok).toBe(false);
     expect((await previewCombinedFamilyOffers("club-b",input)).ok).toBe(false);
