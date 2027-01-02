@@ -12,6 +12,12 @@ Exit requires a deduplicated outstanding CR count, one authoritative backlog, li
 
 Compared 58 heads to STAGE `77ddbe3c0edae972046b7ebe2f91e640904179be`. Eight descend from this revision and 50 have diverged. Counts are commits ahead / behind, not feature counts. Ancestry alone cannot detect squash merges or prove a branch redundant. Recheck live heads before decisions.
 
+### First content review · 2 January 2027
+
+Compared the changed paths of 46 diverged PRs against the STAGE commit above using Git blob IDs. Across 758 non-documentation path comparisons, 301 matched, 362 differed and 95 could not be verified on both sides. Counts include repeated paths across branches. A difference may be superseded work. Unavailable paths require manual review of additions, deletions and renames. Four comparisons returned 300 entries and require complete inventories before classification.
+
+**Independent review queue** — #1194, #1195, #1196, #1197, #1198, #1199, #1200 and #1204. All listed file contents, including the additional documentation checks, matched STAGE. Reconfirm current heads, file modes, scope and acceptance before closing any PR. No closure or release implied.
+
 | PR | Head | Ahead / behind | Next action | Scope |
 | --- | --- | --- | --- | --- |
 | #1284 | `d7c4cbe85847` | 78 / 0 | P0 · integrated acceptance | SCE overlap audit — reconcile 14 workflow and data-loading conflicts |
@@ -22,56 +28,56 @@ Compared 58 heads to STAGE `77ddbe3c0edae972046b7ebe2f91e640904179be`. Eight des
 | #1313 | `cfd82786a7d6` | 4 / 0 | Finish existing workflow | CW08 · Review course attendance gaps against authorised training dates |
 | #1312 | `af3ab28fe749` | 3 / 0 | Finish existing workflow | CW06 · Show coaches the approved training plan at pitch side |
 | #1309 | `b2cf8ff439b3` | 1 / 0 | Finish existing workflow | CW05 · Preview conflicts across proposed pitch replacements |
-| #1210 | `2b62b959cdda` | 298 / 193 | Preserve hold | SCE integrated release — 82 outstanding CRs, eight packages (HOLD) |
+| #1210 | `2b62b959cdda` | 298 / 193 | Preserve hold · 300-file limit | SCE integrated release — 82 outstanding CRs, eight packages (HOLD) |
 | #1240 | `0e5074eaadcb` | 20 / 18 | Preserve hold | CR058/059/061/064 — reviewed season funding and commitment integrity (HOLD) |
-| #1273 | `952cc4d3fec4` | 21 / 18 | Review unique changes | CR068/069/073 — compact workspace search, accessible toggles and bounded file move |
-| #1263 | `8a3c59933b6a` | 21 / 18 | Review unique changes | CR066 — capture externally placed supplier orders and physical backorders |
-| #1237 | `51283f098098` | 81 / 18 | Review unique changes | CR084: persistent adaptive club navigation v2 |
-| #1238 | `639630963add` | 21 / 18 | Review unique changes | CR023/024/028 · One-page team creation, private drafts and reviewed publication |
-| #1282 | `632aed25ce8d` | 3 / 20 | Review unique changes | Helfereinsätze — team shift planning, commitments and reminders |
-| #1281 | `ee2bbb061794` | 6 / 20 | Review unique changes | Trainer & Staff — current roles, daily availability and private expiry review |
-| #1242 | `751a79a7967c` | 48 / 124 | Review unique changes | STAGE first release: six team, membership and tariff CRs with measured candidate QA |
-| #1241 | `238e2dd1c6a1` | 11 / 141 | Review unique changes | STAGE release train: 10 core CRs, consolidated quality and exact-head verification |
-| #1239 | `059c818f8182` | 4 / 141 | Review unique changes | Release quality recovery · conditional hook stability and typed browser fixtures (batch 1) |
-| #1215 | `b8c99412c799` | 1 / 193 | Review unique changes | CR034 · Seasonal team and organisation analytics (STAGE QA) |
-| #1212 | `c7a2f075ccb8` | 3 / 193 | Review unique changes | CR047 · Material catalogue — isolated incremental STAGE candidate |
-| #1213 | `2851d83ce3ce` | 2 / 193 | Review unique changes | CR017: Kader & Staff workspace and team-focused draft planning |
-| #1214 | `8bc6d7305461` | 1 / 193 | Review unique changes | CR055: Material report with current stock, inventory and authorized CSV |
-| #1182 | `e231355ce4f4` | 7 / 198 | Review unique changes | CR021: respect seasonal team publication in public event feeds |
-| #1184 | `bd3a5982c224` | 8 / 193 | Review unique changes | CR081: global SCE search design and German query interpretation |
+| #1273 | `952cc4d3fec4` | 21 / 18 | Non-doc paths · 0 same, 48 different, 27 unverified | CR068/069/073 — compact workspace search, accessible toggles and bounded file move |
+| #1263 | `8a3c59933b6a` | 21 / 18 | Non-doc paths · 0 same, 23 different, 9 unverified | CR066 — capture externally placed supplier orders and physical backorders |
+| #1237 | `51283f098098` | 81 / 18 | Review unique changes · 300-file limit | CR084: persistent adaptive club navigation v2 |
+| #1238 | `639630963add` | 21 / 18 | Non-doc paths · 0 same, 36 different, 17 unverified | CR023/024/028 · One-page team creation, private drafts and reviewed publication |
+| #1282 | `632aed25ce8d` | 3 / 20 | Non-doc paths · 0 same, 3 different, 4 unverified | Helfereinsätze — team shift planning, commitments and reminders |
+| #1281 | `ee2bbb061794` | 6 / 20 | Non-doc paths · 0 same, 2 different, 7 unverified | Trainer & Staff — current roles, daily availability and private expiry review |
+| #1242 | `751a79a7967c` | 48 / 124 | Review unique changes · 300-file limit | STAGE first release: six team, membership and tariff CRs with measured candidate QA |
+| #1241 | `238e2dd1c6a1` | 11 / 141 | Review unique changes · 300-file limit | STAGE release train: 10 core CRs, consolidated quality and exact-head verification |
+| #1239 | `059c818f8182` | 4 / 141 | Non-doc paths · 66 same, 12 different, 0 unverified | Release quality recovery · conditional hook stability and typed browser fixtures (batch 1) |
+| #1215 | `b8c99412c799` | 1 / 193 | Non-doc paths · 5 same, 6 different, 0 unverified | CR034 · Seasonal team and organisation analytics (STAGE QA) |
+| #1212 | `c7a2f075ccb8` | 3 / 193 | Non-doc paths · 2 same, 8 different, 0 unverified | CR047 · Material catalogue — isolated incremental STAGE candidate |
+| #1213 | `2851d83ce3ce` | 2 / 193 | Non-doc paths · 6 same, 8 different, 0 unverified | CR017: Kader & Staff workspace and team-focused draft planning |
+| #1214 | `8bc6d7305461` | 1 / 193 | Non-doc paths · 5 same, 8 different, 0 unverified | CR055: Material report with current stock, inventory and authorized CSV |
+| #1182 | `e231355ce4f4` | 7 / 198 | Non-doc paths · 15 same, 6 different, 1 unverified | CR021: respect seasonal team publication in public event feeds |
+| #1184 | `bd3a5982c224` | 8 / 193 | Non-doc paths · 1 same, 9 different, 0 unverified | CR081: global SCE search design and German query interpretation |
 | #1208 | `58e7f57abb26` | 10 / 193 | Preserve hold | CR083: live Meine Aufgaben snapshot, exact urgency and browser freshness (QA HOLD) |
-| #1179 | `fb0bb68cf4c3` | 4 / 193 | Review unique changes | CR003: check current Workspace access for strategy document references |
-| #1176 | `48539404303b` | 10 / 198 | Review unique changes | Vereinsentwicklung: Archiv, Schreibschutz und Wiederöffnung mit Verlauf |
-| #1168 | `3d3efbb16982` | 2 / 218 | Review unique changes | Standardize SCE document uploads and add private sponsor filing |
-| #1166 | `5747bafa033e` | 6 / 606 | Review unique changes | Start SCE mobile for iOS and Android with a team schedule demo |
-| #1178 | `81307d23c04a` | 3 / 198 | Review unique changes | CR079: support lists and checkboxes in Ziel descriptions |
-| #1180 | `1726dce3aa54` | 44 / 198 | Review unique changes | Reconcile CR001–079 against STAGE and PROD at 37713ee |
-| #1177 | `2362fdfd7c9e` | 3 / 198 | Review unique changes | CR078: keep Verantwortlich search results and actions visible |
-| #1181 | `384f3c9c5603` | 3 / 198 | Review unique changes | CR080: unified notifications and unread assignment journey |
-| #1185 | `50908407168f` | 4 / 198 | Review unique changes | CR082: shared person preview and meeting minutes target image |
-| #1186 | `741bf17b80bd` | 4 / 198 | Review unique changes | CR076 Guard native club notice identity and approval dates |
-| #1188 | `e6c219eede61` | 2 / 198 | Review unique changes | CR074 Verify tenant, document and version identity before storage access |
-| #1183 | `4817352324cf` | 6 / 198 | Review unique changes | CR080: refresh web notification bell on return and cross-tab changes |
-| #1187 | `97836153730f` | 5 / 198 | Review unique changes | CR075 Keep native action refresh and feedback within the initiating account |
-| #1192 | `29686d1f09e2` | 1 / 198 | Review unique changes | CR026 and CR075 Save team attendance and audit entries atomically |
-| #1190 | `fd677a9c8fb0` | 1 / 198 | Review unique changes | CR026 and CR075 Bind team documents to the current membership and roster |
-| #1191 | `97518c9d687a` | 4 / 198 | Review unique changes | CR026 and CR075 Restrict team attendance reads to the current roster and events |
-| #1194 | `40620843e9a0` | 2 / 198 | Review unique changes | CR075 Restore planning access and publication regression checks |
-| #1189 | `07e2533207d3` | 3 / 198 | Review unique changes | CR075 Guard personal participation writes against stale authority |
-| #1193 | `dbc67d965b77` | 2 / 198 | Review unique changes | CR026 and CR075 Align team participation rosters, counts and event ownership |
-| #1199 | `c55118cba740` | 2 / 198 | Review unique changes | CR075 Use shared planning actions and guard the club event directory |
-| #1197 | `b34e622ee6c9` | 1 / 198 | Review unique changes | CR075 Align planning team permissions with active organisational scope |
-| #1196 | `bd65850d9462` | 1 / 198 | Review unique changes | CR075 Keep empty team permissions empty in all three planning composers |
-| #1195 | `8b6eabcd8811` | 1 / 198 | Review unique changes | CR075 Save manager participation responses and their audit records atomically |
-| #1198 | `ee67d688e885` | 1 / 198 | Review unique changes | CR075 Bind activity creation and draft resume to live club membership |
-| #1200 | `1fd28e673949` | 1 / 198 | Review unique changes | CR074 Preserve private Workspace access after the final rule is removed |
-| #1203 | `d8e8f92dc6ed` | 2 / 198 | Review unique changes | CR075 Isolate team organisation, competition and provider labels by club |
-| #1205 | `cea691118389` | 1 / 198 | Review unique changes | CR026 Apply roster and birth-year rules before limiting people search |
-| #1202 | `402664d705f8` | 1 / 198 | Review unique changes | CR021 Preserve seasonal visibility and require audited team publication changes |
-| #1204 | `b3bd07197b93` | 2 / 198 | Review unique changes | CR026 and CR075 Restrict trainer suggestions to the current team placement |
-| #1201 | `c9dd1017903c` | 1 / 198 | Review unique changes | CR026 and CR075 Recheck staff management and audit role changes atomically |
-| #1167 | `6b3d06a8ac5c` | 1 / 218 | Review unique changes | Preserve full TLS verification for PostgreSQL runtime connections |
-| #1160 | `2382f2d922c6` | 1 / 644 | Review unique changes | Require a clean malware scan for shared email attachment release |
+| #1179 | `fb0bb68cf4c3` | 4 / 193 | Non-doc paths · 15 same, 9 different, 0 unverified | CR003: check current Workspace access for strategy document references |
+| #1176 | `48539404303b` | 10 / 198 | Non-doc paths · 29 same, 15 different, 0 unverified | Vereinsentwicklung: Archiv, Schreibschutz und Wiederöffnung mit Verlauf |
+| #1168 | `3d3efbb16982` | 2 / 218 | Non-doc paths · 1 same, 24 different, 2 unverified | Standardize SCE document uploads and add private sponsor filing |
+| #1166 | `5747bafa033e` | 6 / 606 | Non-doc paths · 0 same, 0 different, 5 unverified | Start SCE mobile for iOS and Android with a team schedule demo |
+| #1178 | `81307d23c04a` | 3 / 198 | Non-doc paths · 3 same, 1 different, 0 unverified | CR079: support lists and checkboxes in Ziel descriptions |
+| #1180 | `1726dce3aa54` | 44 / 198 | Review documentation | Reconcile CR001–079 against STAGE and PROD at 37713ee |
+| #1177 | `2362fdfd7c9e` | 3 / 198 | Non-doc paths · 3 same, 1 different, 0 unverified | CR078: keep Verantwortlich search results and actions visible |
+| #1181 | `384f3c9c5603` | 3 / 198 | Review documentation | CR080: unified notifications and unread assignment journey |
+| #1185 | `50908407168f` | 4 / 198 | Non-doc paths · 11 same, 12 different, 0 unverified | CR082: shared person preview and meeting minutes target image |
+| #1186 | `741bf17b80bd` | 4 / 198 | Non-doc paths · 11 same, 5 different, 0 unverified | CR076 Guard native club notice identity and approval dates |
+| #1188 | `e6c219eede61` | 2 / 198 | Non-doc paths · 3 same, 5 different, 0 unverified | CR074 Verify tenant, document and version identity before storage access |
+| #1183 | `4817352324cf` | 6 / 198 | Non-doc paths · 17 same, 17 different, 0 unverified | CR080: refresh web notification bell on return and cross-tab changes |
+| #1187 | `97836153730f` | 5 / 198 | Non-doc paths · 3 same, 2 different, 0 unverified | CR075 Keep native action refresh and feedback within the initiating account |
+| #1192 | `29686d1f09e2` | 1 / 198 | Non-doc paths · 5 same, 1 different, 0 unverified | CR026 and CR075 Save team attendance and audit entries atomically |
+| #1190 | `fd677a9c8fb0` | 1 / 198 | Non-doc paths · 3 same, 2 different, 0 unverified | CR026 and CR075 Bind team documents to the current membership and roster |
+| #1191 | `97518c9d687a` | 4 / 198 | Non-doc paths · 16 same, 6 different, 0 unverified | CR026 and CR075 Restrict team attendance reads to the current roster and events |
+| #1194 | `40620843e9a0` | 2 / 198 | Independent review · all listed blobs match | CR075 Restore planning access and publication regression checks |
+| #1189 | `07e2533207d3` | 3 / 198 | Non-doc paths · 6 same, 2 different, 0 unverified | CR075 Guard personal participation writes against stale authority |
+| #1193 | `dbc67d965b77` | 2 / 198 | Non-doc paths · 8 same, 1 different, 0 unverified | CR026 and CR075 Align team participation rosters, counts and event ownership |
+| #1199 | `c55118cba740` | 2 / 198 | Independent review · all listed blobs match | CR075 Use shared planning actions and guard the club event directory |
+| #1197 | `b34e622ee6c9` | 1 / 198 | Independent review · all listed blobs match | CR075 Align planning team permissions with active organisational scope |
+| #1196 | `bd65850d9462` | 1 / 198 | Independent review · all listed blobs match | CR075 Keep empty team permissions empty in all three planning composers |
+| #1195 | `8b6eabcd8811` | 1 / 198 | Independent review · all listed blobs match | CR075 Save manager participation responses and their audit records atomically |
+| #1198 | `ee67d688e885` | 1 / 198 | Independent review · all listed blobs match | CR075 Bind activity creation and draft resume to live club membership |
+| #1200 | `1fd28e673949` | 1 / 198 | Independent review · all listed blobs match | CR074 Preserve private Workspace access after the final rule is removed |
+| #1203 | `d8e8f92dc6ed` | 2 / 198 | Non-doc paths · 1 same, 1 different, 0 unverified | CR075 Isolate team organisation, competition and provider labels by club |
+| #1205 | `cea691118389` | 1 / 198 | Non-doc paths · 2 same, 2 different, 0 unverified | CR026 Apply roster and birth-year rules before limiting people search |
+| #1202 | `402664d705f8` | 1 / 198 | Non-doc paths · 3 same, 5 different, 0 unverified | CR021 Preserve seasonal visibility and require audited team publication changes |
+| #1204 | `b3bd07197b93` | 2 / 198 | Independent review · all listed blobs match | CR026 and CR075 Restrict trainer suggestions to the current team placement |
+| #1201 | `c9dd1017903c` | 1 / 198 | Non-doc paths · 2 same, 2 different, 0 unverified | CR026 and CR075 Recheck staff management and audit role changes atomically |
+| #1167 | `6b3d06a8ac5c` | 1 / 218 | Non-doc paths · 0 same, 1 different, 2 unverified | Preserve full TLS verification for PostgreSQL runtime connections |
+| #1160 | `2382f2d922c6` | 1 / 644 | Non-doc paths · 3 same, 1 different, 0 unverified | Require a clean malware scan for shared email attachment release |
 
 **1 January 2027 · Full review scope (24 additional roadmap items):** [OA01–OA14 overlap findings and CW01–CW10 club workflows, including source archive, family UX and tenant multi-offer billing, dependencies, acceptance criteria and release evidence](SCE-20270101-REVIEW-REGISTER.md). This register is the durable handoff for the autonomous development cycle: finish and verify the 14 overlaps before the ten ordered workflows below; no item is accepted purely from candidate code, an earlier green run or a prototype. Preserve the separate 82-CR ledger and #1279. Follow exact-head gates and record each item's disposition and evidence. The original HTML reports, interactive family study and PDF are versioned under [reviews/2027-01-01](reviews/2027-01-01).
 
