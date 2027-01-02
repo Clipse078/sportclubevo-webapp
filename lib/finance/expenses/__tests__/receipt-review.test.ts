@@ -162,6 +162,24 @@ it("holds two register entries for one receipt even with different numbers",asyn
   try { expect((await review()).stage).toBe("REVIEW_REQUIRED"); }
   finally { await db.clubSupplierBill.deleteMany({where:{id:"copy",tenantId}}); }
 });
+it("holds inconsistent register chronology, incomplete identities and invalid issue days",async()=>{
+  const where={tenantId,id:"bill"}, bills=fixture.db.clubSupplierBill;
+  const approvedAt=new Date("2027-01-02T08:00:00Z");
+  const approved={status:"APPROVED",approvedBy:"reviewer",approvedAt,issuedOn:"2027-01-01"};
+  const paid={...approved,status:"PAID",closedBy:"clerk",paidOn:"2027-01-02",closedAt:new Date(+approvedAt+1)};
+  try{
+    for(const change of [{approvedBy:"claimant "},{closedBy:" "},{issuedOn:"2026-11-31"},
+        {closedAt:new Date(+approvedAt-1)}]){
+      await bills.updateMany({where,data:{...paid,...change}});
+      expect(await review()).toEqual({stage:"REVIEW_REQUIRED",separateReviewer:false});
+    }
+    await bills.updateMany({where,data:paid});
+    expect((await review()).stage).toBe("PAYMENT_RECORDED_UNRECONCILED");
+  }finally{
+    await bills.updateMany({where,data:{status:"PENDING",issuedOn:"2027-01-01",
+      approvedAt:null,approvedBy:null,closedBy:null,closedAt:null,paidOn:null}});
+  }
+});
 it("does not confuse a self-approved bill or manual paid mark with a reconciled claim",async()=>{
   const db=fixture.db, where={tenantId,id:"bill"};
   await db.clubSupplierBill.updateMany({where,data:{status:"APPROVED",approvedBy:"claimant",approvedAt:new Date()}});

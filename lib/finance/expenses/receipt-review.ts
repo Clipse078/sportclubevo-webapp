@@ -31,6 +31,11 @@ export type VerifiedExpenseReceipt = {
 const unavailable = () => new Error("Spesenbeleg nicht verfügbar.");
 const identifier = (value: unknown) => typeof value === "string" && /^[\w-]{1,120}$/.test(value);
 
+function calendarDay(value: string) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) &&
+    new Date(value).toISOString().slice(0,10) === value;
+}
+
 export async function reviewExpenseReceipt(
   db: Pick<PrismaClient, "$transaction">,
   sessionUser: Parameters<typeof ownAccountMembershipScope>[0],
@@ -119,21 +124,22 @@ async function readRegister(tx: ReviewTx, ctx: FinanceAuthContext, receipt: Veri
   const bill = bills[0];
   if (bills.length !== 1 || bill.id !== receipt.linkedBillId || bill.partyId !== party.id || bill.normalized !== normalized ||
       bill.evidence !== evidence || bill.currency !== receipt.currency || bill.amountMinor !== receipt.amountMinor ||
-      !bill.createdBy) return hold;
+      !identifier(bill.createdBy) || !calendarDay(bill.issuedOn)) return hold;
   if (bill.status === "PENDING") {
     if (bill.approvedBy || bill.approvedAt || bill.paidOn || bill.closedAt || bill.closedBy) return hold;
     return { stage: "AWAITING_APPROVAL", separateReviewer: canApproveFinanceCommitments(ctx) &&
       userId !== bill.createdBy } as const;
   }
-  if (!bill.approvedBy || !bill.approvedAt || bill.approvedBy === receipt.claimantUserId ||
+  if (!identifier(bill.approvedBy) || !bill.approvedAt || !Number.isFinite(+bill.approvedAt) ||
+      bill.approvedBy === receipt.claimantUserId ||
       bill.approvedBy === bill.createdBy) return hold;
   if (bill.status === "APPROVED" && !bill.paidOn && !bill.closedAt && !bill.closedBy) {
     return { stage: "APPROVED", separateReviewer: false } as const;
   }
   // A manual paid mark is not bank evidence. No payment command is exposed.
-  if (bill.status === "PAID" && bill.paidOn && bill.closedAt && bill.closedBy &&
-      /^\d{4}-\d{2}-\d{2}$/.test(bill.paidOn) && bill.paidOn >= bill.issuedOn &&
-      Number.isFinite(Date.parse(bill.paidOn)) && new Date(bill.paidOn).toISOString().slice(0,10) === bill.paidOn) {
+  if (bill.status === "PAID" && bill.paidOn && bill.closedAt && identifier(bill.closedBy) &&
+      Number.isFinite(+bill.closedAt) && +bill.closedAt >= +bill.approvedAt &&
+      calendarDay(bill.paidOn) && bill.paidOn >= bill.issuedOn) {
     return { stage: "PAYMENT_RECORDED_UNRECONCILED", separateReviewer: false } as const;
   }
   return hold;
