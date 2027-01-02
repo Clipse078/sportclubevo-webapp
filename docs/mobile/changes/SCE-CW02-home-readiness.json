@@ -8,6 +8,6 @@
   "compatibility": "unchanged",
   "reason": "Server-only home weekend panel for an authorised team with suggested responsibility and club-local deadlines for visible gaps. No new route, mobile API, write, shared page or navigation. Reference docs/design/targets/SCE-CW02/home-readiness-v3.md.",
   "access": "Own live membership, current season and team, event and team view and either operations management or an active trainer allocation. All roles see only scheduled approved or published fixtures before pagination. Field gates for facilities, staff and participation. No notes, addresses or person IDs in returned rows.",
-  "verification": "Eleven migrated PGlite scenarios including hidden fixture pagination, withdrawal and role-filtered markup, local-calendar cases and task-plan tests including colliding attention IDs and the kickoff cutoff. Host integration, authenticated desktop/mobile, native and task persistence still pending.",
+  "verification": "Twelve migrated PGlite scenarios including hidden fixture pagination, withdrawal and role-filtered markup, local-calendar cases and task-plan tests including colliding attention IDs and the kickoff cutoff. Rescheduled open tasks require an unchanged system deadline and fresh visible evidence. No date edits or task mutations. Host integration, authenticated desktop/mobile, native and task persistence still pending.",
   "backlog": "CW02, docs/roadmap/SCE-BACKLOG.md on codex/club-workflows-20270101"
 }

@@ -4,6 +4,7 @@ import { PERMISSIONS as P } from "@/lib/permissions/permissions";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import { HomeMatchSummary } from "@/components/admin/matchday/HomeMatchReadiness";
+import { planHomeMatchAttention } from "../attention-plan";
 import { readHomeMatchReadiness } from "../home-readiness";
 
 const session = vi.hoisted(() => vi.fn());
@@ -170,6 +171,30 @@ it("limits deadline suggestions to current visible exceptions and keeps unknown 
   expect(html({...missing,pitch:"REVIEW",coaching:"UNKNOWN"})).toContain("Vorschlag: Spielbetrieb");
   expect(html({...missing,pitch:"UNKNOWN",coaching:"UNKNOWN"})).not.toMatch(/Vorschlag|Frist|<time/);
   expect(html({...row,pitch:"ALLOCATED",coaching:"ASSIGNED_UNCONFIRMED"})).not.toContain("Vorschlag");
+});
+
+it("keeps visible reminders and linked pitch deadlines aligned after a fixture move",async()=>{
+  const eventId="missing",where={id:eventId};
+  const first=await read();
+  const original=planHomeMatchAttention(first,[],scope.from).find(row=>row.eventId===eventId)!;
+  const dueAt=new Date(original.proposedDueAt);
+  const links=[{tenantId:club,teamSeasonId:scope.teamSeasonId,eventId,issue:"pitch-allocation" as const,
+    open:true,taskId:"pitch-task",dueAt,lastPlannedDueAt:dueAt}];
+  const changes=(board:typeof first)=>planHomeMatchAttention(board,links,scope.from).filter(row=>row.eventId===eventId);
+  try{
+    await fixture.db.event.update({where,data:{startAt:new Date("2027-01-10T14:00:00Z")}});
+    const next=await read();
+    const html=renderToStaticMarkup(createElement(HomeMatchSummary,{board:next,now:scope.from}));
+    expect(html).toContain("2027-01-09T14:00:00.000Z");
+    expect(changes(next)).toMatchObject([{action:"RESCHEDULE",taskId:"pitch-task",
+      attentionId:original.attentionId,proposedDueAt:"2027-01-09T14:00:00.000Z"}]);
+    session.mockResolvedValueOnce({user:auth(coach)});
+    expect(changes(await read())).toEqual([]);
+    await fixture.db.event.update({where,data:{reviewStage:"DRAFT"}});
+    expect(changes(await read())).toEqual([]);
+  }finally{
+    await fixture.db.event.update({where,data:{startAt:base.startAt,reviewStage:"APPROVED"}});
+  }
 });
 
 it("filters before the 32-match limit for assigned coaches, operations and team managers", async () => {

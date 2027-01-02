@@ -11,6 +11,10 @@ type Link = {
   issue: Issue;
   taskId: string;
   open: boolean;
+  // Only a server-projected pair proves the deadline still follows the fixture.
+  // Legacy links and manually edited dates are left alone.
+  dueAt?: Date | null;
+  lastPlannedDueAt?: Date | null;
 };
 
 /** Only derive suggestions from already visible evidence. A text-only
@@ -73,14 +77,29 @@ export function planHomeMatchAttention(snapshot: Snapshot, links: readonly Link[
       // can still resolve a task, but a missing assignment never closes it.
       if (!resolved && (started || state !== "MISSING")) continue;
       const link = bySource.get(key(match.eventId, issue));
-      if (resolved ? !link?.open : link?.open) continue;
+      const proposedDueAt = deadline(match.kickoff);
+      if (!resolved && link?.open) {
+        const { dueAt, lastPlannedDueAt } = link;
+        if (!(dueAt instanceof Date) || !(lastPlannedDueAt instanceof Date) ||
+            !Number.isFinite(+dueAt) || +dueAt !== +lastPlannedDueAt ||
+            +dueAt === Date.parse(proposedDueAt)) continue;
+        // The writer must compare both timestamps again before changing only
+        // the deadline. No reassignment, reopening or duplicate source link.
+        changes.push({
+          tenantId, teamSeasonId, eventId: match.eventId, issue,
+          attentionId: identity(match.eventId, issue), taskId: link.taskId,
+          action: "RESCHEDULE", expectedDueAt: dueAt.toISOString(), proposedDueAt,
+        } as const);
+        continue;
+      }
+      if (resolved && !link?.open) continue;
       const attentionId = identity(match.eventId, issue);
       changes.push({
         tenantId, teamSeasonId, eventId: match.eventId, issue, attentionId,
         taskId: link?.taskId ?? null,
         action: resolved ? "CLOSE" : link ? "REOPEN" : "CREATE",
         proposedOwnerRole: ownerRole(issue),
-        proposedDueAt: deadline(match.kickoff),
+        proposedDueAt,
       } as const);
     }
   }

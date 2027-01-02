@@ -53,3 +53,27 @@ it("never creates or reopens an assignment at kickoff, but can close on new evid
   expect(planAt(updated,linked,kickoff).map(x=>[x.issue,x.action])).toEqual([["pitch-allocation","CLOSE"]]);
   expect(()=>planAt(board,[],new Date(NaN))).toThrow();
 });
+
+it("proposes an earlier or later deadline once on the same open task, preserving staff edits",()=>{
+  const dueAt=new Date("2027-01-08T12:00:00Z");
+  const managed=linked.map(link=>({...link,dueAt,lastPlannedDueAt:dueAt}));
+  for(const hours of [-8,26]){
+    const kickoff=new Date(Date.parse(fixture.kickoff)+hours*3600000).toISOString();
+    const next={...board,matches:[{...fixture,kickoff,scheduledDate:kickoff}]};
+    const updated=new Date(+dueAt+hours*3600000);
+    const changes=plan(next,managed);
+    expect(changes.map(change=>[change.action,change.taskId,change.proposedDueAt])).toEqual([
+      ["RESCHEDULE","task-0",updated.toISOString()],["RESCHEDULE","task-1",updated.toISOString()],
+    ]);
+    expect(changes.map(c=>c.attentionId)).toEqual(plan(board,[]).map(c=>c.attentionId));
+    expect(changes[0]).toMatchObject({expectedDueAt:dueAt.toISOString()});
+    expect(plan(next,managed.map(link=>({...link,dueAt:updated,lastPlannedDueAt:updated})))).toEqual([]);
+    for(const custom of [null,new Date(+dueAt+1),new Date(NaN)]) {
+      expect(plan(next,managed.map(link=>({...link,dueAt:custom})))).toEqual([]);
+    }
+    expect(plan(next,linked)).toEqual([]);
+    expect(planAt(next,managed,new Date(kickoff))).toEqual([]);
+    expect(plan({...next,matches:[{...fixture,kickoff:null}]},managed)).toEqual([]);
+    expect(plan({...next,matches:[{...fixture,kickoff,pitch:"REVIEW",coaching:"UNKNOWN"}]},managed)).toEqual([]);
+  }
+});
