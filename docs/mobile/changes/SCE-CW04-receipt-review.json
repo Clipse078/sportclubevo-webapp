@@ -1,0 +1,12 @@
+{
+  "areas": [
+    "module-review",
+    "membership"
+  ],
+  "impact": "follow-up",
+  "compatibility": "unchanged",
+  "reason": "Internal expense review against the existing supplier register. No UI or native contract change. No new ledger or payment command.",
+  "access": "Own active membership with fresh finance view and admin grants. Exclude claimant from review and enforce separate approval capability. Require the exact clean current version and canonical Workspace read access in addition to server-verified document and bill links. Recheck the exact signed-in membership after the snapshot before returning any data.",
+  "verification": "Thirteen migrated PGlite tests for Workspace revocation, scan and version changes, reviewer separation, denied approval, duplicate evidence across replacement scans, changed inputs, invalid links, malformed approver or closer IDs, inconsistent issue and closure dates and unreconciled payment. No transfers. Receipt capture, allocation, bank matching, signed-in web and native checks outstanding. A migrated fixture replaces only the session membership after the transaction and checks denial and restoration.",
+  "backlog": "CW04, docs/roadmap/SCE-BACKLOG.md on codex/club-workflows-20270101"
+}
