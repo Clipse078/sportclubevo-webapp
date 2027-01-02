@@ -7,6 +7,7 @@ import { currentTeamSeasonWhere } from "@/lib/teams/current-season";
 import { currentTrainerAllocationWhere } from "@/lib/teams/current-trainer-scope";
 import { isKnownKickoffForMatch } from "@/lib/match/kickoff-semantics";
 
+import { currentSeasonRosterPlayerSquadMemberWhere } from "@/lib/teams/player-squad-structural-filter";
 import { homeWeekend } from "./weekend";
 
 const unavailable = () => new Error("Spielübersicht nicht verfügbar.");
@@ -50,6 +51,12 @@ export async function readHomeMatchReadiness(db: Pick<PrismaClient, "$transactio
     // communication-view grant, even when the actor can manage fixtures.
     const showSquad = has(P.PEOPLE_VIEW) && has(P.COMMUNICATION_TEAM_VIEW);
     const activePerson = { tenantId, isActive: true };
+    // Apply the participation reader's structural roster before either cap.
+    // An RSVP describes a response, never medical clearance or attendance.
+    const rosterPlayer = {
+      ...activePerson, isPlayer: true,
+      playerSquadMembers: { some: currentSeasonRosterPlayerSquadMemberWhere(teamSeasonId) },
+    };
     const team = await tx.teamSeason.findFirst({
       where: {
         id: teamSeasonId, teamId, status: "ACTIVE", ...currentTeamSeasonWhere(),
@@ -96,13 +103,13 @@ export async function readHomeMatchReadiness(db: Pick<PrismaClient, "$transactio
         matchSquads: {
           where: { tenantId, teamSeasonId, ...(!showSquad && { id: { in: [] } }) }, take: 2,
           select: { members: {
-            where: { person: { ...activePerson, playerSquadMembers: { some: { teamSeasonId, status: "ACTIVE" } } } },
+            where: { person: rosterPlayer },
             select: { personId: true }, take: MAX_PLAYERS + 1,
           } },
         },
         participationResponses: showSquad ? {
           where: { tenantId, teamSeasonId, eventKind: "MATCH", trainingSessionId: null,
-            person: activePerson, status: "YES" },
+            person: rosterPlayer, status: "YES" },
           select: { personId: true }, take: MAX_PLAYERS + 1,
         } : false,
       },

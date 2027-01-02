@@ -41,7 +41,7 @@ beforeAll(async()=>{
     await db.teamSeason.create({data:{id:"cw02-ts-"+suffix,teamId:id,seasonId:season,displayName:id}});
   }
   for(const id of [coach,"player","other-player","retired"]){
-    await db.person.create({data:{id,tenantId:club,firstName:"Private",lastName:id,userId:id===coach?id:null,isActive:id!=="retired"}});
+    await db.person.create({data:{id,tenantId:club,firstName:"Private",lastName:id,userId:id===coach?id:null,isActive:id!=="retired",isPlayer:id!==coach}});
   }
   await db.trainerTeamMember.create({data:{personId:coach,teamSeasonId:scope.teamSeasonId}});
   await db.playerSquadMember.createMany({data:["player","other-player","retired"].map(personId=>({personId,teamSeasonId:scope.teamSeasonId}))});
@@ -132,6 +132,24 @@ it("renders only the authorised weekend, retains unknown times and flags T−24h
   const coachHtml = renderToStaticMarkup(createElement(HomeMatchSummary, { board: limited, now: weekendAt }));
   expect(coachHtml).not.toMatch(/Zuteilung|Zusage|zugesagt|höchstens|cw02-/);
   expect(coachHtml).toContain("Keine Angabe");
+});
+
+it("matches the participation roster on injury, absence, archive and loss of player status",async()=>{
+  const db=fixture.db;
+  const where={teamSeasonId:scope.teamSeasonId,personId:"player"};
+  try {
+    for (const status of ["INJURED","ABSENT","ARCHIVED","INACTIVE"] as const) {
+      await db.playerSquadMember.updateMany({where,data:{status}});
+      const count=status==="INJURED" || status==="ABSENT" ? 1 : 0;
+      expect((await read()).matches[0].regularSquad).toEqual({selected:count,confirmed:count});
+    }
+    await db.playerSquadMember.updateMany({where,data:{status:"ACTIVE"}});
+    await db.person.update({where:{id:"player"},data:{isPlayer:false}});
+    expect((await read()).matches[0].regularSquad).toEqual({selected:0,confirmed:0});
+  } finally {
+    await db.person.update({where:{id:"player"},data:{isPlayer:true}});
+    await db.playerSquadMember.updateMany({where,data:{status:"ACTIVE"}});
+  }
 });
 
 it("respects live explicit denials even for an otherwise eligible operations user",async()=>{

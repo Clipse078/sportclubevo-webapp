@@ -8,6 +8,6 @@
   "compatibility": "unchanged",
   "reason": "Server-only home weekend panel for an authorised team. No new route, mobile API, write, shared page or navigation. Reference docs/design/targets/SCE-CW02/home-readiness-v1.md.",
   "access": "Own live membership, current season and team, event and team view and either operations management or an active trainer allocation. Field gates for facilities, staff and participation. No notes, addresses or person IDs in returned rows.",
-  "verification": "Seven migrated PGlite scenarios including role-filtered server markup, two local-calendar cases and four task-plan tests. Host integration, authenticated desktop/mobile, native and task persistence still pending.",
+  "verification": "Eight migrated PGlite scenarios including role-filtered server markup, two local-calendar cases and four task-plan tests. Host integration, authenticated desktop/mobile, native and task persistence still pending.",
   "backlog": "CW02, docs/roadmap/SCE-BACKLOG.md on codex/club-workflows-20270101"
 }
