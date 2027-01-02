@@ -33,17 +33,18 @@ export async function reviewCourseAttendance(
     const rights = await readFreshRecordSources(tx, { tenantId, userId, tenantKey: membership.tenant.key });
     if (!rights || ![P.TEAMS_VIEW, P.TRAININGS_VIEW, P.PEOPLE_VIEW].every(key =>
       rights.tenant.includes(key) && !rights.denied.has(key))) throw unavailable();
+    // Match attendance eligibility. A real reschedule retains SCHEDULED.
     const row = await tx.trainingSession.findFirst({
       where: {
-        id: sessionId, tenantId, teamSeasonId, trainingSeriesId, status: { in: ["SCHEDULED", "MOVED"] },
+        id: sessionId, tenantId, teamSeasonId, trainingSeriesId, status: "SCHEDULED",
         teamSeason: { ...currentTeamSeasonWhere(), status: "ACTIVE", team: { tenantId, isActive: true } },
         trainingSeries: { tenantId, teamSeasonId, planningStage: "APPROVED", archivedAt: null },
       },
-      select: { date: true, overrideDate: true, timezone: true, status: true,
+      select: { date: true, overrideDate: true, timezone: true,
         startAt: true, endAt: true, overrideStartAt: true, overrideEndAt: true },
     });
     if (!row || !row.timezone || !!row.overrideStartAt !== !!row.overrideEndAt ||
-        ((row.overrideDate || row.status === "MOVED") && !row.overrideStartAt)) throw unavailable();
+        (row.overrideDate && !row.overrideStartAt)) throw unavailable();
     const start = row.overrideStartAt ?? row.startAt;
     const end = row.overrideEndAt ?? row.endAt;
     if (+end > Date.now() || +end <= +start || zonedDateKey(start, row.timezone) !== lesson.effectiveDay ||

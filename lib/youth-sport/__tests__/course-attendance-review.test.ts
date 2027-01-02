@@ -64,6 +64,22 @@ it("rejects stale dates and cross-scope coordinator, series and team substitutio
     await expect(read()).rejects.toThrow();
   }
 });
+it("reviews a rescheduled lesson only on its effective date and only while actionable", async () => {
+  const sessions = fixture.db.trainingSession, where = { id: "lesson" };
+  const effectiveDay = "2024-10-21";
+  try {
+    await sessions.update({ where, data: { overrideDate: new Date(effectiveDay),
+      overrideStartAt: new Date("2024-10-21T08:00Z"), overrideEndAt: new Date("2024-10-21T09:00Z") } });
+    await expect(read()).rejects.toThrow("Kursnachweise");
+    expect((await read({ effectiveDay }))[0].day).toBe(effectiveDay);
+    for (const status of ["MOVED", "POSTPONED", "CANCELLED", "RECURRENCE_REMOVED"] as const) {
+      await sessions.update({ where, data: { status } });
+      await expect(read({ effectiveDay })).rejects.toThrow("Kursnachweise");
+    }
+  } finally {
+    await sessions.update({ where, data: { status: "SCHEDULED", overrideDate: null, overrideStartAt: null, overrideEndAt: null } });
+  }
+});
 it("withholds a cancelled session and a live permission denial", async () => {
   const db = fixture.db, where = { id: "lesson" };
   await db.trainingSession.update({ where, data: { status: "CANCELLED" } });
