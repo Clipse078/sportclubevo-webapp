@@ -14,7 +14,7 @@ let fixture: Awaited<ReturnType<typeof accessMigratedDatabase>>;
 const club = "cw02-home", other = "cw02-other", season = "cw02-season";
 const manager = "cw02-operations", coach = "cw02-coach", viewer = "cw02-viewer";
 const scope = { teamId:"cw02-a", teamSeasonId:"cw02-ts-a", from:new Date("2027-01-08T00:00:00Z"), until:new Date("2027-01-11T00:00:00Z") };
-const base = { tenantId:club, type:"MATCH" as const, source:"MANUAL" as const, status:"SCHEDULED" as const,
+const base = { tenantId:club, reviewStage:"APPROVED" as const, type:"MATCH" as const, source:"MANUAL" as const, status:"SCHEDULED" as const,
   homeAway:"HOME", title:"Private fixture", startAt:new Date("2027-01-09T12:00:00Z"),
   teamId:scope.teamId, teamSeasonId:scope.teamSeasonId, seasonId:season };
 const auth = (id:string) => ({ id, activeTenantId:club, activeMembershipId:id+"-member" });
@@ -170,6 +170,58 @@ it("limits deadline suggestions to current visible exceptions and keeps unknown 
   expect(html({...missing,pitch:"REVIEW",coaching:"UNKNOWN"})).toContain("Vorschlag: Spielbetrieb");
   expect(html({...missing,pitch:"UNKNOWN",coaching:"UNKNOWN"})).not.toMatch(/Vorschlag|Frist|<time/);
   expect(html({...row,pitch:"ALLOCATED",coaching:"ASSIGNED_UNCONFIRMED"})).not.toContain("Vorschlag");
+});
+
+it("filters before the 32-match limit for assigned coaches, operations and team managers", async () => {
+  const { db } = fixture;
+  const friday = { ...scope, from: new Date("2027-01-15T00:00:00Z"), until: new Date("2027-01-16T00:00:00Z") };
+  const stages = ["DRAFT", "SUBMITTED", "REJECTED"] as const;
+  await db.event.createMany({ data: Array.from({ length: 33 }, (_, i) => ({
+    ...base, id: "hidden-" + i, reviewStage: stages[i % 3], startAt: new Date(Date.UTC(2027, 0, 15, 7, 10 * i)),
+  })) });
+  await db.event.createMany({ data: [
+    { ...base, id: "fri-approved", startAt: new Date("2027-01-15T14:00:00Z") },
+    { ...base, id: "fri-published", reviewStage: "PUBLISHED", startAt: new Date("2027-01-15T16:00:00Z") },
+  ] });
+  const teamManager = "cw02-teams-only";
+  await db.user.create({ data: { id: teamManager, email: teamManager + "@test.invalid",
+    firstName: "Synthetic", lastName: "Manager", passwordHash: "unused" } });
+  await db.tenantMembership.create({ data: { id: teamManager + "-member", userId: teamManager, tenantId: club } });
+  const role = await db.role.create({ data: { key: teamManager, name: teamManager, scope: "TENANT", tenantId: club } });
+  const viewerRole = await db.role.findFirstOrThrow({ where: { tenantId: club, key: viewer } });
+  await db.userRole.createMany({ data: [viewerRole.id, role.id].map(roleId => ({ roleId, userId: teamManager, tenantId: club })) });
+  const grant = await db.permission.upsert({ where: { key: P.TEAMS_MANAGE }, update: {},
+    create: { key: P.TEAMS_MANAGE, name: P.TEAMS_MANAGE, module: "TEAMS", scope: "TENANT", grantableByAdmin: true } });
+  await db.rolePermission.create({ data: { roleId: role.id, permissionId: grant.id } });
+  for (const id of [coach, manager, teamManager]) {
+    session.mockResolvedValue({ user: auth(id) });
+    const board = await read(friday);
+    expect(board.matches.map(m => m.eventId)).toEqual(["fri-approved", "fri-published"]);
+    expect(board.truncated).toBe(false);
+    const html = renderToStaticMarkup(createElement(HomeMatchSummary, { board, now: scope.from }));
+    expect(html.match(/<li /g)).toHaveLength(2);
+    expect(html).not.toMatch(/Nur die ersten|hidden-|Private/);
+  }
+});
+
+it("removes withdrawn dates, suggestions and counts on the next read", async () => {
+  const { db } = fixture;
+  const sunday = { ...scope, from: new Date("2027-01-17T03:00:00Z"), until: new Date("2027-01-18T00:00:00Z") };
+  const render = async () => renderToStaticMarkup(createElement(HomeMatchSummary, {
+    board: await read(sunday), now: sunday.from,
+  }));
+  const empty = await render();
+  const id = "sunday-late";
+  await db.event.create({ data: { ...base, id, reviewStage: "PUBLISHED", startAt: new Date("2027-01-17T12:00:00Z") } });
+  expect(await render()).toContain("Vorschlag");
+  await db.event.update({ where: { id }, data: { reviewStage: "REJECTED" } });
+  for (const actor of [manager, coach]) {
+    session.mockResolvedValue({ user: auth(actor) });
+    const html = await render();
+    expect(html).toBe(empty);
+    expect(html).toContain("keine Heimspiele freigegeben");
+    expect(html).not.toMatch(/Vorschlag|<time|<li |höchstens|Nur die ersten/);
+  }
 });
 
 it("respects live explicit denials even for an otherwise eligible operations user",async()=>{

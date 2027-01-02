@@ -8,6 +8,7 @@ import { currentTrainerAllocationWhere } from "@/lib/teams/current-trainer-scope
 import { isKnownKickoffForMatch } from "@/lib/match/kickoff-semantics";
 
 import { currentSeasonRosterPlayerSquadMemberWhere } from "@/lib/teams/player-squad-structural-filter";
+import { scheduledMemberEventWhere } from "@/lib/events/member-event-visibility";
 import { homeWeekend } from "./weekend";
 
 const unavailable = () => new Error("Spielübersicht nicht verfügbar.");
@@ -81,9 +82,11 @@ export async function readHomeMatchReadiness(db: Pick<PrismaClient, "$transactio
     const { from, until } = "weekendAt" in window ? homeWeekend(window.weekendAt, timeZone) : window;
     // A seasonless import can belong to a different team. Only accept the
     // exact linked team-season or the same explicit team + season pair.
+    // One readiness audience. Neither team nor event management makes this
+    // a draft-planning surface. Filter before pagination and evidence reads.
     const matches = await tx.event.findMany({
       where: {
-        tenantId, teamId, type: "MATCH", status: "SCHEDULED", homeAway: "HOME",
+        tenantId, teamId, type: "MATCH", homeAway: "HOME", ...scheduledMemberEventWhere(),
         startAt: { gte: from, lt: until },
         OR: [
           { teamSeasonId, seasonId: team.seasonId },

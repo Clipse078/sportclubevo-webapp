@@ -40,7 +40,7 @@ export function HomeMatchSummary({ board, now }: { board: Board; now: Date }) {
   return (
     <section aria-label="Heimspiele am Wochenende" className="min-w-0 space-y-3">
       <h2 className="text-lg font-semibold">Heimspiele am Wochenende</h2>
-      {!matches.length ? <p>Von Freitag bis Sonntag sind keine Heimspiele geplant.</p> : <>
+      {!matches.length ? <p>Für dieses Wochenende sind keine Heimspiele freigegeben.</p> : <>
         {truncated && <p role="status">Nur die ersten {matches.length} Heimspiele werden angezeigt.</p>}
         <ol className="divide-y divide-[var(--border)]">
           {matches.map(match => {
