@@ -1,1 +1,9 @@
-{"areas":["module-review"],"impact":"follow-up","compatibility":"unchanged","reason":"Internal trial window validation only. No API, queue update or enrolment.","access":"Only server-projected team and tenant rows. Guardian authority and active series must be rechecked by the future transaction adapter.","verification":"Synthetic checks for expiry, scope, cancellation, rescheduling and duplicate choices. Signed-in, native and transactional tests pending.","backlog":"CW03 in codex/club-workflows-20270101 docs/roadmap/SCE-BACKLOG.md"}
+{
+  "areas":["module-review","schedule"],
+  "impact":"follow-up",
+  "compatibility":"unchanged",
+  "reason":"Read-only coordinator preview for two selected trial sessions. No registration or queue transition, invitation, seat reservation or public endpoint.",
+  "access":"Own current membership with live registration edit, team and training view. Require the same club, active team-season and approved active series. Withhold names, private intake and internal terms.",
+  "verification":"Four migrated local database cases cover scope, changes of approval, season bounds and revocation. Five window tests cover date and choice rules. Authenticated UI, guardian authority, atomic seat reservation and native QA remain open.",
+  "backlog":"CW03 in codex/club-workflows-20270101 docs/roadmap/SCE-BACKLOG.md"
+}
