@@ -1,4 +1,5 @@
 "use client";
+import { ScheduleHeadings } from "./ScheduleHeadings";
 import { ActivityIcon } from "./ActivityIcon";
 import { TournamentGrid, TEAMS_PER_PAGE } from "./TournamentGrid";
 import cup from "../preview/ExampleSchedule.module.css";
@@ -2414,6 +2415,7 @@ export function InfoboardScreen1({
           </div>
         ) : (
           <>
+            <div className={cup.liveHeading}><ScheduleHeadings /></div>
             <InfoboardPageRotator
               intervalMs={12_000}
               contentKey={paginationContentKey}

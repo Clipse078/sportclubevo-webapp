@@ -2784,25 +2784,25 @@
 
 /* Board 1 only. The example and real feed inherit the same palette. */
 .root[data-theme] {
-  --day-ink: #f2f6ff;
-  --day-muted: #c2d2e6;
-  --day-rule: #b6d1f170;
-  --day-tile: linear-gradient(125deg, #122f54, #0b213d);
-  --day-room: #9edaff;
-  --day-training: #83ceff;
-  --day-match: #80e5ae;
-  --day-cup: #ffd164;
+  --day-ink: #f2f6fc;
+  --day-muted: #a1b4c9;
+  --day-rule: #c0d7f417;
+  --day-tile: #11243b;
+  --day-room: #b4c9df;
+  --day-training: #8fafd0;
+  --day-match: #78bfa4;
+  --day-cup: #d8b878;
   --studio-time: var(--day-tile);
 }
 .root[data-theme="light"] {
-  --day-ink: #10203e;
-  --day-muted: #384b61;
-  --day-rule: #254d7638;
-  --day-tile: linear-gradient(125deg, #f4f8fb, #e5eff6);
-  --day-room: #24618b;
-  --day-training: #114d89;
-  --day-match: #09683e;
-  --day-cup: #895800;
+  --day-ink: #12233a;
+  --day-muted: #53687f;
+  --day-rule: #12345217;
+  --day-tile: #f1f5f9;
+  --day-room: #24486b;
+  --day-training: #406e9c;
+  --day-match: #327b62;
+  --day-cup: #926b28;
   --ib-page-bg: #fff;
 }
 .root[data-theme] .eventList {
@@ -2824,7 +2824,7 @@
 .root[data-theme] .eventList .eventCard .cardTimeZone {
   background: var(--day-tile) !important;
   border: 0;
-  border-radius: 1.15vw;
+  border-radius: .85vw;
   margin-right: .95vw;
 }
 .root[data-theme] .eventList .eventTime {
@@ -2844,7 +2844,7 @@
   background: transparent !important;
   border-color: transparent !important;
   color: var(--day-ink);
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: .04em;
 }
 .root[data-theme] .eventList .venueSemanticLabel[data-semantic-label="TRAINING"] { color: var(--day-training) !important; }
@@ -2879,13 +2879,7 @@
   text-align: left;
   padding-inline: 0;
 }
-/* Retain the extra allocation space for grouped rooms and home/away roles. */
-.root[data-theme] .eventList .eventCard:is([data-type="MATCH"], [data-type="TOURNAMENT"], :has([data-dressing-room-count])) {
-  --ib-zone-time: 20%;
-  --ib-zone-event: 39%;
-  --ib-zone-room: 19%;
-  --ib-zone-pitch: 22%;
-}
+
 
 .root[data-testid="infoboard-screen1-root"][data-theme="light"] :is([data-testid="weather-zone"], [data-testid="header-date-zone"]) {
   background: transparent;
@@ -2900,4 +2894,21 @@
   vertical-align: middle;
   margin-inline-end: .4em;
   flex-shrink: 0;
+}
+
+.root[data-theme] .main {
+  background: #0b192a;
+}
+.root[data-theme="light"] .main { background: #fbfcfe; }
+.root[data-theme] .eventList .eventTime { font-weight: 600; }
+.root[data-theme] .eventList .eventEndTime { color: var(--day-muted); }
+.root[data-theme] .eventList .venueSemanticLabel:is([data-event-type="KABINE"], [data-event-type="PLATZ"]) {
+  display: none !important;
+}
+.root[data-theme] .eventList :is(.trainingMatrixCell, .trainingMatrixHeaders > span, .cardEventZone, .cardDressingRoomZone, .cardPitchZone, .cardTimeZone) {
+  border-inline-color: transparent !important;
+}
+.root[data-theme] .eventList .venueSemanticLabel > svg {
+  width: 1.275em;
+  height: 1.275em;
 }
