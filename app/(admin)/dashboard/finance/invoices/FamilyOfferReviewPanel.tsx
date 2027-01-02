@@ -1,0 +1,143 @@
+"use client";
+
+import { useEffect, useId, useRef, useState } from "react";
+import { PersonAvatar } from "@/components/shared/PersonAvatar";
+import { SwitchThumb } from "@/components/ui/SwitchToggle";
+import { money } from "@/lib/finance/invoicing/model";
+import {
+  initialFamilyOfferControls, familyOfferLabel, parseFamilyOfferDraft,
+  type FamilyOfferControls, type FamilyOfferDraftInput,
+} from "@/lib/finance/invoicing/family-offer-policy-draft";
+import { familyOfferReviewContext, previewCombinedFamilyOffers } from "./family-offer-actions";
+import styles from "./invoices.module.css";
+
+type Member=FamilyOfferDraftInput["members"][number];
+type Context=Awaited<ReturnType<typeof familyOfferReviewContext>>;
+type Response=Awaited<ReturnType<typeof previewCombinedFamilyOffers>>;
+
+export function FamilyOfferReviewPanel({tenantId,seasonLabel,members}:{tenantId:string;seasonLabel:string;members:readonly Member[]}){
+  return <ScopedReview key={JSON.stringify([tenantId,seasonLabel,members])} tenantId={tenantId} seasonLabel={seasonLabel} members={members}/>;
+}
+
+function ScopedReview({tenantId,seasonLabel,members}:{tenantId:string;seasonLabel:string;members:readonly Member[]}){
+  const id=useId();
+  const [controls,setControls]=useState(initialFamilyOfferControls);
+  const [loaded,setLoaded]=useState<{key:string;value:Context}|null>(null);
+  const [retry,setRetry]=useState(0);
+  const scopeKey=JSON.stringify([tenantId,seasonLabel,retry]);
+  const context=loaded?.key===scopeKey?loaded.value:null;
+  const [pending,setPending]=useState<"quote"|null>(null);
+  const [result,setResult]=useState<{key:string;response:Response}|null>(null);
+  const inFlight=useRef(false);
+  useEffect(()=>{
+    let current=true;
+    void familyOfferReviewContext(tenantId,seasonLabel).then(value=>{
+      if(current){setLoaded({key:scopeKey,value});if(value.ok)setControls(initialFamilyOfferControls);}
+    },()=>{if(current)setLoaded({key:scopeKey,value:{ok:false,error:"Tarifstand nicht verfügbar."}});});
+    return ()=>{current=false;};
+  },[tenantId,seasonLabel,scopeKey]);
+
+  const input:FamilyOfferDraftInput|null=context?.ok?{
+    season:context.season,expectedTariffUpdatedAt:context.tariffUpdatedAt,members,controls,
+  }:null;
+  const requestKey=JSON.stringify([scopeKey,input]);
+  let valid=false;
+  if(input)try{parseFamilyOfferDraft(input);valid=true;}catch{/* invalid controls stay editable */}
+  const current=result?.key===requestKey?result.response:null;
+  const quote=current?.ok&&current.value.kind==="STAFF_REHEARSAL_ONLY"&&current.value.canIssue===false&&
+    current.value.season===input?.season&&current.value.tariffUpdatedAt===input?.expectedTariffUpdatedAt?current.value:null;
+
+  function update<K extends keyof FamilyOfferControls>(key:K,value:FamilyOfferControls[K]){
+    setControls(previous=>({...previous,[key]:value}));
+    setResult(null);
+  }
+  function reload(){
+    setLoaded(null);setResult(null);setRetry(attempt=>attempt+1);
+  }
+  async function calculate(){
+    if(!input||!valid||inFlight.current)return;
+    inFlight.current=true;setPending("quote");setResult(null);
+    const key=requestKey;
+    try{const response=await previewCombinedFamilyOffers(tenantId,input);setResult({key,response});}
+    catch{setResult({key,response:{ok:false,error:"Berechnung fehlgeschlagen. Bitte erneut prüfen."}});}
+    finally{inFlight.current=false;setPending(null);}
+  }
+  function toggle(key:"percentEnabled"|"fixedEnabled"|"capEnabled",label:string){
+    const toggleId=id+"-"+key;
+    return <div className="flex items-center justify-between gap-2">
+      <label htmlFor={toggleId}>{label}</label>
+      <SwitchThumb id={toggleId} aria-label={label} checked={controls[key]} onChange={value=>update(key,value)}/>
+    </div>;
+  }
+  function number(key:"secondPercent"|"laterPercent"|"fixedChf"|"capChf",label:string,kind:"percent"|"money"){
+    return <label>{label}<input inputMode={kind==="money"?"decimal":"numeric"} value={controls[key]} maxLength={12}
+      onChange={event=>update(key,event.target.value)} aria-label={label}/></label>;
+  }
+  return <section aria-label="Kombinierte Familienangebote" className="grid min-w-0 gap-4 rounded-xl border border-[var(--border)] p-3 sm:p-4">
+    <div className={styles.bar}><h3 className="font-semibold">Rabattangebote vergleichen</h3><span>Nur Vorschau</span></div>
+    <p>Vergleichen Sie die Angebote für die ausgewählten Mitglieder. Die Vorschau speichert keine Einstellungen und erstellt keine Rechnungen.</p>
+    {!context?<p role="status">Tarifstand wird geprüft …</p>:!context.ok?<div role="alert" className="grid gap-2"><p>{context.error}</p><button type="button" onClick={reload}>Erneut prüfen</button></div>
+      :<div className={styles.bar}><span>Saison {context.season} · {members.length} Mitglieder</span><button type="button" onClick={reload} disabled={pending!==null}>Tarifstand neu laden</button></div>}
+    <fieldset disabled={!context?.ok||pending!==null} className="grid min-w-0 gap-3">
+      <legend className="sr-only">Rabatt-Einstellungen</legend>
+      <div className="grid gap-2 rounded-lg border border-[var(--border)] p-3">
+        {toggle("percentEnabled","Prozentualer Geschwisterrabatt")}
+        {controls.percentEnabled&&<div className={styles.grid}>{number("secondPercent","2. Platz (%)","percent")}{number("laterPercent","Ab 3. Platz (%)","percent")}</div>}
+      </div>
+      <div className="grid gap-2 rounded-lg border border-[var(--border)] p-3">
+        {toggle("fixedEnabled","Fester Geschwisterrabatt")}
+        {controls.fixedEnabled&&<div className={styles.grid}>{number("fixedChf","Ab 2. Platz (CHF)","money")}
+          {controls.percentEnabled&&<label>Mit Prozenten kombinieren<select value={controls.fixedMode} onChange={event=>update("fixedMode",event.target.value as FamilyOfferControls["fixedMode"])}>
+            <option value="alternative">Besseres Angebot wählen</option><option value="additional">Zusätzlich nach Prozenten</option>
+          </select></label>}</div>}
+      </div>
+      <div className="grid gap-2 rounded-lg border border-[var(--border)] p-3">
+        {toggle("capEnabled","Familienobergrenze")}
+        {controls.capEnabled&&<div className={styles.grid}>{number("capChf","Maximaler Beitrag (CHF)","money")}
+          <label>Reihenfolge<select value={controls.capOrder} onChange={event=>update("capOrder",event.target.value as FamilyOfferControls["capOrder"])}>
+            <option value="after">Nach Geschwisterrabatten</option><option value="before">Vor Geschwisterrabatten</option>
+          </select></label></div>}
+      </div>
+    <label>Vorschau aufteilen<select value={controls.grouping} onChange={event=>update("grouping",event.target.value as FamilyOfferControls["grouping"])}>
+      <option value="combined">Eine gemeinsame Rechnung</option><option value="separate">Eine Rechnung je Mitglied</option>
+    </select></label>
+    </fieldset>
+    <p>Der höchste Beitrag zählt zuerst. Für Zusatzpositionen gibt es keinen Rabatt. Die Aufteilung ändert die Gesamtersparnis nicht.</p>
+    {input&&!valid&&<p role="status">Mitglieder, Beitragsklassen und Rabattwerte vollständig prüfen.</p>}
+    <div className={styles.actions}><button type="button" className={styles.primary} disabled={!valid||pending!==null} onClick={calculate}>{pending==="quote"?"Berechnung läuft …":"Angebote berechnen"}</button></div>
+    {current&&!current.ok&&<p role="alert">{current.error}</p>}
+    {quote&&<div className="grid min-w-0 gap-4" aria-live="polite">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        {[
+          ["Brutto",quote.quote.grossMinor],["Ersparnis",quote.quote.savingsMinor],["Gesamtbetrag",quote.quote.totalMinor],
+        ].map(([label,amount])=><div key={label} className="rounded-lg bg-[var(--surface-2)] p-3"><small>{label}</small><strong className="block text-lg tabular-nums">{money(Number(amount))}</strong></div>)}
+      </div>
+      <div className="grid gap-2"><h4 className="font-semibold">Berechnete Angebote</h4>
+        {!quote.quote.applied.length&&<p>Keine Rabattangebote aktiviert.</p>}
+        {quote.quote.applied.map(step=><div key={step.stepId} className="rounded-lg border border-[var(--border)] p-3">
+          {step.alternatives.map(offer=><div key={offer.offerId} className={styles.bar}><span>{familyOfferLabel[offer.offerId]??"Angebot"}{step.selectedOfferId===offer.offerId?" · Gewählt":""}</span><strong>{money(offer.amountMinor)}</strong></div>)}
+          {!step.selectedOfferId&&<small>Keine weitere Ersparnis.</small>}
+        </div>)}
+      </div>
+      <div className="grid gap-2"><h4 className="font-semibold">Beiträge pro Mitglied</h4>
+        {quote.quote.rows.map(row=><div key={row.key} className="grid gap-2 rounded-lg border border-[var(--border)] p-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+          <div className="flex min-w-0 items-center gap-2"><PersonAvatar name={row.name} size={32}/><div className="min-w-0"><strong>{row.name}</strong><small>{row.tariff}{row.rank===null?"":" · Platz "+row.rank}</small></div></div>
+          <strong className="tabular-nums">{money(row.totalMinor)}</strong>
+          <dl className="grid gap-1 sm:col-span-2">
+            <div className={styles.bar}><dt>Beitrag</dt><dd>{money(row.duesMinor)}</dd></div>
+            {row.reductions.map(reduction=><div key={reduction.stepId} className={styles.bar}><dt>{familyOfferLabel[reduction.offerId]??"Rabatt"}</dt><dd>−{money(reduction.amountMinor)}</dd></div>)}
+            {row.excluded.map(extra=><div key={extra.tariff} className={styles.bar}><dt>{extra.tariff} · Zusatz</dt><dd>{money(extra.amountMinor)}</dd></div>)}
+          </dl>
+        </div>)}
+      </div>
+      <div className="grid gap-2"><h4 className="font-semibold">Vorgeschlagene Rechnungen</h4>
+        {quote.groups.map((group,index)=><div key={group.key} className="rounded-lg border border-[var(--border)] p-3">
+          <div className={styles.bar}><span>Rechnung {index+1} · {group.items.length} Mitglieder</span><strong>{money(group.amountMinor)}</strong></div>
+          {group.blocked&&<p role="alert">Rechnungsgrenze überschritten. Aufteilung prüfen.</p>}
+          <p>{group.items.map(item=>item.name).join(", ")}</p>
+        </div>)}
+        <p>Empfängerberechtigung und Freigabe sind separat erforderlich. Diese Vorschau kann nicht fakturiert werden.</p>
+      </div>
+    </div>}
+  </section>;
+}
