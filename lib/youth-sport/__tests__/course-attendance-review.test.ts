@@ -102,6 +102,23 @@ it("checks the last occupied local instant and original series bounds after an o
     await db.trainingSession.update({where,data:{overrideDate:null,overrideStartAt:null,overrideEndAt:null}});
   }
 });
+it("withholds the lesson if either series archive marker is set or approval is withdrawn", async () => {
+  const series = fixture.db.trainingSeries;
+  const where = { id: lesson.trainingSeriesId };
+  const baseline = { status:"ACTIVE", archivedAt:null, planningStage:"APPROVED" } as const;
+  try {
+    for (const change of [
+      {archivedAt:new Date("2024-11-02")}, {planningStage:"DRAFT"}, {status:"ARCHIVED"},
+    ] as const) {
+      await series.update({where, data:{...baseline, ...change}});
+      await expect(read()).rejects.toThrow("Kursnachweise nicht verfügbar");
+    }
+  } finally {
+    await series.update({where, data:baseline});
+  }
+  expect((await read())[0].count).toBe(2);
+});
+
 it("withholds a cancelled session and a live permission denial", async () => {
   const db = fixture.db, where = { id: "lesson" };
   await db.trainingSession.update({ where, data: { status: "CANCELLED" } });

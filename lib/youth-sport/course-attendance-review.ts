@@ -38,7 +38,7 @@ export async function reviewCourseAttendance(
       where: {
         id: sessionId, tenantId, teamSeasonId, trainingSeriesId, status: "SCHEDULED",
         teamSeason: { ...currentTeamSeasonWhere(), status: "ACTIVE", team: { tenantId, isActive: true } },
-        trainingSeries: { tenantId, teamSeasonId, planningStage: "APPROVED", archivedAt: null },
+        trainingSeries: { tenantId, teamSeasonId, planningStage: "APPROVED", archivedAt: null, status: { not: "ARCHIVED" } },
       },
       select: { date: true, overrideDate: true, timezone: true,
         trainingSeries: { select: { validFrom: true, validUntil: true } },
