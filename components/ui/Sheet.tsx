@@ -60,7 +60,13 @@ export function Sheet({
   });
 
   function handlePanelKeyDown(e: KeyboardEvent<HTMLDivElement>) {
-    if (e.key === "Escape") e.stopPropagation();
+    if (e.key !== "Escape") return;
+    // As with Dialog, the panel stops Escape before the document listener.
+    // Only the focused sheet handles it; nested controls may consume it first.
+    e.stopPropagation();
+    if (e.defaultPrevented || e.nativeEvent.isComposing) return;
+    e.preventDefault();
+    onClose();
   }
 
   return (

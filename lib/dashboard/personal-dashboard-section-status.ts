@@ -1,8 +1,8 @@
 /**
  * Loads personal-dashboard sections and maps results to explicit outcomes.
  *
- * Read-model path: programme, work, and secondary sections share one cached
- * `getPersonalCommandCenterData` call per request — not independent network fetches.
+ * Read-model path: programme and work sections share one cached
+ * `getPersonalCommandCenterData` core call per request. Secondary reads run independently.
  * Legacy path: programme and work sections load independently (parallel Suspense).
  */
 import type { ProgrammeFeedGroup } from "@/lib/personal-agenda/programme-feed-groups";

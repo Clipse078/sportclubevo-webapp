@@ -3353,6 +3353,15 @@ jobs:
             components/admin/dashboard/__tests__/dashboard-workspace-preparation.test.tsx \
             components/admin/dashboard/__tests__/personal-dashboard-route-content.test.tsx \
             components/sce/route-loading/__tests__/initial-route-content.test.tsx \
+            components/admin/dashboard/__tests__/dashboard-secondary-streaming.test.tsx \
+            components/admin/dashboard/__tests__/dashboard-shared-context.test.ts \
+            components/admin/dashboard/__tests__/dashboard-live-authority.test.tsx \
+            components/ui/dashboard/__tests__/PersonalQuickAccess.test.tsx \
+            components/ui/__tests__/Sheet.keyboard.test.tsx \
+            components/ui/__tests__/Dialog.responsive.test.tsx \
+            lib/dashboard/__tests__/first-visit.test.ts \
+            components/admin/dashboard/__tests__/dashboard-sce-visual-05-cockpit.test.ts \
+            components/admin/dashboard/__tests__/dashboard-sce-visual-06-polish.test.ts \
             components/admin/dashboard/__tests__/dashboard-sce-visual-07-cd-reference.test.ts \
             lib/dashboard/__tests__/personal-dashboard-loading.test.ts \
             lib/nav/__tests__/sce-perf-02-navigation-route-loading.test.ts \
@@ -3377,7 +3386,7 @@ jobs:
             lib/facilities/__tests__/queries.test.ts \
             lib/tenant-runtime/__tests__/standard-date-formatter.test.ts \
             'app/(admin)/dashboard/__tests__/superadmin-shell-01b-dashboard-routing.test.tsx'
-          node -e 'const r=require(process.argv[1]); if(r.numPassedTests!==278 || r.numTotalTests!==278 || !r.success)process.exit(1)' "$output"
+          node -e 'const r=require(process.argv[1]); if(r.numPassedTests!==329 || r.numTotalTests!==329 || !r.success)process.exit(1)' "$output"
 
   adaptive-navigation-authenticated:
     if: >-

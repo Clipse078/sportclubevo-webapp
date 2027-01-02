@@ -21,8 +21,8 @@ describe("SCE-VISUAL-07 — /dashboard ClubDevelopmentOverview reference", () =>
   it("pairs agenda with tasks and priorities with shortcuts", () => {
     const center = read("components/admin/dashboard/ClubDashboardCommandCenter.tsx");
     expect(center).toContain('data-sce-dashboard-layout="personal-day"');
-    // The concurrent loaders now return resolved nodes rather than individual
-    // async JSX components. Verify both the correct pairing and mobile order.
+    // Primary loaders resolve concurrently; the fourth slot constructs its
+    // own Suspense boundary. Verify the real trace locations and column order.
     const concurrent = center.match(/const \[programme, tasks, attention, quickAccess\] = await Promise\.all\(\[([\s\S]*?)\]\);/);
     expect(concurrent).not.toBeNull();
     expect([...concurrent![1].matchAll(/runWithSceHotfixLogin01Trace\("([^"]+)", \(\) => (\w+)\(props\)\)/g)].map(([, step, loader]) => [step, loader])).toEqual([
@@ -31,6 +31,11 @@ describe("SCE-VISUAL-07 — /dashboard ClubDevelopmentOverview reference", () =>
       ["workspace-attention", "loadClubDashboardAttentionSectionAsyncNode"],
       ["workspace-quickaccess", "loadClubDashboardQuickAccessSectionAsyncNode"],
     ]);
+    expect(concurrent![1]).toContain("loadClubDashboardQuickAccessSectionAsyncNode(props)");
+    const shortcuts = read("components/admin/dashboard/sections/ClubDashboardQuickAccessSectionAsync.tsx");
+    expect(shortcuts).toContain('<Suspense fallback={<PersonalDashboardSectionPendingFallback mode="quick-access" />}');
+    expect(shortcuts).toContain('<DashboardShortcuts {...props} />');
+    expect(shortcuts).toContain('runWithSceHotfixLogin01Trace("quickaccess-content", () => loadShortcutContent(props))');
     const columns = [...center.matchAll(/<div className="contents [^"]+">\s*<div className="([^"]+)">\s*\{(\w+)\}\s*<\/div>\s*<div className="([^"]+)">\s*\{(\w+)\}\s*<\/div>\s*<\/div>/g)];
     expect(columns.map(([, firstClass, first, secondClass, second]) => ({ first, second, firstOrder: firstClass.match(/\border-\d\b/)?.[0], secondOrder: secondClass.match(/\border-\d\b/)?.[0] }))).toEqual([
       { first: "programme", second: "tasks", firstOrder: "order-2", secondOrder: "order-3" },

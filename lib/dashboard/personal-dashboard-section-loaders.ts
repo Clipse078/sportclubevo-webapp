@@ -177,6 +177,9 @@ export async function loadPersonalDashboardWorkSection(ctx: PersonalDashboardSec
 export async function loadPersonalDashboardSecondarySection(
   ctx: PersonalDashboardSectionContext,
 ) {
+  if (ctx.actor && ctx.actor.tenantId !== ctx.tenantId) {
+    throw new Error("Secondary dashboard actor tenant mismatch");
+  }
   // Both modes use one live, actor-scoped read. Do not resolve the primary
   // projection again or pull secondary content into the initial grid.
   return loadSecondarySnapshotSafe({
