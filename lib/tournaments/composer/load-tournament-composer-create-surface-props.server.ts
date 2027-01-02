@@ -74,13 +74,20 @@ export async function loadTournamentComposerCreateSurfaceProps(input: {
   tenantClubName: string;
   tenantLogoUrl: string | null;
 }, sharedReads?: ComposerSharedReads): Promise<TournamentComposerCreateSurfaceProps> {
-  const policy = createPlanningAuthorizationPolicy(prisma);
+  const teamRead = sharedReads?.eventTeamRows(input.tenantId, input.userId, "tournament") ??
+    createPlanningAuthorizationPolicy(prisma)
+      .getWritableTeamIds({ userId: input.userId, tenantId: input.tenantId }, "tournament")
+      .then(ids => ids.length ? prisma.team.findMany({
+        where: { tenantId: input.tenantId, id: { in: ids }, isActive: true },
+        select: { id: true, name: true, shortName: true, alternativeName: true, ageGroup: true, genderGroup: true },
+        orderBy: { name: "asc" },
+      }) : []);
 
-  const [facilities, writableTeamIds, seasons, operationalDurationPolicy, effectiveGovernance] =
+  const [facilities, teamRows, seasons, operationalDurationPolicy, effectiveGovernance] =
     await Promise.all([
       sharedReads?.facilities(input.tenantId) ?? getFacilitiesForTenant(input.tenantId),
-      policy.getWritableTeamIds({ userId: input.userId, tenantId: input.tenantId }, "tournament"),
-      prisma.season.findMany({
+      teamRead,
+      sharedReads?.eventSeasons(input.tenantId) ?? prisma.season.findMany({
         orderBy: { startDate: "desc" },
         select: { id: true, key: true, name: true, isActive: true },
       }),
@@ -89,21 +96,6 @@ export async function loadTournamentComposerCreateSurfaceProps(input: {
     ]);
 
   const activeSeason = seasons.find((s) => s.isActive) ?? seasons[0];
-  const teamRows =
-    writableTeamIds.length > 0
-      ? await prisma.team.findMany({
-          where: { tenantId: input.tenantId, id: { in: [...writableTeamIds] }, isActive: true },
-          select: {
-            id: true,
-            name: true,
-            shortName: true,
-            alternativeName: true,
-            ageGroup: true,
-            genderGroup: true,
-          },
-          orderBy: { name: "asc" },
-        })
-      : [];
 
   return {
     activeSeasonId: activeSeason?.id ?? "",

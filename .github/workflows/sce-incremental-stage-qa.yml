@@ -3377,7 +3377,7 @@ jobs:
             lib/facilities/__tests__/queries.test.ts \
             lib/tenant-runtime/__tests__/standard-date-formatter.test.ts \
             'app/(admin)/dashboard/__tests__/superadmin-shell-01b-dashboard-routing.test.tsx'
-          node -e 'const r=require(process.argv[1]); if(r.numPassedTests!==275 || r.numTotalTests!==275 || !r.success)process.exit(1)' "$output"
+          node -e 'const r=require(process.argv[1]); if(r.numPassedTests!==278 || r.numTotalTests!==278 || !r.success)process.exit(1)' "$output"
 
   adaptive-navigation-authenticated:
     if: >-

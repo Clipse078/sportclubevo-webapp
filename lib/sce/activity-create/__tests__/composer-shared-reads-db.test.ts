@@ -10,9 +10,12 @@ import { createComposerGovernanceReads } from "../composer-governance-reads.serv
 import { loadSceActivityCreateSurfaceBundle } from "../load-activity-create-surface-bundle.server";
 import { resolvePersonEffectiveActivityGovernance } from "@/lib/sce/activity-governance/persistence/resolve-person-effective-governance";
 import { resolvePersonIdForUser } from "@/lib/sce/activity-governance/persistence/resolve-person-id";
+import { loadMatchComposerCreateSurfaceProps } from "@/lib/matchcenter/composer/load-match-composer-create-surface-props.server";
+import { loadTournamentComposerCreateSurfaceProps } from "@/lib/tournaments/composer/load-tournament-composer-create-surface-props.server";
+import { createPlanningAuthorizationPolicy } from "@/lib/planning/planning-authorization-policy";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 
-const state = vi.hoisted(() => ({ db: null as PrismaClient | null, facilities: 0, durations: 0, persons: 0, policies: 0, overrides: 0 }));
+const state = vi.hoisted(() => ({ db: null as PrismaClient | null, facilities: 0, durations: 0, persons: 0, policies: 0, overrides: 0, teams: 0, seasons: 0 }));
 // The authenticated menu builder supplies the validated session. The bundle
 // must never call a second session decoder when this context is present.
 vi.mock("@/auth", () => ({ auth: () => { throw new Error("unexpected repeated session read"); } }));
@@ -37,6 +40,13 @@ function session(tenantId: string, userId = tenantId + "-user", permissionKeys =
 beforeAll(async () => {
   fixture = await accessDatabase();
   const db = fixture.db;
+  await db.permission.create({ data: {
+    id: "composer-events", key: PERMISSIONS.EVENTS_MANAGE, name: "Manage events", module: "EVENTS",
+  } });
+  await db.season.createMany({ data: [
+    { id: "composer-old", key: "composer-old", name: "Old", startDate: new Date("2025-07-01"), endDate: new Date("2026-06-30"), isActive: false },
+    { id: "composer-current", key: "composer-current", name: "Current", startDate: new Date("2026-07-01"), endDate: new Date("2027-06-30"), isActive: true },
+  ] });
   for (const [index, tenantId] of tenants.entries()) {
     await db.tenant.create({ data: { id: tenantId, key: tenantId, name: tenantId } });
     await db.user.create({ data: { id: tenantId + "-user", email: tenantId + "@fixture.invalid",
@@ -44,6 +54,20 @@ beforeAll(async () => {
     await db.tenantMembership.create({ data: { id: tenantId + "-membership", tenantId, userId: tenantId + "-user" } });
     await db.person.create({ data: { id: tenantId + "-person", firstName: "Fixture", lastName: "Person",
       tenantId, userId: tenantId + "-user" } });
+    await db.role.create({ data: { id: tenantId+"-role", key: tenantId+"-role", name: "Fixture role", tenantId, scope: "TENANT" } });
+    await db.rolePermission.create({ data: { roleId: tenantId+"-role", permissionId: "composer-events" } });
+    await db.orgUnit.createMany({ data: ["scope", "other"].map(key => ({
+      id: tenantId+"-"+key, tenantId, key, name: key,
+    })) });
+    await db.userRole.create({ data: { tenantId, userId: tenantId+"-user", roleId: tenantId+"-role",
+      orgUnitId: index ? tenantId+"-scope" : null, scopeMode: index ? "THIS_ORG_UNIT" : null,
+    } });
+    await db.team.createMany({ data: ["scope", "other", "inactive"].map((key, i) => ({
+      id: tenantId+"-team-"+key, tenantId, name: key, slug: key, category: "JUNIOREN" as const,
+      orgUnitId: tenantId+"-"+(i === 1 ? "other" : "scope"), isActive: i !== 2,
+      shortName: "E"+(i+1), alternativeName: "Junioren E"+(i+1),
+    })) });
+
     for (const kind of kinds) {
       const id = tenantId + "-" + kind;
       await db.sceActivityGovernanceTypeConfig.create({ data: { id, tenantId, activityType: kind,
@@ -75,6 +99,8 @@ beforeAll(async () => {
     code:"foreign-link", name:"Foreign synthetic resource", type:"OTHER",
   } });
   state.db = db.$extends({ query: {
+    team: { findMany({args,query}) { state.teams++; return query(args); } },
+    season: { findMany({args,query}) { state.seasons++; return query(args); } },
     person: { findFirst({args,query}) { state.persons++; return query(args); } },
     sceActivityGovernanceTypeConfig: { findMany({args,query}) { state.policies++; return query(args); } },
     sceActivityGovernanceCreatorPolicy: { findFirst({args,query}) { state.overrides++; return query(args); } },
@@ -231,4 +257,70 @@ it("uses the validated menu actor in the real composer bundle and does not read 
   });
   expect([result.trainingComposer, result.matchComposer, result.tournamentComposer]).toEqual([null, null, null]);
   expect(counts().map((value, index) => value - before[index])).toEqual([1, 1, 1, 1, 0]);
+});
+
+
+it("shares only canonical event picker scope and season projection with exact per-kind payload parity", async () => {
+  const measure = async (tenantId: string, shared: boolean) => {
+    const actor = {userId: tenantId+"-user", session: session(tenantId)};
+    const input = { tenantId, userId: actor.userId, tenantClubName: "Fixture", tenantLogoUrl: null };
+    const a = createComposerSharedReads(tenantId, actor);
+    // The predecessor already shares facilities, durations and governance.
+    // Split only the event picker and seasons to isolate this batch's change.
+    const separate = createComposerSharedReads(tenantId, actor);
+    const b = shared ? a : { ...a, eventTeamRows: separate.eventTeamRows, eventSeasons: separate.eventSeasons };
+    const before = [state.teams, state.seasons];
+    const start = performance.now();
+    const [match, tournament] = await Promise.all([
+      loadMatchComposerCreateSurfaceProps(input, a), loadTournamentComposerCreateSurfaceProps(input, b),
+    ]);
+    expect([state.teams-before[0], state.seasons-before[1]]).toEqual(shared ? [2,1] : [4,2]);
+    return { result: {match, tournament}, ms: performance.now()-start };
+  };
+  const baseline: number[] = [], candidate: number[] = [];
+  for (let i=0; i<16; i++) {
+    const tenantId = tenants[i%2], first = i%4<2;
+    const a = first ? await measure(tenantId,false) : await measure(tenantId,true);
+    const b = first ? await measure(tenantId,true) : await measure(tenantId,false);
+    expect(a.result).toEqual(b.result);
+    const expected = (i%2 ? ["scope"] : ["other","scope"]).map(key=>tenantId+"-team-"+key);
+    expect(a.result.match.teamOptions.map(t=>t.id)).toEqual(expected);
+    expect(a.result.tournament.teamOptions.map(t=>t.id)).toEqual(expected);
+    expect(a.result.match.teamOptions.every(t=>Object.keys(t).sort().join(",")==="ageGroup,genderGroup,id,name")).toBe(true);
+    expect(a.result.tournament.teamOptions.every(t=>t.shortName && t.alternativeName)).toBe(true);
+    expect(a.result.match.activeSeasonId).toBe("composer-current");
+    expect(a.result.tournament.seasonOptions.map(s=>s.id)).toEqual(["composer-current","composer-old"]);
+    if (i>=4) { baseline.push((first?a:b).ms); candidate.push((first?b:a).ms); }
+  }
+  const p75 = (values: number[]) => [...values].sort((a,b)=>a-b)[Math.ceil(values.length*.75)-1];
+  console.info("SCE_EVENT_PICKER_SHARED_READS", JSON.stringify({ engine:"disposable PGlite",
+    pairs:baseline.length, baselineTeamAndSeasonCalls:6, candidateTeamAndSeasonCalls:3,
+    baselineP75Ms:p75(baseline), candidateP75Ms:p75(candidate) }));
+}, 60_000);
+
+it("denies mismatched actors, keeps training scope separate and rechecks an archived role in a fresh bundle", async () => {
+  const tenantId = tenants[1], userId = tenantId+"-user";
+  const actor = {userId, session: session(tenantId)};
+  const read = createComposerSharedReads(tenantId,actor);
+  const before = [state.teams,state.seasons];
+  expect(()=>read.eventTeamRows(tenants[0],userId,"match")).toThrow("tenant mismatch");
+  expect(()=>read.eventTeamRows(tenantId,tenants[0]+"-user","tournament")).toThrow("actor mismatch");
+  expect(()=>read.eventSeasons(tenants[0])).toThrow("tenant mismatch");
+  expect([state.teams,state.seasons]).toEqual(before);
+  expect(createComposerSharedReads(tenantId).eventTeamRows(tenantId,userId,"match")).toBeUndefined();
+  const policy = createPlanningAuthorizationPolicy(fixture.db);
+  expect(await policy.getWritableTeamIds({tenantId,userId},"training")).toEqual([]);
+  expect(await policy.getWritableTeamIds({tenantId,userId},"match")).toEqual([tenantId+"-team-scope"]);
+  expect(await policy.getWritableTeamIds({tenantId,userId},"tournament")).toEqual([tenantId+"-team-scope"]);
+  expect(await read.eventTeamRows(tenantId,userId,"tournament")).toHaveLength(1);
+  await fixture.db.role.update({where:{id:tenantId+"-role"},data:{isArchived:true}});
+  try {
+    const next = createComposerSharedReads(tenantId,actor);
+    const count = state.teams;
+    expect(await Promise.all([next.eventTeamRows(tenantId,userId,"match"),next.eventTeamRows(tenantId,userId,"tournament")])).toEqual([[],[]]);
+    expect(state.teams).toBe(count);
+    expect(await policy.getWritableTeamIds({tenantId,userId},"tournament")).toEqual([]);
+  } finally {
+    await fixture.db.role.update({where:{id:tenantId+"-role"},data:{isArchived:false}});
+  }
 });

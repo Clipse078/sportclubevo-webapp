@@ -12,7 +12,8 @@ const mock = vi.hoisted(() => ({
 vi.mock("@/lib/db/prisma", () => ({
   prisma: { teamSeason: { findMany: mock.seasons }, team: { findMany: mock.teams }, season: { findMany: async () => [] } },
 }));
-vi.mock("@/lib/planning/planning-authorization-policy", () => ({
+vi.mock("@/lib/planning/planning-authorization-policy", async importOriginal => ({
+  ...await importOriginal<typeof import("@/lib/planning/planning-authorization-policy")>(),
   createPlanningAuthorizationPolicy: () => ({ getWritableTeamIds: mock.writable }),
 }));
 vi.mock("@/lib/facilities/queries", () => ({ getFacilitiesForTenant: mock.facilities }));
@@ -104,7 +105,7 @@ function facilityRows(club: string, version = "v1") {
   }];
 }
 
-describe("composer bundle shares only tenant master data", () => {
+describe("composer bundle shares scoped reads", () => {
   it("returns identical authorised standalone options with one facilities and duration read", async () => {
     mock.writable.mockResolvedValue(["one"]);
     mock.facilities.mockImplementation(async tenant => facilityRows(tenant));
@@ -174,4 +175,20 @@ describe("composer bundle shares only tenant master data", () => {
     expect((await bundle({ ...input, permissions: all })).matchComposer).not.toBeNull();
     expect(mock.facilities).toHaveBeenCalledTimes(2);
   });
+});
+
+
+it("starts event picker rows without waiting for unrelated facility reads", async () => {
+  let finish!: (rows: ReturnType<typeof facilityRows>) => void;
+  mock.facilities.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+  mock.writable.mockResolvedValue(["one"]);
+  const result = match(input);
+  try {
+    await vi.waitFor(() => expect(mock.teams).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      where: { tenantId: "club", id: { in: ["one"] }, isActive: true },
+    })));
+  } finally {
+    finish(facilityRows("club"));
+    await result;
+  }
 });

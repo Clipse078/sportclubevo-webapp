@@ -55,12 +55,20 @@ export async function loadMatchComposerCreateSurfaceProps(input: {
   tenantClubName: string;
   tenantLogoUrl: string | null;
 }, sharedReads?: ComposerSharedReads): Promise<MatchComposerCreateSurfaceProps> {
-  const policy = createPlanningAuthorizationPolicy(prisma);
+  // The picker depends only on writable IDs, not on facilities or governance.
+  const teamRead = sharedReads?.eventTeamRows(input.tenantId, input.userId, "match") ??
+    createPlanningAuthorizationPolicy(prisma)
+      .getWritableTeamIds({ userId: input.userId, tenantId: input.tenantId }, "match")
+      .then(ids => ids.length ? prisma.team.findMany({
+        where: { tenantId: input.tenantId, id: { in: ids }, isActive: true },
+        select: { id: true, name: true, ageGroup: true, genderGroup: true },
+        orderBy: { name: "asc" },
+      }) : []);
 
-  const [facilities, writableTeamIds, seasons, effectiveGovernance] = await Promise.all([
+  const [facilities, teamRows, seasons, effectiveGovernance] = await Promise.all([
     sharedReads?.facilities(input.tenantId) ?? getFacilitiesForTenant(input.tenantId),
-    policy.getWritableTeamIds({ userId: input.userId, tenantId: input.tenantId }, "match"),
-    prisma.season.findMany({
+    teamRead,
+    sharedReads?.eventSeasons(input.tenantId) ?? prisma.season.findMany({
       orderBy: { startDate: "desc" },
       select: { id: true, isActive: true },
     }),
@@ -68,14 +76,6 @@ export async function loadMatchComposerCreateSurfaceProps(input: {
   ]);
 
   const activeSeason = seasons.find((s) => s.isActive) ?? seasons[0];
-  const teamRows =
-    writableTeamIds.length > 0
-      ? await prisma.team.findMany({
-          where: { tenantId: input.tenantId, id: { in: [...writableTeamIds] }, isActive: true },
-          select: { id: true, name: true, ageGroup: true, genderGroup: true },
-          orderBy: { name: "asc" },
-        })
-      : [];
 
   return {
     activeSeasonId: activeSeason?.id ?? "",
