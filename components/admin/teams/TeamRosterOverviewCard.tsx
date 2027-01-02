@@ -1,12 +1,5 @@
-﻿import TeamSquadManagementCard from "@/components/admin/teams/TeamSquadManagementCard";
-import TeamInboundPlayerReleaseSection from "@/components/admin/teams/TeamInboundPlayerReleaseSection";
-import TeamPlayerReleaseSection from "@/components/admin/teams/TeamPlayerReleaseSection";
-import TeamTrainerRosterSection from "@/components/admin/teams/TeamTrainerRosterSection";
-import {
-  TeamHistoricalSeasonRosters,
-  type TeamRosterSeasonEntry,
-} from "@/components/admin/teams/TeamRosterSeasonSection";
-import { listTrainerAssignmentOnlySuggestions } from "@/lib/teams/roster-onboarding-queries";
+import { TeamHistoricalSeasonRosters } from "@/components/admin/teams/TeamHistoricalSeasonRosters";
+import type { TeamRosterSeasonEntry } from "@/components/admin/teams/TeamRosterSeasonSection";
 
 type RosterMode = "all" | "squad" | "trainer";
 
@@ -53,14 +46,12 @@ export default async function TeamRosterOverviewCard({
     ? sortedSeasons.filter((entry) => entry.id !== currentSeason.id)
     : sortedSeasons;
 
-  const assignmentOnlySuggestions =
-    currentSeason && showTrainer && canManage
-      ? await listTrainerAssignmentOnlySuggestions({
-          tenantId,
-          teamId,
-          teamSeasonId: currentSeason.id,
-        })
-      : [];
+  // Select only the requested server workspace, preserving the existing
+  // all-mode and historical roster behavior without the unused client graph.
+  const [Squad, Trainer] = await Promise.all([
+    currentSeason && showSquad ? import("./TeamCurrentSquadWorkspace").then(module => module.default) : null,
+    currentSeason && showTrainer ? import("./TeamCurrentTrainerWorkspace").then(module => module.default) : null,
+  ]);
 
   return (
     <div className="space-y-6" data-testid="team-roster-overview">
@@ -70,51 +61,11 @@ export default async function TeamRosterOverviewCard({
             showSquad && showTrainer ? "grid gap-8 xl:grid-cols-2" : "grid gap-8"
           }
         >
-          {showSquad ? (
-            <div className="space-y-6">
-              <TeamSquadManagementCard
-                teamId={teamId}
-                canManage={canManage}
-                canManagePeople={canManagePeople}
-                targets={targets}
-                sectionId="spielerkader"
-                teamSeason={{
-                  id: currentSeason.id,
-                  displayName: currentSeason.displayName,
-                  shortName: currentSeason.shortName,
-                  status: currentSeason.status,
-                  squadWebsiteVisible: currentSeason.squadWebsiteVisible ?? true,
-                  season: currentSeason.season,
-                  teamAgeGroup,
-                  playerSquadMembers: currentSeason.playerSquadMembers ?? [],
-                }}
-              />
-              <TeamInboundPlayerReleaseSection
-                teamId={teamId}
-                teamSeasonId={currentSeason.id}
-                highlightFromDeepLink={highlightInboundPlayerReleases}
-              />
-
-              <TeamPlayerReleaseSection teamId={teamId} teamSeasonId={currentSeason.id} />
-            </div>
-          ) : null}
-
-          {showTrainer ? (
-            <TeamTrainerRosterSection
-              teamId={teamId}
-              canManage={canManage}
-              canManagePeople={canManagePeople}
-              teamSeason={{
-                id: currentSeason.id,
-                displayName: currentSeason.displayName,
-                status: currentSeason.status,
-                trainerTeamWebsiteVisible: currentSeason.trainerTeamWebsiteVisible ?? true,
-                season: currentSeason.season,
-                trainerTeamMembers: currentSeason.trainerTeamMembers ?? [],
-              }}
-              assignmentOnlySuggestions={assignmentOnlySuggestions}
-            />
-          ) : null}
+          {Squad && <Squad teamId={teamId} teamAgeGroup={teamAgeGroup} canManage={canManage}
+            canManagePeople={canManagePeople} currentSeason={currentSeason} targets={targets}
+            highlightInboundPlayerReleases={highlightInboundPlayerReleases} />}
+          {Trainer && <Trainer tenantId={tenantId} teamId={teamId} canManage={canManage}
+            canManagePeople={canManagePeople} currentSeason={currentSeason} />}
         </div>
       ) : (
         <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-4 py-5 text-sm text-[var(--muted)]">

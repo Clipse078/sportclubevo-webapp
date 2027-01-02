@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { watchNotificationSummary } from "../notification-refresh";
-import { NOTIFICATIONS_CHANGED, updateNotificationReadState } from "../notification-read-state";
+import { NOTIFICATIONS_CHANGED, notificationTabToken, updateNotificationReadState } from "../notification-read-state";
 
 let stop = () => {};
 let hidden = false;
@@ -91,11 +91,31 @@ it("pauses background and offline work and removes listeners on unmount", async 
 
 it("only broadcasts an invalidation after a successful change", async () => {
   const send=vi.spyOn(Channel.prototype,"postMessage");
-  vi.stubGlobal("fetch",vi.fn().mockResolvedValueOnce({ok:false}).mockResolvedValueOnce({ok:true}));
-  await expect(updateNotificationReadState()).rejects.toThrow();
+  const readAt = "2027-01-01T09:00:00.000Z";
+  const redirected = Response.json({ ok: true });
+  Object.defineProperty(redirected, "redirected", { value: true });
+  const fetchMock = vi.fn()
+    .mockResolvedValueOnce(Response.json({ error: "Unauthorized" }, { status: 401 }))
+    .mockResolvedValueOnce(Response.json({ error: "Not found" }, { status: 404 }))
+    .mockResolvedValueOnce(redirected)
+    .mockResolvedValueOnce(Response.json({ ok: true, readAt, updatedAt: readAt }))
+    .mockResolvedValueOnce(Response.json({ updated: 1 }));
+  vi.stubGlobal("fetch", fetchMock);
+  const change = { id: "private-id", read: true };
+  await expect(updateNotificationReadState()).rejects.toThrow("Notification update failed");
+  await expect(updateNotificationReadState(change)).rejects.toThrow("Notification update failed");
+  await expect(updateNotificationReadState(change)).rejects.toThrow("Notification update failed");
   expect(send).not.toHaveBeenCalled();
-  await updateNotificationReadState({id:"private-id",read:true});
-  expect(send).toHaveBeenCalledExactlyOnceWith("invalidate");
+  await expect(updateNotificationReadState(change)).resolves.toEqual({ readAt, updatedAt: readAt });
+  expect(fetchMock).toHaveBeenNthCalledWith(4, "/api/notifications/private-id/read", {
+    method: "PATCH", keepalive: true, headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ read: true }),
+  });
+  expect(send).toHaveBeenCalledExactlyOnceWith({ kind: "summary", source: notificationTabToken() });
+  send.mockClear();
+  await expect(updateNotificationReadState()).resolves.toBeNull();
+  expect(fetchMock).toHaveBeenNthCalledWith(5, "/api/notifications/mark-all-read", { method: "POST" });
+  expect(send).toHaveBeenCalledExactlyOnceWith({ kind: "summary", source: notificationTabToken() });
 });
 
 it("queues a single follow-up for changes during a pending refresh", async () => {

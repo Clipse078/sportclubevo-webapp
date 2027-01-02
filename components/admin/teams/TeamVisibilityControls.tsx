@@ -1,7 +1,6 @@
 "use client";
-import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
-
 import { useRef, useState } from "react";
+import { TeamVisibilityToggleRows } from "./TeamVisibilityToggleRows";
 import { useRouter } from "next/navigation";
 
 type Props = {
@@ -17,44 +16,6 @@ type Props = {
     infoboardVisible: boolean;
   }) => void;
 };
-
-function VisibilityToggle({
-  label,
-  icon,
-  value,
-  disabled,
-  onChange,
-}: {
-  label: string;
-  icon: React.ReactNode;
-  value: boolean;
-  disabled: boolean;
-  onChange: (value: boolean) => void;
-}) {
-  return (
-    <div className="flex min-w-0 items-center min-h-11 gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2 py-2 sm:px-3">
-      <span className="hidden text-[var(--muted)] sm:inline">{icon}</span>
-      <span className="text-sm font-medium text-[var(--foreground)]">{label}</span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={value}
-        aria-label={label}
-        disabled={disabled}
-        onClick={() => onChange(!value)}
-        className={`relative ml-auto inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full after:absolute after:-inset-y-2.5 after:inset-x-0 motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] disabled:cursor-not-allowed disabled:opacity-50 ${
-          value ? "bg-[var(--sce-success)]" : "bg-[var(--border-strong)]"
-        }`}
-      >
-        <span
-          className={`inline-block h-4.5 w-4.5 transform rounded-full bg-white shadow motion-safe:transition-transform ${
-            value ? "translate-x-[22px]" : "translate-x-[3px]"
-          }`}
-        />
-      </button>
-    </div>
-  );
-}
 
 /**
  * TEAM-COCKPIT-01D: immediate-save visibility controls for the Team header.
@@ -132,22 +93,11 @@ export default function TeamVisibilityControls({
 
   return (
     <div className="space-y-2" data-testid="team-visibility-controls">
-      <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
-        <VisibilityToggle
-          label="Website"
-          icon={<ProductDomainSceIcon name="website" size={16} />}
-          value={website}
-          disabled={!canManage || websiteBlocked || busyField !== null}
-          onChange={(value) => persistVisibility("websiteVisible", value)}
-        />
-        <VisibilityToggle
-          label="Infoboard"
-          icon={<ProductDomainSceIcon name="infoboard" size={16} />}
-          value={infoboard}
-          disabled={!canManage || infoboardBlocked || busyField !== null}
-          onChange={(value) => persistVisibility("infoboardVisible", value)}
-        />
-      </div>
+      <TeamVisibilityToggleRows website={website} infoboard={infoboard}
+        websiteDisabled={!canManage || websiteBlocked || busyField !== null}
+        infoboardDisabled={!canManage || infoboardBlocked || busyField !== null}
+        onWebsiteChange={(value) => persistVisibility("websiteVisible", value)}
+        onInfoboardChange={(value) => persistVisibility("infoboardVisible", value)} />
       {error ? <p role="alert" className="text-sm [overflow-wrap:anywhere] font-medium text-[var(--sce-danger)]">{error}</p> : null}
     </div>
   );

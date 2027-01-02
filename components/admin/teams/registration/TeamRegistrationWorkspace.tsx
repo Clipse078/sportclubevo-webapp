@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { SwitchToggle } from "@/components/ui/SwitchToggle";
 import { INITIAL_FORM_DATA, PARTICIPATION_TYPES, type WizardFormData, type EligibleSeason, type EligibleOrgUnit, type ExistingTeam, type EligibleCompetition, type UnmappedFederationTeam } from "./types";
@@ -16,9 +16,9 @@ type EligibleData = {
   tenantConfig: { websiteEnabled: boolean; sportCategory: string | null } | null;
   organisationDefaults?: Record<string, string | null> | null;
 };
-const control = "w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--sce-color-accent-primary)]";
-const secondary = "rounded-lg border border-[var(--border)] px-3 py-2 text-sm font-medium disabled:opacity-50";
-const primary = "rounded-lg bg-[var(--sce-color-accent-primary)] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50";
+const control = "w-full min-w-0 min-h-11 xl:min-h-9 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--sce-color-accent-primary)]";
+const secondary = "min-h-11 xl:min-h-9 rounded-lg border border-[var(--border)] px-3 py-2 text-sm font-medium disabled:opacity-50";
+const primary = "min-h-11 rounded-lg bg-[var(--sce-color-accent-primary)] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50";
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   return <section className="min-w-0 space-y-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5"><h2 className="text-lg font-semibold">{title}</h2>{children}</section>;
 }
@@ -27,18 +27,29 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 const slugify = (name: string) => name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-export default function TeamRegistrationWorkspace() {
+const subscribeHydration = () => () => {};
+const clientReady = () => true;
+const serverReady = () => false;
+const defaultSeason = (data: EligibleData | null | undefined) => data?.seasons.find(s => s.isActive)?.id || data?.seasons[0]?.id || "";
+
+export default function TeamRegistrationWorkspace({ initialData, initialError = null }: { initialData?: EligibleData | null; initialError?: string | null } = {}) {
   const router = useRouter();
-  const [form, setForm] = useState<WizardFormData>(() => ({ ...INITIAL_FORM_DATA, standingsEnabled: false }));
-  const [data, setData] = useState<EligibleData | null>(null);
+  const hydrated = useSyncExternalStore(subscribeHydration, clientReady, serverReady);
+  const [form, setForm] = useState<WizardFormData>(() => ({ ...INITIAL_FORM_DATA, standingsEnabled: false, seasonId: defaultSeason(initialData) }));
+  const [data, setData] = useState<EligibleData | null>(initialData ?? null);
   const [mode, setMode] = useState<RegistrationMode>("DRAFT");
   const [reviewed, setReviewed] = useState<RegistrationReview | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(initialData === undefined);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialError);
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { if (error) errorRef.current?.focus(); }, [error]);
   const [federationId, setFederationId] = useState("");
   const [reload, setReload] = useState(0);
   useEffect(() => {
+    // The server-rendered snapshot already passed the canonical live API guard.
+    // Only an explicit retry (or a legacy caller without a snapshot) fetches again.
+    if (initialData !== undefined && reload === 0) return;
     const controller = new AbortController();
     fetch("/api/teams/register-eligible-data", { signal: controller.signal, cache: "no-store" })
       .then(async response => {
@@ -47,7 +58,7 @@ export default function TeamRegistrationWorkspace() {
         if (!result.tenantConfig) throw new Error("Aktiver Mandant erforderlich.");
         if (controller.signal.aborted) return;
         setData(result);
-        setForm(previous => ({ ...previous, seasonId: previous.seasonId || result.seasons.find(s => s.isActive)?.id || result.seasons[0]?.id || "" }));
+        setForm(previous => ({ ...previous, seasonId: previous.seasonId || defaultSeason(result) }));
         setLoading(false);
       }).catch((err: unknown) => {
         if (controller.signal.aborted) return;
@@ -55,7 +66,7 @@ export default function TeamRegistrationWorkspace() {
         setLoading(false);
       });
     return () => controller.abort();
-  }, [reload]);
+  }, [reload, initialData]);
   const update = <K extends keyof WizardFormData>(key: K, value: WizardFormData[K]) => {
     setForm(previous => ({ ...previous, [key]: value }));
     setReviewed(null);
@@ -70,6 +81,7 @@ export default function TeamRegistrationWorkspace() {
   };
   const season = data?.seasons.find(s => s.id === form.seasonId);
   const reused = data?.existingTeams.find(t => t.id === form.existingTeamId);
+  const primaryOrganisation = data?.orgUnits.find(unit => unit.id === form.orgUnitIds[0]);
   const review: RegistrationReview = {
     seasonId: form.seasonId,
     existingTeamId: form.existingTeamId,
@@ -98,7 +110,7 @@ export default function TeamRegistrationWorkspace() {
   }
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!ready || busy) return;
+    if (!hydrated || !ready || busy) return;
     setBusy(true); setError(null);
     try {
       const response = await fetch("/api/teams/register", {
@@ -127,12 +139,15 @@ export default function TeamRegistrationWorkspace() {
   }
   if (loading) return <p role="status">Registrierungsdaten werden geladen…</p>;
   if (!data) return <div role="alert">{error} <button className={secondary} onClick={() => { setLoading(true); setError(null); setReload(n => n + 1); }}>Neu laden</button></div>;
-  return <form onSubmit={submit} className="mx-auto w-full max-w-[1440px] space-y-5" data-testid="team-registration-workspace">
-    <header className="flex flex-wrap items-center justify-between gap-3">
+  return <form onSubmit={submit} aria-busy={!hydrated} className="mx-auto w-full max-w-[1440px]" data-testid="team-registration-workspace">
+    <fieldset disabled={!hydrated} className="min-w-0 border-0 p-0 m-0">
+    <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_auto]">
+    {!hydrated && <span role="status" className="sr-only">Registrierungsformular wird vorbereitet …</span>}
+    <header className="flex flex-wrap items-center justify-between gap-3 xl:col-start-1 xl:row-start-1">
       <div><h1 className="text-2xl font-bold">Team registrieren</h1><p className="text-sm text-[var(--muted)]">Saison, Organisation und Veröffentlichung auf einer Seite.</p></div>
       <button type="button" className={secondary} onClick={() => router.push("/dashboard/teams")}>Abbrechen</button>
     </header>
-    <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+    <div className="grid min-w-0 gap-4 xl:col-span-2 xl:row-start-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <div className="min-w-0 space-y-4">
         <Panel title="Identität und Saison">
           <Field label="Teamidentität"><select aria-label="Teamidentität" className={control} value={form.existingTeamId ?? ""} onChange={e => {
@@ -183,19 +198,19 @@ export default function TeamRegistrationWorkspace() {
           </div>
           <Field label="Teilnahmetyp"><select aria-label="Teilnahmetyp" className={control} value={form.participationType} onChange={e => { setForm(p => ({ ...p, participationType: e.target.value as WizardFormData["participationType"], competitionId: null, tournamentOnly: false, standingsEnabled: recommendedStandings(sport, e.target.value, false) })); setReviewed(null); }}>{PARTICIPATION_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}</select></Field>
           {form.participationType === "COMPETITION" && <>
-            <SwitchToggle id="registration-tournament" label="Nur Turniere" checked={form.tournamentOnly} onChange={value => { setForm(p => ({ ...p, tournamentOnly: value, competitionId: null, standingsEnabled: recommendedStandings(sport, p.participationType, value) })); setReviewed(null); }} />
+            <SwitchToggle touchTarget="comfortable" id="registration-tournament" label="Nur Turniere" checked={form.tournamentOnly} onChange={value => { setForm(p => ({ ...p, tournamentOnly: value, competitionId: null, standingsEnabled: recommendedStandings(sport, p.participationType, value) })); setReviewed(null); }} />
             <Field label="Wettkampf"><select aria-label="Wettkampf" className={control} value={form.competitionId ?? ""} required={!form.tournamentOnly && data.eligibleCompetitions.length > 0} onChange={e => update("competitionId", e.target.value || null)}><option value="">Nicht zugeordnet</option>{choices.map(c => <option key={c.id} value={c.id}>{c.officialName}</option>)}</select></Field>
           </>}
-          <SwitchToggle id="registration-standings" label="Ranglisten erlauben" checked={form.standingsEnabled && !form.tournamentOnly} disabled={form.tournamentOnly} onChange={v => update("standingsEnabled", v)} />
+          <SwitchToggle touchTarget="comfortable" id="registration-standings" label="Ranglisten erlauben" checked={form.standingsEnabled && !form.tournamentOnly} disabled={form.tournamentOnly} onChange={v => update("standingsEnabled", v)} />
           <p className="text-xs text-[var(--muted)]">Sportprofil-Vorschlag: {suggestedStandings ? "Ein" : "Aus"} · {form.standingsEnabled === suggestedStandings ? "Übernommen" : "Individuelle Einstellung"}. Eine gültige Liga-Datenquelle bleibt erforderlich.</p>
           <Field label="Verbandsteam (optional)"><select aria-label="Verbandsteam (optional)" className={control} value={federationId} onChange={e => { setFederationId(e.target.value); setReviewed(null); }}><option value="">Keine Zuordnung</option>{data.unmappedFederationTeams.filter(m => m.providerIsActive).map(m => <option key={m.id} value={m.id}>{m.providerTeamName || m.externalTeamId} · {m.provider}</option>)}</select></Field>
         </Panel>
       </div>
       <aside className="min-w-0 space-y-4">
         <Panel title="Status und Veröffentlichung">
-          <SwitchToggle id="registration-active" label="Team-Saison aktivieren" description="Aus: Entwurf (inaktiv), nur intern." checked={mode === "ACTIVE"} onChange={value => { setMode(value ? "ACTIVE" : "DRAFT"); setReviewed(null); if (!value) setForm(p => ({ ...p, websiteVisible: false, infoboardVisible: false })); }} />
-          <SwitchToggle id="registration-website" label="Website sichtbar" checked={form.websiteVisible} disabled={mode === "DRAFT"} onChange={v => update("websiteVisible", v)} />
-          <SwitchToggle id="registration-infoboard" label="Infoboard freigeben" checked={form.infoboardVisible} disabled={mode === "DRAFT"} onChange={v => update("infoboardVisible", v)} />
+          <SwitchToggle touchTarget="comfortable" id="registration-active" label="Team-Saison aktivieren" description="Aus: Entwurf (inaktiv), nur intern." checked={mode === "ACTIVE"} onChange={value => { setMode(value ? "ACTIVE" : "DRAFT"); setReviewed(null); if (!value) setForm(p => ({ ...p, websiteVisible: false, infoboardVisible: false })); }} />
+          <SwitchToggle touchTarget="comfortable" id="registration-website" label="Website sichtbar" checked={form.websiteVisible} disabled={mode === "DRAFT"} onChange={v => update("websiteVisible", v)} />
+          <SwitchToggle touchTarget="comfortable" id="registration-infoboard" label="Infoboard freigeben" checked={form.infoboardVisible} disabled={mode === "DRAFT"} onChange={v => update("infoboardVisible", v)} />
           <p className="text-xs text-[var(--muted)]">Kader, Trainerteam und Trainingsdaten bleiben standardmässig privat.</p>
         </Panel>
         <Panel title="Vorschau">
@@ -204,17 +219,21 @@ export default function TeamRegistrationWorkspace() {
             <p className="text-sm text-[var(--muted)]">{season?.name || "Keine Saison"}</p>
             <dl className="space-y-2 text-sm">
               <div><dt className="text-[var(--muted)]">Status</dt><dd className="font-semibold">{mode === "DRAFT" ? "Entwurf (inaktiv)" : "Aktiv"}</dd></div>
+              <div><dt className="text-[var(--muted)]">Primärorganisation</dt><dd className="break-words font-semibold">{primaryOrganisation?.name ?? "Noch nicht ausgewählt"}</dd></div>
               <div><dt className="text-[var(--muted)]">Website</dt><dd>{publication.defaultWebsite ? "In aktueller Saison sichtbar" : publication.website ? "Nur bei expliziter Saisonabfrage sichtbar" : "Nicht sichtbar"}</dd></div>
               <div><dt className="text-[var(--muted)]">Infoboard</dt><dd>{publication.infoboardEligible ? "Für geeignete Inhalte freigegeben" : "Nicht freigegeben"}</dd></div>
               {reused && (form.websiteVisible && !reused.websiteVisible || form.infoboardVisible && !reused.infoboardVisible) && <div><dt className="text-[var(--muted)]">Bestehende Identität</dt><dd>Übergeordnete Sichtbarkeit blockiert mindestens einen Kanal.</dd></div>}
             </dl>
           </div>
-          {publicReviewRequired && <><button type="button" className={secondary + " w-full"} disabled={!season} onClick={() => setReviewed(review)}>{reviewComplete ? "Vorschau bestätigt" : "Vorschau bestätigen"}</button><p className="text-xs text-[var(--muted)]">Änderungen erfordern eine erneute Bestätigung.</p></>}
-          {error && <p role="alert" className="rounded-lg border border-red-500 p-3 text-sm">{error}</p>}
-          <button type="submit" className={primary + " w-full"} disabled={!ready || busy}>{busy ? "Wird gespeichert…" : mode === "DRAFT" ? "Entwurf speichern" : "Team registrieren"}</button>
+          {publicReviewRequired && <SwitchToggle touchTarget="comfortable" id="registration-publication-review" label="Vorschau bestätigt" description="Ich habe die Zielkanäle geprüft. Änderungen erfordern eine erneute Bestätigung." checked={reviewComplete} disabled={!season || busy} onChange={checked => setReviewed(checked ? review : null)} />}
+          {error && <p ref={errorRef} tabIndex={-1} role="alert" className="rounded-lg border border-red-500 p-3 text-sm">{error}</p>}
           {!ready && <p className="text-xs text-[var(--muted)]">Pflichtfelder, Organisation und gegebenenfalls Vorschau vervollständigen.</p>}
         </Panel>
       </aside>
     </div>
+    {/* One real submit action: desktop target header, after review on touch. */}
+    <button type="submit" className={primary + " w-full scroll-mt-20 max-md:scroll-mb-[calc(var(--sce-mobile-bottom-nav-height,3.75rem)+env(safe-area-inset-bottom,0px)+1rem)] xl:col-start-2 xl:row-start-1 xl:w-auto xl:self-start"} disabled={!ready || busy || !hydrated}>{busy ? "Wird gespeichert…" : mode === "DRAFT" ? "Entwurf speichern" : "Team registrieren"}</button>
+    </div>
+    </fieldset>
   </form>;
 }

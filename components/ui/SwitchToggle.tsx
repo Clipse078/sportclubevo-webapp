@@ -32,6 +32,8 @@ type SwitchToggleProps = {
   checked: boolean;
   onChange: (checked: boolean) => void;
   disabled?: boolean;
+  /** Extra hit area for dense review rows; track remains canonical 40×22px. */
+  touchTarget?: "comfortable";
   "aria-label"?: string;
   "aria-describedby"?: string;
   "data-testid"?: string;
@@ -46,6 +48,7 @@ export function SwitchThumb({
   checked,
   onChange,
   disabled = false,
+  touchTarget,
   "aria-label": ariaLabel,
   "aria-describedby": ariaDescribedBy,
   "data-testid": testId,
@@ -60,6 +63,7 @@ export function SwitchThumb({
       aria-describedby={ariaDescribedBy}
       data-testid={testId}
       data-sce-switch-control="true"
+      data-sce-switch-target={touchTarget}
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={[
@@ -93,6 +97,7 @@ export function SwitchToggle({
   checked,
   onChange,
   disabled = false,
+  touchTarget,
   "aria-describedby": ariaDescribedBy,
 }: SwitchToggleProps2) {
   const descriptionId = description ? `${id}-description` : undefined;
@@ -114,6 +119,7 @@ export function SwitchToggle({
         checked={checked}
         onChange={onChange}
         disabled={disabled}
+        touchTarget={touchTarget}
         aria-label={label}
         aria-describedby={describedBy}
       />

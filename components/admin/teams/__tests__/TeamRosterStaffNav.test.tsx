@@ -14,3 +14,14 @@ test("does not provide the planning link without the authorized season", () => {
   render(<TeamRosterStaffNav teamId="team-1" active="squad" />);
   expect(screen.queryByRole("link", { name: "Kaderplanung" })).toBeNull();
 });
+
+test("reserves the two mobile section slots and the separate planning row before font swap", () => {
+  render(<TeamRosterStaffNav teamId="team-1" active="squad" planningSeasonId="s-1" />);
+  expect(screen.getByRole("navigation",{name:"Kader & Staff"}).className).toContain("grid-cols-2");
+  for (const name of ["Spielerkader","Staff & Trainerzugänge"]) {
+    const link=screen.getByRole("link",{name});
+    expect(link.className).toContain("h-14");expect(link.className).toContain("min-w-0");
+  }
+  expect(screen.getByRole("link",{name:"Kaderplanung"}).className).toContain("col-span-2");
+  expect(screen.getByRole("link",{name:"Spielerkader"}).getAttribute("aria-current")).toBe("page");
+});

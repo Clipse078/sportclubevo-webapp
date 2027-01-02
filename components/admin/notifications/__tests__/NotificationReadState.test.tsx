@@ -166,3 +166,24 @@ it("keeps the subscription unchanged when denied", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent("Aufgabenabo konnte nicht gespeichert werden");
   expect(screen.getByRole("button",{name:"Aufgabe folgen · Spielplan"})).toHaveAttribute("aria-pressed","false");
 });
+
+it("loads only the badge while closed and keeps the deferred panel reachable on explicit intent", async () => {
+  const request = vi.fn(async (url: string) => {
+    if (url.endsWith("/summary?view=badge")) return Response.json({ unreadCount: 1, latest: [] });
+    if (url.endsWith("/summary")) return Response.json({ unreadCount: 1, latest: [item] });
+    throw new Error("Unexpected request");
+  });
+  vi.stubGlobal("fetch", request);
+  render(<NotificationBell />);
+  const bell = await screen.findByRole("button", { name: /1 ungelesen/ });
+  expect(request).toHaveBeenCalledWith("/api/notifications/summary?view=badge", { cache: "no-store" });
+  expect(request.mock.calls.every(([url]) => url === "/api/notifications/summary?view=badge")).toBe(true);
+  expect(screen.queryByText("Spielplan")).toBeNull();
+  fireEvent.click(bell);
+  expect(await screen.findByText("Spielplan")).toBeVisible();
+  expect(request).toHaveBeenCalledWith("/api/notifications/summary", { cache: "no-store" });
+  expect(screen.getByRole("switch", { name: /In diesem Tab/ })).toBeVisible();
+  expect(screen.getByRole("link", { name: "Alle Benachrichtigungen" })).toHaveAttribute("href", "/dashboard/notifications");
+  fireEvent.click(bell);
+  await waitFor(() => expect(screen.queryByText("Spielplan")).toBeNull());
+});
