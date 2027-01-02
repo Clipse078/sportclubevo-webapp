@@ -4,7 +4,7 @@ type Entry = Pick<WaitingListEntry, "id" | "tenantId" | "registrationId" | "pers
   "scopeType" | "teamSeasonId" | "status" | "updatedAt">;
 type Intake = Pick<Registration, "id" | "tenantId" | "type" | "status" | "personId" | "updatedAt">;
 type Session = Pick<TrainingSession, "id" | "tenantId" | "teamSeasonId" | "status" | "updatedAt" |
-  "startAt" | "endAt" | "overrideStartAt" | "overrideEndAt" | "timezone">;
+  "date" | "overrideDate" | "startAt" | "endAt" | "overrideStartAt" | "overrideEndAt" | "timezone">;
 
 type Scope = {
   tenantId: string;
@@ -47,6 +47,10 @@ function snapshot(scope: Scope, phase: "prepare" | "choose", now: Date) {
       day = new Intl.DateTimeFormat("sv-SE", { timeZone: session.timezone,
         year: "numeric", month: "2-digit", day: "2-digit" }).format(start);
     } catch { throw unavailable(); }
+    // The calendar uses an explicit date key while invitations use the
+    // effective instant. Reject a torn move at both preparation and choice.
+    const calendarDay = new Date(time(session.overrideDate ?? session.date)).toISOString().slice(0,10);
+    if (day !== calendarDay || (session.overrideDate !== null && session.overrideStartAt === null)) throw unavailable();
     return { id: session.id, start, end, timezone: session.timezone, day, updated: time(session.updatedAt) };
   }).sort((a,b) => a.start - b.start);
   const [first, second] = options;

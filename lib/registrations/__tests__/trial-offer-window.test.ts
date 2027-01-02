@@ -4,7 +4,7 @@ import { checkTrialChoice, prepareTrialWindow } from "../trial-offer-window";
 const day = (n: number, hour = 16) => new Date(Date.UTC(2027, 0, n, hour));
 const session = (id: string, date: number) => ({
   id, tenantId:"club", teamSeasonId:"team", timezone:"Europe/Zurich", status:"SCHEDULED" as const,
-  startAt:day(date), endAt:day(date,17), overrideStartAt:null, overrideEndAt:null, updatedAt:day(1),
+  date:day(date,0), overrideDate:null, startAt:day(date), endAt:day(date,17), overrideStartAt:null, overrideEndAt:null, updatedAt:day(1),
 });
 const base: Parameters<typeof prepareTrialWindow>[0] = {
   tenantId:"club", teamSeasonId:"team", expiresAt:day(10),
@@ -21,9 +21,13 @@ describe("CW03 trial window",()=>{
       .toEqual({entryId:"queue",sessionId:"b",entryVersion:+day(3)});
   });
   it("uses effective rescheduled times and rejects two options on one local day",()=>{
-    const moved={...session("b",20),overrideStartAt:day(12,23),overrideEndAt:day(13,1)};
+    const moved={...session("b",20),overrideDate:day(13,0),overrideStartAt:day(12,23),overrideEndAt:day(13,1)};
     expect(()=>prepareTrialWindow({...base,sessions:[moved,session("a",13)]},day(3))).toThrow();
     expect(prepareTrialWindow({...base,sessions:[moved,session("a",14)]},day(3)).options[0].start).toBe(+day(12,23));
+  });
+  it("withholds a choice when only the published calendar key drifts",()=>{
+    const inconsistent={...session("b",20),date:day(21,0)};
+    expect(()=>checkTrialChoice({...offered,sessions:[session("a",13),inconsistent]},day(5),stored,"a")).toThrow();
   });
   it("rejects stale or reused choices, expiry at the exact deadline and unoffered dates",()=>{
     for(const old of [{...stored,consumedAt:day(4)},{...stored,offeredEntryVersion:+day(1)}])

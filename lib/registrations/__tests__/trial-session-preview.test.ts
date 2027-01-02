@@ -69,6 +69,22 @@ it("honours unpublication and effective moves across season boundaries",async()=
     await db.trainingSession.update({where:{id:"two"},data:{overrideDate:null,overrideStartAt:null,overrideEndAt:null}});
   }
 });
+it("requires the published calendar day to agree with the local start after a move",async()=>{
+  const sessions=fixture.db.trainingSession, where={id:"two"};
+  try {
+    // 23:00 UTC on the 17th is already the 18th in Zurich.
+    await sessions.update({where,data:{overrideDate:date(18),overrideStartAt:date(17,23),overrideEndAt:date(18,1)}});
+    expect((await read()).options[1].day).toBe("2090-01-18");
+    await sessions.update({where,data:{overrideDate:date(19)}});
+    await expect(read()).rejects.toThrow("Probetraining nicht mehr verfügbar. Bitte Termine und Warteliste prüfen.");
+    await sessions.update({where,data:{overrideDate:null}});
+    await expect(read()).rejects.toThrow("Probetraining nicht mehr verfügbar. Bitte Termine und Warteliste prüfen.");
+    await sessions.update({where,data:{overrideDate:date(18),overrideStartAt:null,overrideEndAt:null}});
+    await expect(read()).rejects.toThrow("Probetraining nicht mehr verfügbar. Bitte Termine und Warteliste prüfen.");
+  } finally {
+    await sessions.update({where,data:{overrideDate:null,overrideStartAt:null,overrideEndAt:null}});
+  }
+});
 it("stops on live coordinator denial even if the training view is still granted",async()=>{
   const db=fixture.db;
   const grant=await db.permission.findUniqueOrThrow({where:{key:P.REGISTRATIONS_EDIT}});

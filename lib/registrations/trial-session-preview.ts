@@ -49,7 +49,7 @@ export async function previewTrialSessions(
       where:{tenantId,teamSeasonId,id:{in:[...sessionIds]},status:"SCHEDULED",
         trainingSeries:{...trainingSeriesPublishedVisibilityWhere(),tenantId,teamSeasonId,status:"ACTIVE"}},
       select:{id:true,tenantId:true,teamSeasonId:true,status:true,startAt:true,endAt:true,
-        overrideStartAt:true,overrideEndAt:true,timezone:true,updatedAt:true,date:true,
+        overrideStartAt:true,overrideEndAt:true,timezone:true,updatedAt:true,date:true,overrideDate:true,
         trainingSeries:{select:{validFrom:true,validUntil:true}}},
       take:2,
     });
