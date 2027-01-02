@@ -129,23 +129,32 @@ const savedWidth=()=>{
   const n=Number(readPreference(".width"));
   return n>=236 && n<=440 ? bound(n) : 252;
 };
-function SidebarSize({sidebarId,right}:{sidebarId:string;right:boolean}) {
+const noResizeSubscription=()=>()=>{};
+const defaultMaxWidth=()=>440;
+function SidebarSize({sidebarId,right,visible}:{sidebarId:string;right:boolean;visible:boolean}) {
   const drag = useRef<{id:number;start:number;width:number}|null>(null);
-  const max=useSyncExternalStore(listenResize,maxWidth,()=>440);
+  const max=useSyncExternalStore(visible?listenResize:noResizeSubscription,visible?maxWidth:defaultMaxWidth,defaultMaxWidth);
   const initialWidth=useSyncExternalStore(watchPreference,savedWidth,()=>252);
   const [customWidth,setWidth]=useState<number|null>(null);
   const width=customWidth??initialWidth;
-  useEffect(()=>{
-    return ()=>{document.documentElement.style.removeProperty("--sce-user-rail-width");};
-  },[]);
   function update(next:number,save:boolean) {
     const value = Math.min(max,bound(next));
     setWidth(value);
     if(save)try{localStorage.setItem(preferenceKey+".width",String(value));}catch{/* session only */}
   }
   useEffect(()=>{
+    // The desktop-only width variable is inherited by the entire document.
+    // Do not write it or subscribe to keyboard/viewport resize on phones.
+    if(!visible)return;
     document.documentElement.style.setProperty("--sce-user-rail-width",width+"px");
-  },[width]);
+  },[width,visible]);
+  useEffect(()=>{
+    if(!visible){drag.current=null;return;}
+    return ()=>{document.documentElement.style.removeProperty("--sce-user-rail-width");};
+  },[visible]);
+  // Keep the in-session preference (even when localStorage is unavailable),
+  // but no hidden focusable separator or unnecessary DOM on phones.
+  if(!visible)return null;
   const actual = Math.min(max,width);
   return <div className="sce-rail-resize" role="separator" aria-orientation="vertical" tabIndex={0}
     aria-controls={sidebarId} aria-label="Navigationsbreite" aria-valuemin={236} aria-valuemax={max}
@@ -290,7 +299,7 @@ export function AdaptiveNavigationSurface(props:Props){
       </div>
       <NavigationTree {...treeProps} compact={compact} visible={railVisible} onExpand={expandTree} onNavigate={noAction}/>
     </aside>
-    <SidebarSize sidebarId={sidebarId} right={right}/>
+    <SidebarSize sidebarId={sidebarId} right={right} visible={railVisible}/>
     {keepMore&&<section key="more-drawer" className="sce-adaptive-mobile-more" id={drawerId} aria-label={labels.navigation}
       aria-hidden={!moreOpen?true:undefined} inert={!moreOpen}
       onKeyDown={event=>{if(event.key==="Escape"){event.preventDefault();closeMore()}}}>

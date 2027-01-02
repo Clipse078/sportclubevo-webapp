@@ -27,3 +27,21 @@ export const SEARCH_PHASE_PROBE = String.raw`(() => {
                   Reflect.deleteProperty(modal,"showModal");Reflect.deleteProperty(modal,"close");return trace;
                 };
               })()`;
+
+// CDP counters are cumulative per renderer. Emit only known non-negative
+// deltas from two snapshots, in milliseconds for time and counts otherwise.
+// Missing/reset counters remain absent rather than resembling zero work.
+const metricUnits = {
+  LayoutCount: 1, RecalcStyleCount: 1,
+  LayoutDuration: 1000, RecalcStyleDuration: 1000,
+  ScriptDuration: 1000, TaskDuration: 1000,
+};
+export function searchMetricDelta(before, after) {
+  const previous = new Map(before.map(({name,value})=>[name,value]));
+  const next = new Map(after.map(({name,value})=>[name,value]));
+  return Object.fromEntries(Object.entries(metricUnits).flatMap(([name,unit])=>{
+    const a=previous.get(name),b=next.get(name);
+    if(!Number.isFinite(a)||!Number.isFinite(b)||a<0||b<a)return [];
+    return [[name+(unit===1000?"Ms":""),Math.round((b-a)*unit*100)/100]];
+  }));
+}

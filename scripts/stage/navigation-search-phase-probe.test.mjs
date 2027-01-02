@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
-import { SEARCH_PHASE_PROBE } from "./navigation-search-phase-probe.mjs";
+import { SEARCH_PHASE_PROBE, searchMetricDelta } from "./navigation-search-phase-probe.mjs";
 
 test("search phase probe works without any transpiler helper and restores native methods", async () => {
   const { window } = new JSDOM('<button aria-label="Verein durchsuchen">Search</button><dialog open aria-label="Verein durchsuchen"><input role="combobox"></dialog>', {runScripts:"outside-only",pretendToBeVisual:true});
@@ -32,4 +32,20 @@ test("missing native dialog fails explicitly rather than attributing a fabricate
   const { window }=new JSDOM("<div></div>",{runScripts:"outside-only"});
   try { assert.throws(()=>window.eval(SEARCH_PHASE_PROBE),/SEARCH_PHASE_NATIVE_DIALOG_NOT_FOUND/);assert.equal(window.sceSearchPhaseCleanup,undefined); }
   finally { window.close(); }
+});
+
+test("CDP diagnostic deltas preserve units and distinguish missing/reset counters from zero", () => {
+  const before=[
+    {name:"LayoutCount",value:8},{name:"LayoutDuration",value:.012},
+    {name:"ScriptDuration",value:.05},{name:"TaskDuration",value:.1},
+    {name:"RecalcStyleCount",value:4},{name:"RecalcStyleDuration",value:.03},
+    {name:"Timestamp",value:1},
+  ];
+  const after=[
+    {name:"LayoutCount",value:11},{name:"LayoutDuration",value:.0175},
+    {name:"ScriptDuration",value:.05},{name:"TaskDuration",value:.01},
+    {name:"RecalcStyleDuration",value:NaN},{name:"Timestamp",value:8},
+  ];
+  assert.deepEqual(searchMetricDelta(before,after),{LayoutCount:3,LayoutDurationMs:5.5,ScriptDurationMs:0});
+  assert.deepEqual(searchMetricDelta([],after),{});
 });

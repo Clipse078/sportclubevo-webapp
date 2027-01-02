@@ -55,7 +55,7 @@ export async function loadClubDashboardAttentionSectionAsyncNode(
         items={attention.items}
         totalCount={attention.totalCount}
         viewAllHref={attention.viewAllHref}
-        operationalSourcesDegraded={attention.operationalSourcesDegraded}
+        operationalSourcesDegraded={outcome.degraded}
         embeddedInSectionShell
       />
       </div>

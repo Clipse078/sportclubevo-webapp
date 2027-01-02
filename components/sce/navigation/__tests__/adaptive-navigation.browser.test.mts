@@ -82,11 +82,20 @@ browserTest("CR084 responsive navigation reserves content space and remains stab
     await sidebar.getByRole("button",{name:"Navigation einklappen"}).click();
     for(const width of [768,1024]){await page.setViewportSize({width,height:900});await geometry(72)}
     await sidebar.getByRole("button",{name:"Navigation ausklappen"}).click();await geometry(252);
+    const railResize=page.locator(".sce-rail-resize");
+    await railResize.focus();await page.keyboard.press("ArrowRight");await geometry(260);
+    await expect.poll(()=>page.locator("html").evaluate(el=>el.style.getPropertyValue("--sce-user-rail-width"))).toBe("260px");
     await page.setViewportSize({width:390,height:844});
     const mobile=page.getByRole("navigation",{name:labelsMobile()});
     await mobile.getByRole("button",{name:"Mehr"}).waitFor();
     expect(await sidebar.isVisible()).toBe(false);await noOverflow();
     await page.locator(".sce-adaptive-sidebar .sce-adaptive-tree").waitFor({state:"detached"});
+    await railResize.waitFor({state:"detached"});
+    await expect.poll(()=>page.locator("html").evaluate(el=>el.style.getPropertyValue("--sce-user-rail-width"))).toBe("");
+    await page.setViewportSize({width:390,height:540});
+    expect(await railResize.count()).toBe(0);
+    expect(await page.locator("html").evaluate(el=>el.style.getPropertyValue("--sce-user-rail-width"))).toBe("");
+    await page.setViewportSize({width:390,height:844});
     expect(await mobile.getByRole("link").allTextContents()).toEqual(["Übersicht","Planung","Aufgaben"]);
     await mobile.getByRole("button",{name:"Mehr"}).click();
     const more=page.getByRole("region",{name:"Navigation"});
@@ -129,7 +138,7 @@ browserTest("CR084 responsive navigation reserves content space and remains stab
     expect(await main.isVisible()).toBe(true);
     expect(await page.locator("html").getAttribute("data-sce-adaptive-more-open")).toBeNull();
     expect(await page.locator("html").evaluate(el=>getComputedStyle(el).overflowY)).not.toBe("hidden");
-    await rootStyle.evaluate(el=>el.remove());await rootStyle.dispose();
+    await rootStyle.evaluate(el=>{el.parentNode?.removeChild(el);});await rootStyle.dispose();
     await mobile.getByRole("button",{name:"Mehr"}).click();await more.waitFor();
     // Crossing the phone breakpoint closes More and transfers focus to the
     // visible tablet control. Returning to a phone must not resurrect it.
@@ -138,6 +147,8 @@ browserTest("CR084 responsive navigation reserves content space and remains stab
     await club.waitFor();expect(await club.getAttribute("aria-expanded")).toBe("true");
     await teams.waitFor();
     await expect.poll(()=>sidebar.getByRole("button",{name:"Navigation einklappen"}).evaluate(el=>document.activeElement===el)).toBe(true);
+    await geometry(260);
+    await railResize.focus();await page.keyboard.press("Enter");await geometry(252);
     expect(await main.isVisible()).toBe(true);
     expect(await page.locator("html").getAttribute("data-sce-adaptive-more-open")).toBeNull();
     await page.setViewportSize({width:390,height:844});

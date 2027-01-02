@@ -133,12 +133,15 @@ export async function loadPersonalDashboardAttentionSectionOutcome(
     contextLabel:null,summary:null,dueAt:null,urgency:"overdue",deepLink:"/dashboard/aufgaben?bereich=meine&filter=tasks",
     actionLabel:null,presentationStatus:null,urgent:true,
   });
+  // An unavailable task source is an intentional authorization decision.
+  // A failed source is unknown, not evidence that nothing needs attention.
+  const degraded = Boolean(attention.operationalSourcesDegraded) || live.kind === "failed";
   return {
     ...work,
     data:{...work.data, attention:{...attention,items,totalCount:Math.max(items.length,attention.totalCount-attention.items.length+items.length)}},
     section: "attention",
-    isEmpty: items.length === 0,
-    degraded: Boolean(work.data.attention.operationalSourcesDegraded),
+    isEmpty: !degraded && items.length === 0,
+    degraded,
   };
 }
 

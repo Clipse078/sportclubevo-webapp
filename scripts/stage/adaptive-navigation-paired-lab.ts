@@ -1,11 +1,11 @@
 // Same guarded synthetic fixture, selectors and conditions on the exact STAGE
 // baseline and candidate. This is a lab, not real-user task-time or field INP.
-import { SEARCH_PHASE_PROBE } from "./navigation-search-phase-probe.mjs";
+import { SEARCH_PHASE_PROBE, searchMetricDelta } from "./navigation-search-phase-probe.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { chromium, type BrowserContext, type Locator, type Page } from "playwright";
+import { chromium, type BrowserContext, type CDPSession, type Locator, type Page } from "playwright";
 import { assertSafeVerificationDatabase, assertVerificationMutationAuthorized } from "@/lib/test/safe-verification-database";
 import { SCE_DS2_07G_VERIFICATION_TENANT_ID as tenantId, SCE_DS2_07G_VERIFICATION_PERSONA_EMAIL as email } from "@/lib/design-system/sce-ds2-07g-verification-fixture-constants";
 
@@ -193,7 +193,22 @@ async function main(){
           // Attribute time to native top-layer operations vs automation/input
           // delivery and frame scheduling, without changing any measured sample.
           if(mobile){
+            let metrics:CDPSession|undefined;
+            const rendererWork:{action:"open"|"close";sample:number;delta:ReturnType<typeof searchMetricDelta>}[]=[];
             try{
+              // Attach only after scored repetitions. All renderer counters are
+              // diagnostic and include automation/frame work within each interval.
+              try{
+                metrics=await ctx.newCDPSession(page);
+                await metrics.send("Performance.enable");
+              }catch{
+                console.warn("SCE_NAV_SEARCH_RENDERER_UNAVAILABLE",JSON.stringify({sha:expectedSha,mode,width,nonScoring:true}));
+                await metrics?.detach().catch(()=>{});
+                metrics=undefined;
+              }
+              const readMetrics=async()=>metrics
+                ? await metrics.send("Performance.getMetrics").then(result=>result.metrics).catch(()=>null)
+                : null;
               // The mobile dialog can be hidden or not mounted between opens
               // on either revision. Start the extra diagnostic on the same
               // proven accessible open surface as the scored samples.
@@ -205,7 +220,13 @@ async function main(){
                 await closeSearch();
                 await page.waitForTimeout(50);
                 for(let diagnostic=0;diagnostic<5;diagnostic++){
-                  await openSearch();await closeSearch();
+                  const beforeOpen=await readMetrics();
+                  await openSearch();
+                  const afterOpen=await readMetrics();
+                  await closeSearch();
+                  const afterClose=await readMetrics();
+                  if(beforeOpen&&afterOpen)rendererWork.push({action:"open",sample:diagnostic,delta:searchMetricDelta(beforeOpen,afterOpen)});
+                  if(afterOpen&&afterClose)rendererWork.push({action:"close",sample:diagnostic,delta:searchMetricDelta(afterOpen,afterClose)});
                   await page.waitForTimeout(50);
                 }
               }finally{
@@ -213,11 +234,11 @@ async function main(){
                   const w=window as Window&{sceSearchPhaseCleanup?:()=>unknown},data=w.sceSearchPhaseCleanup?.();
                   delete w.sceSearchPhaseCleanup;return data;
                 });
-                console.log("SCE_NAV_SEARCH_PHASES",JSON.stringify({sha:expectedSha,mode,width,phases,nonScoring:true}));
+                console.log("SCE_NAV_SEARCH_PHASES",JSON.stringify({sha:expectedSha,mode,width,phases,rendererWork,nonScoring:true}));
               }
             }catch(error){
               console.warn("SCE_NAV_SEARCH_PHASES_UNAVAILABLE",JSON.stringify({sha:expectedSha,mode,width,reason:error instanceof Error?error.name:"Unknown",diagnosticCode:error instanceof Error&&error.message.includes("SEARCH_PHASE_NATIVE_DIALOG_NOT_FOUND")?"native-dialog-not-found":error instanceof Error&&error.message.includes("__name")?"transpiler-helper":"probe-execution",nonScoring:true}));
-            }
+            }finally{await metrics?.detach().catch(()=>{});}
           }
         }
         assert.deepEqual(errors,[],"Browser errors in paired measurement");

@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import {render,screen,within,fireEvent} from "@testing-library/react";
+import {render,screen,within,fireEvent,act} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {useState} from "react";
 import {describe,it,expect,vi,beforeEach} from "vitest";
@@ -131,6 +131,40 @@ describe("CR084 disclosure, route state and accessibility",()=>{
     expect(more).toHaveAttribute("aria-expanded","false");
     expect(screen.queryByRole("region",{name:"Navigation"})).not.toBeInTheDocument();
     expect(more).toHaveFocus();
+  });
+  it("suspends the rail resize listener and root width on phones, restoring the in-session preference on tablet",()=>{
+    let railVisible=true;
+    const changes=new Set<()=>void>();
+    vi.stubGlobal("matchMedia",vi.fn((query:string)=>({
+      get matches(){return railVisible;},
+      addEventListener:(_event:string,callback:()=>void)=>{if(query.includes("768px"))changes.add(callback);},
+      removeEventListener:(_event:string,callback:()=>void)=>{changes.delete(callback);},
+    })));
+    const remove=vi.spyOn(window,"removeEventListener"),add=vi.spyOn(window,"addEventListener");
+    const initial=localStorage.getItem("sce.navigation.layout.v1.width");
+    localStorage.removeItem("sce.navigation.layout.v1.width");
+    const save=vi.spyOn(Storage.prototype,"setItem").mockImplementation(()=>{throw new Error("unavailable");});
+    try{
+      const view=render(<Fixture/>);
+      const separator=screen.getByRole("separator",{name:"Navigationsbreite"});
+      fireEvent.keyDown(separator,{key:"ArrowRight"});
+      expect(document.documentElement.style.getPropertyValue("--sce-user-rail-width")).toBe("260px");
+      expect(add.mock.calls.some(([type])=>type==="resize")).toBe(true);
+      act(()=>{railVisible=false;for(const notify of changes)notify();});
+      expect(screen.queryByRole("separator",{name:"Navigationsbreite",hidden:true})).not.toBeInTheDocument();
+      expect(document.documentElement.style.getPropertyValue("--sce-user-rail-width")).toBe("");
+      expect(remove.mock.calls.some(([type])=>type==="resize")).toBe(true);
+      fireEvent(window,new Event("resize"));
+      expect(document.documentElement.style.getPropertyValue("--sce-user-rail-width")).toBe("");
+      act(()=>{railVisible=true;for(const notify of changes)notify();});
+      expect(screen.getByRole("separator",{name:"Navigationsbreite"})).toHaveAttribute("aria-valuenow","260");
+      expect(document.documentElement.style.getPropertyValue("--sce-user-rail-width")).toBe("260px");
+      view.unmount();
+      expect(document.documentElement.style.getPropertyValue("--sce-user-rail-width")).toBe("");
+    }finally{
+      save.mockRestore();remove.mockRestore();add.mockRestore();
+      if(initial!==null)localStorage.setItem("sce.navigation.layout.v1.width",initial);
+    }
   });
   it("renders no unauthorized finance/member/team/management links when actor loses grants",async()=>{
     render(<Fixture rights={[]} personal={true}/>);
