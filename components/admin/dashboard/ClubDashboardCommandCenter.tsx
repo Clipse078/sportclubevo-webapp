@@ -83,14 +83,14 @@ export function PreparedClubDashboardCommandCenter({ preparedWorkspace: prepared
   );
 }
 
-// Resolve the four independently authorised reads concurrently before rendering the one stable grid.
+// Resolve the primary reads concurrently. The final grid slot owns the secondary reads.
 async function loadClubDashboardWorkspace(props: ClubDashboardSectionsBaseProps) {
   const authorizedMs = dashboardPhase();
   const [programme, tasks, attention, quickAccess] = await Promise.all([
     runWithSceHotfixLogin01Trace("workspace-programme", () => loadClubDashboardProgrammeSectionAsyncNode(props)),
     runWithSceHotfixLogin01Trace("workspace-tasks", () => loadClubDashboardTasksSectionAsyncNode(props)),
     runWithSceHotfixLogin01Trace("workspace-attention", () => loadClubDashboardAttentionSectionAsyncNode(props)),
-    runWithSceHotfixLogin01Trace("workspace-quickaccess", () => loadClubDashboardQuickAccessSectionAsyncNode(props)),
+    loadClubDashboardQuickAccessSectionAsyncNode(props),
   ]);
   logSceHotfixLogin01Milestone("T_WORKSPACE_READY");
   return { programme, tasks, attention, quickAccess, authorizedMs };

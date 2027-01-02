@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { PersonalDashboardSectionPendingFallback } from "../PersonalDashboardSectionPendingFallback";
 import { runWithSceHotfixLogin01Trace } from "@/lib/incident/sce-hotfix-login-01-trace";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { ReportSceIcon } from "@/components/icons/domain-sce-icon-components";
@@ -27,9 +28,24 @@ import {
   type ClubDashboardSectionsBaseProps,
 } from "./ClubDashboardSectionContext";
 
-export async function loadClubDashboardQuickAccessSectionAsyncNode(
+// Pins, secondary activity and the four create pickers are independent of
+// today's programme, tasks and attention. Let React schedule their reads
+// after the authorized primary grid is ready, keeping the same request scope.
+export function loadClubDashboardQuickAccessSectionAsyncNode(
   props: ClubDashboardSectionsBaseProps,
 ) {
+  return (
+    <Suspense fallback={<PersonalDashboardSectionPendingFallback mode="quick-access" />}>
+      <DashboardShortcuts {...props} />
+    </Suspense>
+  );
+}
+
+async function DashboardShortcuts(props: ClubDashboardSectionsBaseProps) {
+  return runWithSceHotfixLogin01Trace("workspace-quickaccess", () => loadShortcutContent(props));
+}
+
+async function loadShortcutContent(props: ClubDashboardSectionsBaseProps) {
   const locale = props.fmtCfg.locale ?? "de-CH";
   const [tSecondary, tSection, quickAccessBundle, secondaryOutcome, dashboardCreateMenu] = await Promise.all([
     getTranslations("PersonalDashboard.secondary"),
