@@ -70,16 +70,35 @@ export async function readHomeMatchReadiness(db: Pick<PrismaClient, "$transactio
       ...activePerson, isPlayer: true,
       playerSquadMembers: { some: currentSeasonRosterPlayerSquadMemberWhere(teamSeasonId) },
     };
+    const staffSelect = {
+      trainerTeamMembers: showStaff ? {
+        where: { status: "ACTIVE", person: activePerson }, select: { id: true }, take: 1,
+      } : false,
+      staffAssignments: showStaff ? {
+        where: { role: "TRAINER", person: activePerson }, select: { id: true }, take: 1,
+      } : false,
+    } satisfies Prisma.TeamSeasonSelect;
+    const pitchSelect = {
+      pitchCode: showPitch,
+      eventFacilityAllocations: {
+        where: { tenantId, ...(!showPitch && { id: { in: [] } }), facilityResource: { tenantId, type: { in: ["FULL_PITCH","HALF_PITCH"] },
+          status: "ACTIVE", facility: { tenantId, status: "ACTIVE" } } },
+        select: { facilityResource: { select: { code: true } } }, take: 2,
+      },
+    } satisfies Prisma.EventSelect;
+    const pitchState = (match: Prisma.EventGetPayload<{ select: typeof pitchSelect }>) => {
+      const code = match.pitchCode?.trim();
+      const fields = showPitch ? match.eventFacilityAllocations : [];
+      // A text code alone does not prove a valid operational allocation.
+      return !showPitch ? "UNKNOWN" : !fields.length && !code ? "MISSING"
+        : fields.length === 1 && (!code || fields[0].facilityResource.code === code)
+          ? "ALLOCATED" : "REVIEW";
+    };
     const team = await tx.teamSeason.findFirst({
       where: teamWhere,
       select: {
         seasonId: true,
-        trainerTeamMembers: showStaff ? {
-          where: { status: "ACTIVE", person: activePerson }, select: { id: true }, take: 1,
-        } : false,
-        staffAssignments: showStaff ? {
-          where: { role: "TRAINER", person: activePerson }, select: { id: true }, take: 1,
-        } : false,
+        ...staffSelect,
       },
     });
     if (!team) throw unavailable();
@@ -105,12 +124,7 @@ export async function readHomeMatchReadiness(db: Pick<PrismaClient, "$transactio
       ...page,
       select: {
         id: true, updatedAt: true, startAt: true, allDay: true, source: true,
-        pitchCode: showPitch,
-        eventFacilityAllocations: {
-          where: { tenantId, ...(!showPitch && { id: { in: [] } }), facilityResource: { tenantId, type: { in: ["FULL_PITCH","HALF_PITCH"] },
-            status: "ACTIVE", facility: { tenantId, status: "ACTIVE" } } },
-          select: { facilityResource: { select: { code: true } } }, take: 2,
-        },
+        ...pitchSelect,
         matchSquads: {
           where: { tenantId, teamSeasonId, ...(!showSquad && { id: { in: [] } }) }, take: 2,
           select: { members: {
@@ -132,12 +146,7 @@ export async function readHomeMatchReadiness(db: Pick<PrismaClient, "$transactio
       truncated: matches.length > MAX_MATCHES,
       matches: matches.slice(0, MAX_MATCHES).map(match => {
         const known = !match.allDay && isKnownKickoffForMatch({ startAt: match.startAt, eventSource: match.source });
-        const code = match.pitchCode?.trim();
-        const fields = showPitch ? match.eventFacilityAllocations : [];
-        // A text code alone does not prove a valid operational allocation.
-        const pitch = !showPitch ? "UNKNOWN" : !fields.length && !code ? "MISSING"
-          : fields.length === 1 && (!code || fields[0].facilityResource.code === code)
-            ? "ALLOCATED" : "REVIEW";
+        const pitch = pitchState(match);
         const selected = showSquad && match.matchSquads.length === 1 ? match.matchSquads[0].members : null;
         const responses = showSquad ? match.participationResponses : [];
         const roster = selected && selected.length <= MAX_PLAYERS && responses.length <= MAX_PLAYERS
@@ -157,7 +166,7 @@ export async function readHomeMatchReadiness(db: Pick<PrismaClient, "$transactio
       }),
     };
     const revisions = matches.map(({ id, updatedAt, startAt }) => ({ id, updatedAt, startAt }));
-    return { board, showPitch, showStaff, showSquad, seasonId: team.seasonId, page, revisions };
+    return { board, assigned, staffSelect, pitchSelect, pitchState, showPitch, showStaff, showSquad, seasonId: team.seasonId, page, revisions };
   }, { isolationLevel: "RepeatableRead" });
 
   // Re-evaluate the actual audience outside the snapshot. A fresh request
@@ -166,17 +175,22 @@ export async function readHomeMatchReadiness(db: Pick<PrismaClient, "$transactio
   if ((snapshot.showPitch && !current.showPitch) || (snapshot.showStaff && !current.showStaff) ||
       (snapshot.showSquad && !current.showSquad) || snapshot.board.timeZone !== current.timeZone) throw unavailable();
   const visible = await db.teamSeason.findFirst({
-    where: { ...current.teamWhere, seasonId: snapshot.seasonId }, select: { id: true },
+    where: { ...current.teamWhere, seasonId: snapshot.seasonId }, select: { id: true, ...snapshot.staffSelect },
   });
   if (!visible) throw unavailable();
+  // An assignment or its active person can change without touching the fixture.
+  if (snapshot.showStaff && snapshot.assigned !==
+      (visible.trainerTeamMembers.length > 0 || visible.staffAssignments.length > 0)) throw unavailable();
   // Team access can survive a fixture withdrawal, move or reschedule. Check
   // the same ordered page, including the extra row behind the overflow hint.
   // Never combine fresh fixture identities with old assignments or deadlines.
   const latest = await db.event.findMany({
-    ...snapshot.page, select: { id: true, updatedAt: true, startAt: true },
+    ...snapshot.page, select: { id: true, updatedAt: true, startAt: true, ...snapshot.pitchSelect },
   });
   if (latest.length !== snapshot.revisions.length || latest.some((row, index) => {
     const before = snapshot.revisions[index];
+    const match = snapshot.board.matches[index];
+    if (match && snapshot.showPitch && match.pitch !== snapshot.pitchState(row)) return true;
     return row.id !== before.id || +row.updatedAt !== +before.updatedAt || +row.startAt !== +before.startAt;
   })) throw unavailable();
   return snapshot.board;

@@ -350,3 +350,26 @@ it.each(["withdrawn","moved","cancelled","reassigned"] as const)(
     }
   },
 );
+
+it.each(["pitch-allocation", "trainer-assignment"] as const)(
+  "withholds task closure when %s disappears without a fixture edit", async issue => {
+    const { db } = fixture;
+    const change = async (active: boolean) => {
+      if (issue === "pitch-allocation") {
+        await db.facility.update({ where: { id: "ground" }, data: { status: active ? "ACTIVE" : "ARCHIVED" } });
+      } else {
+        await db.person.update({ where: { id: coach }, data: { isActive: active } });
+      }
+    };
+    const action = async () => planHomeMatchAttention(await read(), [{
+      issue, tenantId: club, teamSeasonId: scope.teamSeasonId, eventId: "home", taskId: "existing", open: true,
+    }], new Date("2027-01-07")).find(item => item.eventId === "home" && item.issue === issue)?.action;
+    expect(await action()).toBe("CLOSE");
+    try {
+      await expect(readHomeMatchReadiness(afterSnapshot(() => change(false)), scope)).rejects.toThrow("Spielübersicht");
+      expect(await action()).not.toBe("CLOSE");
+    } finally {
+      await change(true);
+    }
+  },
+);
