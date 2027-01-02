@@ -102,6 +102,18 @@ browserTest("CR084 responsive navigation reserves content space and remains stab
     const searchDialog=page.getByRole("dialog",{name:"Verein durchsuchen"});
     await searchTrigger.click();await searchDialog.getByRole("combobox").waitFor();
     expect(await searchDialog.evaluate(el=>el.matches(":modal")&&getComputedStyle(el).visibility==="visible")).toBe(true);
+    const searchScroll=searchDialog.getByTestId("navigation-search-scroll");
+    const searchField=searchDialog.getByRole("combobox");
+    expect(await searchScroll.evaluate(el=>({contain:getComputedStyle(el).contain,overflow:getComputedStyle(el).overflowY}))).toEqual({contain:"layout",overflow:"auto"});
+    const fieldTop=(await searchField.boundingBox())!.y;
+    // Short phone viewport approximates the available area with a keyboard open.
+    await page.setViewportSize({width:390,height:340});
+    expect(await searchScroll.evaluate(el=>el.scrollHeight>el.clientHeight)).toBe(true);
+    await searchScroll.evaluate(el=>{el.scrollTop=el.scrollHeight});
+    expect(await searchScroll.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
+    expect((await searchField.boundingBox())!.y).toBe(fieldTop);
+    expect(await searchField.evaluate(el=>el===document.activeElement)).toBe(true);
+    await page.setViewportSize({width:390,height:844});
     await more.waitFor({state:"detached"});
     const cachedDrawer=page.locator(".sce-adaptive-mobile-more");
     expect(await cachedDrawer.count()).toBe(1);

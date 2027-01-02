@@ -1,5 +1,4 @@
 import type { PersonalContext } from "@/lib/dashboard/personal-context";
-import type { PersonalProgrammeAdapterContext } from "@/lib/dashboard/personal-context/programme-adapter-contract";
 import { loadMeetingProgrammeItems } from "./adapters/meeting-programme-adapter";
 import { personalProgrammeItemsToCalendarItems } from "./programme-to-calendar";
 import type { PersonalCalendarItem } from "./types";
@@ -9,7 +8,8 @@ import type { PersonalProgrammeItem } from "./personal-programme-types";
 import { loadPersonScopeSportingProgrammeItems } from "./load-person-scope-sporting-programme";
 import {
   enrichPersonalProgrammeItemsTenantBranding,
-  loadTenantProgrammeBranding,
+  loadTenantProgrammeIdentity,
+  toTenantProgrammeBranding,
 } from "./tenant-programme-branding";
 
 export type LoadPersonalCalendarEntryProjectionsArgs = {
@@ -35,6 +35,13 @@ function dedupeProgrammeItems(items: PersonalProgrammeItem[]): PersonalProgramme
 export async function loadPersonalCalendarEntryProjections(
   args: LoadPersonalCalendarEntryProjectionsArgs,
 ): Promise<PersonalCalendarItem[]> {
+  if (!args.personalContext.hasActiveTenantMembership ||
+      args.personalContext.tenantId !== args.tenantId ||
+      args.personalContext.userId !== args.userId ||
+      args.actor.tenantId !== args.tenantId ||
+      args.actor.userId !== args.userId) {
+    return [];
+  }
   const hasMeetingScope = Boolean(args.userId);
   const hasProgrammeScope =
     args.personalContext.hasActiveTenantMembership &&
@@ -46,20 +53,21 @@ export async function loadPersonalCalendarEntryProjections(
     return [];
   }
 
-  const tenantBranding = await loadTenantProgrammeBranding(args.tenantId);
+  const identity = loadTenantProgrammeIdentity(args.tenantId);
+  const branding = identity.then(toTenantProgrammeBranding);
 
-  const adapterCtx: PersonalProgrammeAdapterContext = {
+  const adapterCtx = {
     personal: args.personalContext,
     permissionKeys: args.actor.permissionKeys,
     timeZone: args.timeZone,
     rangeStart: args.rangeStart,
     rangeEnd: args.rangeEnd,
-    tenantBranding,
+    tenantBranding: branding,
   };
 
   const canQueryProgramme = hasProgrammeScope && Boolean(args.userId);
 
-  const [sportingProgramme, meetings] = await Promise.all([
+  const [sportingProgramme, meetings, tenantBranding] = await Promise.all([
     canQueryProgramme
       ? loadPersonScopeSportingProgrammeItems({
           tenantId: args.tenantId,
@@ -69,9 +77,11 @@ export async function loadPersonalCalendarEntryProjections(
           rangeStart: args.rangeStart,
           rangeEnd: args.rangeEnd,
           permissionKeys: args.actor.permissionKeys,
+          tenantIdentity: identity,
         })
       : Promise.resolve([]),
     hasMeetingScope ? loadMeetingProgrammeItems(adapterCtx) : Promise.resolve([]),
+    branding,
   ]);
 
   const programmeItems = enrichPersonalProgrammeItemsTenantBranding(

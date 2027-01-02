@@ -26,16 +26,8 @@ import {
 import { schedulePersonalDashboardReadModelRebuild } from "./invalidate";
 import { rebuildPersonalDashboardReadModel } from "./rebuild";
 import type { PersonalDashboardReadModelPayloadV1 } from "./types";
-import {
-  enrichPersonalProgrammeItemsTenantBranding,
-  loadTenantProgrammeBranding,
-  personalProgrammeMeetingItemMissingTenantBranding,
-} from "@/lib/personal-agenda/tenant-programme-branding";
-import { filterMeetingProgrammeItemsForLiveActor } from "@/lib/personal-agenda/meeting-projection-access";
-import { filterTrainingProgrammeItemsForLiveActor } from "@/lib/personal-agenda/live-training-programme-access";
-import { filterMatchProgrammeItemsForLiveActor } from "@/lib/programme-engine/person-match-relevance";
-import { filterTournamentProgrammeItemsForLiveActor } from "@/lib/programme-engine/person-tournament-relevance";
-import { getActorContext } from "@/lib/visibility/get-actor-context";
+import { personalProgrammeMeetingItemMissingTenantBranding } from "@/lib/personal-agenda/tenant-programme-branding";
+import { loadLiveDashboardProgrammeProjection } from "./live-programme-projection";
 import { resolvePersonalContext, resolvePersonalContextFresh } from "@/lib/dashboard/personal-context";
 import { personalScopeFingerprint } from "./personal-scope-fingerprint";
 import { loadLivePersonalParticipationScope } from "./personal-participation-scope";
@@ -174,7 +166,9 @@ export async function readPersonalDashboardProjection(args: {
     let context: Awaited<ReturnType<typeof resolvePersonalContext>>;
     try {
       context = await resolvePersonalContext({ tenantId: args.tenantId, userId: args.userId });
-      if (!context.hasActiveTenantMembership) return { status: "miss", reason: "scope_changed" };
+      if (!context.hasActiveTenantMembership || context.tenantId !== args.tenantId || context.userId !== args.userId) {
+        return { status: "miss", reason: "scope_changed" };
+      }
       const participationScope = await loadLivePersonalParticipationScope(context);
       if (!participationScope) return { status: "miss", reason: "scope_changed" };
       currentFingerprint = personalScopeFingerprint(context, args.permissionKeys, participationScope);
@@ -255,32 +249,15 @@ export async function readPersonalDashboardProjection(args: {
 
     let visibilitySafeProgrammeItems: PersonalDashboardReadModelPayloadV1["programme"]["items"];
     try {
-      // The branding enrichment and general meeting actor are exclusively
-      // used for meeting cards. Avoid those reads for a sporting-only or empty
-      // dashboard; meeting scope is never skipped when a meeting is present.
-      let meetingSafeProgrammeItems = payload.programme.items;
-      if (meetingSafeProgrammeItems.some(item => item.sourceType === "MEETING")) {
-        const [tenantBranding, visibilityActor] = await Promise.all([
-          loadTenantProgrammeBranding(args.tenantId),
-          getActorContext({ id: args.userId, roleKeys: [], permissionKeys: [...args.permissionKeys] }, args.tenantId),
-        ]);
-        meetingSafeProgrammeItems = await filterMeetingProgrammeItemsForLiveActor(
-          enrichPersonalProgrammeItemsTenantBranding(meetingSafeProgrammeItems, tenantBranding),
-          visibilityActor,
-        );
-      }
-      const trainingSafe = await filterTrainingProgrammeItemsForLiveActor(
-        meetingSafeProgrammeItems, context, args.permissionKeys,
+      const programme = await loadLiveDashboardProgrammeProjection(
+        payload.programme.items, context, args.permissionKeys,
       );
-      const matchSafe = await filterMatchProgrammeItemsForLiveActor(trainingSafe, context, args.permissionKeys);
-      if (matchSafe.length < trainingSafe.length && !ageStale) {
+      visibilitySafeProgrammeItems = programme.items;
+      if (programme.matchChanged && !ageStale) {
         // Recover changed but still authorised fixtures through the existing
         // deduplicated rebuild; never display the old card in the meantime.
         void schedulePersonalDashboardReadModelRebuild({ tenantId: args.tenantId, userId: args.userId });
       }
-      visibilitySafeProgrammeItems = await filterTournamentProgrammeItemsForLiveActor(
-        matchSafe, context, args.permissionKeys,
-      );
     } catch {
       return { status: "miss", reason: "scope_unverified" };
     }

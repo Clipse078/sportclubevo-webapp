@@ -1,9 +1,8 @@
 import type { PersonalContext } from "@/lib/dashboard/personal-context/types";
-import { prisma } from "@/lib/db/prisma";
 import { queryProgramme } from "@/lib/programme-engine/query-programme";
 import { buildPersonProgrammeScope } from "@/lib/programme-engine/person-programme-scope";
 import { programmeItemsToPersonalProgrammeItems } from "@/lib/programme-engine/programme-item-personal-adapter";
-import { getTenantClubCrestUrlCached } from "@/lib/server/request-cache";
+import { loadTenantProgrammeIdentity, type TenantProgrammeIdentity } from "./tenant-programme-branding";
 import type { PersonalProgrammeItem } from "./personal-programme-types";
 
 export type LoadPersonScopeSportingProgrammeArgs = {
@@ -15,6 +14,8 @@ export type LoadPersonScopeSportingProgrammeArgs = {
   rangeEnd: Date;
   permissionKeys: string[];
   now?: Date;
+  /** Shared only within the owning programme/calendar load. */
+  tenantIdentity?: Promise<TenantProgrammeIdentity>;
 };
 
 /**
@@ -25,13 +26,10 @@ export type LoadPersonScopeSportingProgrammeArgs = {
 export async function loadPersonScopeSportingProgrammeItems(
   args: LoadPersonScopeSportingProgrammeArgs,
 ): Promise<PersonalProgrammeItem[]> {
-  const [tenant, tenantLogoUrl] = await Promise.all([
-    prisma.tenant.findUnique({
-      where: { id: args.tenantId },
-      select: { name: true },
-    }),
-    getTenantClubCrestUrlCached(args.tenantId),
-  ]);
+  const identity = await (args.tenantIdentity ?? loadTenantProgrammeIdentity(args.tenantId));
+  if (identity.tenantId !== args.tenantId) {
+    throw new Error("Mismatched programme tenant identity");
+  }
 
   const result = await queryProgramme({
     tenantId: args.tenantId,
@@ -41,8 +39,8 @@ export async function loadPersonScopeSportingProgrammeItems(
     from: args.rangeStart,
     to: args.rangeEnd,
     permissionKeys: args.permissionKeys,
-    tenantClubName: tenant?.name ?? null,
-    tenantLogoUrl,
+    tenantClubName: identity.name,
+    tenantLogoUrl: identity.logoUrl,
     scope: buildPersonProgrammeScope(args.personalContext),
   });
 

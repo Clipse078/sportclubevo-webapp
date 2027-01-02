@@ -9,6 +9,8 @@ import type { PersonalProgrammeAdapterContext } from "@/lib/dashboard/personal-c
 import { formatMeetingLocationDisplay } from "@/lib/meetings/meeting-presence-location";
 import { resolveSceMeetingPresentationFromProgramme } from "@/lib/sporting-activity-presentation/canonical/adapters/meeting-programme";
 import { buildClubIdentity } from "@/lib/sporting-activity-design";
+import { PERMISSIONS } from "@/lib/permissions/permissions";
+import type { TenantProgrammeBranding } from "../tenant-programme-branding";
 import { loadMeetingOrganisationalLabelsById } from "../meeting-programme-organisational-labels";
 import { canIncludeMeetingInPersonalProgrammeForActor } from "../meeting-projection-access";
 import { getActorContext } from "@/lib/visibility/get-actor-context";
@@ -16,6 +18,11 @@ import { resolveMeetingPersonalRole, type MeetingPersonalRole } from "../meeting
 import { PROGRAMME_ACTIVITY_GERMAN_TYPE_LABEL } from "@/lib/personal-agenda/programme-activity-german-labels";
 import { programmeResourceKey, type PersonalProgrammeItem } from "../personal-programme-types";
 import { normalizeMeetingProgrammeStatus } from "../programme-status";
+
+type MeetingProgrammeContext = Omit<PersonalProgrammeAdapterContext, "tenantBranding"> & {
+  tenantBranding: TenantProgrammeBranding | Promise<TenantProgrammeBranding>;
+};
+
 
 const meetingSelect = {
   id: true,
@@ -55,7 +62,7 @@ type MeetingRow = {
   plannedDurationMin: number | null;
 };
 
-function participantRelationFilter(ctx: PersonalProgrammeAdapterContext) {
+function participantRelationFilter(ctx: MeetingProgrammeContext) {
   const { userId, personId } = ctx.personal;
   if (personId) {
     return {
@@ -122,10 +129,10 @@ function meetingRowToProgrammeItem(
 }
 
 export async function loadMeetingProgrammeItems(
-  ctx: PersonalProgrammeAdapterContext,
+  ctx: MeetingProgrammeContext,
 ): Promise<PersonalProgrammeItem[]> {
   const userId = ctx.personal.userId;
-  if (!userId) {
+  if (!userId || !ctx.personal.hasActiveTenantMembership) {
     return [];
   }
 
@@ -137,6 +144,13 @@ export async function loadMeetingProgrammeItems(
     },
     ctx.personal.tenantId,
   );
+  // A revoked membership or missing live grant cannot yield any meeting projection.
+  if (visibilityActor.tenantId !== ctx.personal.tenantId ||
+      visibilityActor.userId !== userId ||
+      !visibilityActor.permissionKeys.some(key =>
+        key === PERMISSIONS.MEETINGS_VIEW || key === PERMISSIONS.MEETINGS_MANAGE)) {
+    return [];
+  }
   const personallyRelevantTeamIds = getPersonallyRelevantTeamIds(ctx.personal);
 
   const rangeWhere = {
@@ -198,14 +212,7 @@ export async function loadMeetingProgrammeItems(
     }
   }
 
-  const meetingRows = [...byId.values()].map((entry) => entry.meeting);
-  const organisationalLabels = await loadMeetingOrganisationalLabelsById(
-    ctx.personal.tenantId,
-    meetingRows,
-  );
-  const { displayName: tenantClubName, logoUrl: tenantClubLogoUrl } = ctx.tenantBranding;
-
-  const items: PersonalProgrammeItem[] = [];
+  const relevantMeetings: Array<{ meeting: MeetingRow; personalRole: MeetingPersonalRole }> = [];
 
   for (const { meeting, role: participantOrOrganizer } of byId.values()) {
     if (!canIncludeMeetingInPersonalProgrammeForActor(visibilityActor, meeting)) {
@@ -222,14 +229,26 @@ export async function loadMeetingProgrammeItems(
       continue;
     }
 
-    items.push(
-      meetingRowToProgrammeItem(meeting, personalRole, {
-        organisationalContext: organisationalLabels.get(meeting.id),
-        tenantClubName,
-        tenantClubLogoUrl,
-      }),
-    );
+    relevantMeetings.push({ meeting, personalRole });
   }
 
-  return items;
+  if (!relevantMeetings.length) return [];
+
+  // Resolve presentation only for visible, personally relevant rows.
+  // The branding request may already be in flight; it needn't block data authorization.
+  const [organisationalLabels, { displayName: tenantClubName, logoUrl: tenantClubLogoUrl }] =
+    await Promise.all([
+      loadMeetingOrganisationalLabelsById(
+        ctx.personal.tenantId,
+        relevantMeetings.map(({ meeting }) => meeting),
+      ),
+      ctx.tenantBranding,
+    ]);
+  return relevantMeetings.map(({ meeting, personalRole }) =>
+    meetingRowToProgrammeItem(meeting, personalRole, {
+      organisationalContext: organisationalLabels.get(meeting.id),
+      tenantClubName,
+      tenantClubLogoUrl,
+    }),
+  );
 }

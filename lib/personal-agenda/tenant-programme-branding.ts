@@ -19,7 +19,14 @@ export function buildTenantProgrammeClubIdentity(branding: TenantProgrammeBrandi
   });
 }
 
-export async function loadTenantProgrammeBranding(tenantId: string): Promise<TenantProgrammeBranding> {
+/** Raw identity preserves the sporting engine's existing nullable name semantics. */
+export type TenantProgrammeIdentity = {
+  tenantId: string;
+  name: string | null;
+  logoUrl: string | null;
+};
+
+export async function loadTenantProgrammeIdentity(tenantId: string): Promise<TenantProgrammeIdentity> {
   const [tenant, logoUrl] = await Promise.all([
     prisma.tenant.findUnique({
       where: { id: tenantId },
@@ -27,10 +34,18 @@ export async function loadTenantProgrammeBranding(tenantId: string): Promise<Ten
     }),
     getTenantClubCrestUrlCached(tenantId),
   ]);
+  return { tenantId, name: tenant?.name ?? null, logoUrl: logoUrl ?? null };
+}
+
+export function toTenantProgrammeBranding(identity: TenantProgrammeIdentity): TenantProgrammeBranding {
   return {
-    displayName: tenant?.name?.trim() || "Verein",
-    logoUrl: logoUrl ?? null,
+    displayName: identity.name?.trim() || "Verein",
+    logoUrl: identity.logoUrl,
   };
+}
+
+export async function loadTenantProgrammeBranding(tenantId: string): Promise<TenantProgrammeBranding> {
+  return toTenantProgrammeBranding(await loadTenantProgrammeIdentity(tenantId));
 }
 
 export function meetingPresentationNeedsTenantClub(model: SceMeetingPresentationModel): boolean {

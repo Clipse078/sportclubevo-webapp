@@ -70,6 +70,28 @@ describe("SCE search dialog", () => {
     expect(screen.queryByRole("button", { name: /Personenkarte/ })).toBeNull();
     expect(fetcher).toHaveBeenCalledOnce();
   });
+  it("scrolls only the committed selected option once per keyboard selection", async () => {
+    const scroll = vi.fn();
+    const previous = Object.getOwnPropertyDescriptor(Element.prototype, "scrollIntoView");
+    Object.defineProperty(Element.prototype, "scrollIntoView", { configurable: true, value: scroll });
+    try {
+      fetcher.mockResolvedValue(response([row, { ...row, href: row.href + "2", title: "Second result" }]));
+      const input = setup();
+      fireEvent.change(input, { target: { value: "SCE-47" } });
+      await screen.findByRole("option", { name: /Second result/ });
+      fireEvent.keyDown(input, { key: "ArrowDown" });
+      expect(scroll).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole("option", { selected: true }).textContent).toContain("Second result");
+      expect(input.getAttribute("aria-activedescendant")).toBe(screen.getByRole("option", { selected: true }).id);
+      fireEvent.keyDown(input, { key: "ArrowUp" });
+      expect(scroll).toHaveBeenCalledTimes(2);
+      expect(screen.getByRole("option", { selected: true }).textContent).toContain("Synthetic goal");
+      expect(document.activeElement).toBe(input);
+    } finally {
+      if (previous) Object.defineProperty(Element.prototype, "scrollIntoView", previous);
+      else Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+    }
+  });
   it("shows local destinations immediately and doesn't fetch for empty input", () => {
     const input = setup();
     expect(screen.getByRole("option", { name: /Aufgaben/ })).toBeTruthy();

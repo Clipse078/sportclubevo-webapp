@@ -144,14 +144,15 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
       e.preventDefault();
       const next = (selected + (e.key === "ArrowUp" ? -1 : 1) + results.length) % results.length;
       setChoice({ query, index: next, href: results[next].href, record: results[next].record });
-      document.getElementById(id + next)?.scrollIntoView?.({ block: "nearest" });
     }
   }
   useImperativeHandle(inline?.controller ?? null, () => ({ handleKey, changeQuery }));
   const field = inline?.input;
+  // Scroll the selected identity only after React has committed the current list.
+  // Scrolling inside the key handler as well would lay out the previous list twice.
   useEffect(() => {
     if (hasSelection) document.getElementById(id + selected)?.scrollIntoView?.({ block: "nearest" });
-  }, [id, selected, hasSelection]);
+  }, [id, selected, hasSelection, active?.href, active?.record]);
   const activeId = results.length ? id + selected : undefined;
   useEffect(() => {
     const el = field?.current;
@@ -239,8 +240,9 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
           <button type="button" className="grid size-11 place-items-center rounded-full" aria-label="Suche schliessen"
             onClick={() => dialog.current?.close()}><X aria-hidden size={19} /></button>
         </div>
-        {/* One phone scroll owner keeps the search field stable when results or the keyboard change. */}
-        <div ref={modalBody} data-testid="navigation-search-scroll" className="min-h-0 flex-1 overflow-y-auto overscroll-contain sm:contents">{panel}</div>
+        {/* One phone scroll owner keeps the search field stable when results or the keyboard change.
+            Contain layout in this independently scrolling body, not in the modal or its focused input. */}
+        <div ref={modalBody} data-testid="navigation-search-scroll" className="min-h-0 flex-1 overflow-y-auto overscroll-contain max-sm:[contain:layout] sm:contents">{panel}</div>
       </div>
     </dialog>
   </>;
