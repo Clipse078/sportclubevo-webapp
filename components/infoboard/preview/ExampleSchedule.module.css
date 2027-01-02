@@ -61,11 +61,11 @@
 /* Only the tournament details use the full tile width. All clocks share the label inset. */
 .clock i, .clock i + small { margin-inline-start: -3.8cqw; }
 .clock i { font-size: 2.35cqw; margin-top: .82cqw; letter-spacing: -.04cqw; }
-.eight .clock b, .meta b { color: var(--day-cup); }
+.eight .clock b { color: var(--day-cup); }
 .match, .training { border-top: 1px solid var(--day-rule); }
 .match b { color: var(--day-match); }
 .training b { color: var(--day-training); }
-.room, .club b, .meta em { color: var(--day-room); }
+.room { color: var(--day-room); }
 .labels {
   color: var(--day-muted);
   border-bottom: 1px solid var(--day-rule);
@@ -74,55 +74,26 @@
 }
 .labels > div { padding-left: 1.3cqw; }
 .labels > :nth-child(3) { padding: 0; text-align: center; }
-.pool, .team, .pitch, .room {
+.team, .pitch, .room {
   display: grid;
   grid-auto-rows: minmax(0,1fr);
   height: 100%;
   min-height: 0;
   min-width: 0;
 }
-.pool { padding-inline: 1cqw; grid-template-rows: .72fr repeat(4,1fr); }
-.meta, .club {
-  display: grid;
-  grid-template-columns: 1fr 6.5cqw;
-  align-items: center;
-  font-size: 1.46cqw;
-  white-space: nowrap;
-}
-.meta { grid-template-columns: 10cqw 1fr 6.5cqw; font-weight: 550; }
-.meta b { font-size: 1.72cqw; font-weight: 800; }
-.meta em, .club b { font-style: normal; text-align: center; font-kerning: none; }
-.meta em { font-weight: 800; }
-.club { grid-template-columns: 4.5cqw 1fr 6.5cqw; font-size: 1.88cqw; }
-.club b { font-size: 2cqw; }
-.club, .block span + span { border-top: 1px solid var(--day-rule); }
+.block span + span { border-top: 1px solid var(--day-rule); }
 .block span { display: flex; align-items: center; gap: 2cqw; font-size: 2.15cqw; }
 .block i { text-transform: uppercase; font-weight: 800; }
 .block img { width: 2.7cqw; height: 2.7cqw; object-fit: contain; margin-left: 1.75cqw; }
-.club img { width: 2.32cqw; height: 2.32cqw; margin-left: 1.1cqw; }
 .room span { justify-content: center; font-size: 2.36cqw; }
 .pitch span { padding-left: 2cqw; font-size: 1.9cqw; }
 
-
-.groups {
-  display: grid;
-  height: 100%;
-  min-height: 0;
-}
-.meta strong, .club i, .clock i {
+.singleCup .team i, .clock i {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
   min-width: 0;
 }
-.meta strong { font-weight: 600; }
-.meta { grid-template-columns: auto 1fr; gap: .6cqw; }
-.crest { display: grid; place-items: center; height: 100%; min-height: 0; }
-.groups .crest img { margin: 0; max-height: 100%; object-fit: contain; }
-.groups[data-columns="3"] .club { grid-template-columns: 3cqw 1fr 5cqw; font-size: 1.38cqw; }
-.groups[data-columns="3"] .meta { grid-template-columns: auto 1fr; font-size: 1cqw; }
-.groups[data-columns="3"] .meta b { font-size: 1.1cqw; }
-.groups[data-columns="3"] .club b { font-size: 1.5cqw; }
 .live {
   flex-basis: 0;
   min-height: 0;
@@ -138,17 +109,6 @@
 .live .clock i { font-size: min(2cqw,14cqh); }
 .live .clock small { font-size: min(1.52cqw,10cqh); }
 .live .clock svg { height: min(2.55cqw,16cqh); }
-.live .club, .live .meta, .live .club b, .live .meta b { max-height: 100%; font-size: min(1.7cqw,13cqh); }
-.live .meta { font-size: min(1.3cqw,10cqh); }
-.live .crest img { width: min(2.6cqw,16cqh); height: min(2.6cqw,16cqh); }
-.live .club b { overflow-wrap: anywhere; }
-
-.live .groups .club { font-size: min(1.85cqw,13cqh); }
-.live .groups .club b { font-size: min(1.8cqw,12cqh); }
-.live .groups[data-columns="3"] .club { font-size: min(1.38cqw,12cqh); }
-.live .groups[data-columns="3"] .meta,
-.live .groups[data-columns="3"] .meta b { font-size: min(1cqw,10cqh); }
-.live .groups .crest img { width: min(2.6cqw,16cqh); height: min(2.6cqw,16cqh); }
 .live .clock i { margin-right: .5cqw; white-space: normal; overflow-wrap: anywhere; max-height: 29cqh; }
 
 /* The clock occupies 22%. Divide the remaining 78% in the same 39:13:26
@@ -175,3 +135,33 @@
   font-family: var(--font-inter, Inter), Arial, sans-serif;
 }
 .liveHeading .labels { height: 2.75cqw; }
+
+/* Allocate vertical space without shifting the shared column boundaries. */
+.schedule:has(.singleCup:is([data-rows="5"], [data-rows="6"])) {
+  grid-template-rows: 2.75cqw 2.45fr 1fr 1fr;
+}
+.schedule:has(.singleCup:is([data-rows="7"], [data-rows="8"])) {
+  grid-template-rows: 2.75cqw 3.2fr 1fr 1fr;
+}
+.singleCup .pitch span:has(small) {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: .32cqw;
+}
+.singleCup .pitch small {
+  color: var(--day-muted);
+  text-transform: uppercase;
+  font-size: 1.25cqw;
+  letter-spacing: .06cqw;
+}
+.singleCup:has(.pitch small) > div > span:nth-child(5),
+.singleCup .pitch span + span { border-top-color: var(--day-muted); }
+
+.live .singleCup:is([data-rows="5"], [data-rows="6"], [data-rows="7"], [data-rows="8"]) .team > span, .live .singleCup:is([data-rows="5"], [data-rows="6"], [data-rows="7"], [data-rows="8"]) .room > span {
+  font-size: min(2.15cqw, 10cqh);
+}
+.live .singleCup:is([data-rows="5"], [data-rows="6"], [data-rows="7"], [data-rows="8"]) .team > span img {
+  width: min(2.7cqw, 11cqh);
+  height: min(2.7cqw, 11cqh);
+}
