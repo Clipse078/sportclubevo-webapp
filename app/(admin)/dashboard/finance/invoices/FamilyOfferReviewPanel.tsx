@@ -17,7 +17,28 @@ type Context=Awaited<ReturnType<typeof familyOfferReviewContext>>;
 type Response=Awaited<ReturnType<typeof previewCombinedFamilyOffers>>;
 
 export function FamilyOfferReviewPanel({tenantId,seasonLabel,members}:{tenantId:string;seasonLabel:string;members:readonly Member[]}){
-  return <ScopedReview key={JSON.stringify([tenantId,seasonLabel,members])} tenantId={tenantId} seasonLabel={seasonLabel} members={members}/>;
+  // Discard the entire quote, including pending responses and manual grouping,
+  // even when a restored page has the same tenant, selection and tariff stamp.
+  const [connection,setConnection]=useState({online:true,revision:0});
+  useEffect(()=>{
+    const reset=(online:boolean)=>setConnection(previous=>({online,revision:previous.revision+1}));
+    const disconnect=()=>reset(false);
+    const reconnect=()=>reset(navigator.onLine);
+    const restore=(event:PageTransitionEvent)=>{if(event.persisted)reconnect();};
+    window.addEventListener("offline",disconnect);
+    window.addEventListener("online",reconnect);
+    window.addEventListener("pageshow",restore);
+    if(!navigator.onLine)disconnect();
+    return ()=>{
+      window.removeEventListener("offline",disconnect);
+      window.removeEventListener("online",reconnect);
+      window.removeEventListener("pageshow",restore);
+    };
+  },[]);
+  if(!connection.online)return <section aria-label="Kombinierte Familienangebote" className="min-w-0 rounded-xl border border-[var(--border)] p-3 sm:p-4">
+    <p role="status">Keine Verbindung. Bitte prüfen Sie die Rabatte erneut, sobald Sie wieder online sind.</p>
+  </section>;
+  return <ScopedReview key={JSON.stringify([connection.revision,tenantId,seasonLabel,members])} tenantId={tenantId} seasonLabel={seasonLabel} members={members}/>;
 }
 
 function ScopedReview({tenantId,seasonLabel,members}:{tenantId:string;seasonLabel:string;members:readonly Member[]}){
@@ -30,7 +51,9 @@ function ScopedReview({tenantId,seasonLabel,members}:{tenantId:string;seasonLabe
   const [pending,setPending]=useState<"quote"|null>(null);
   const [result,setResult]=useState<{key:string;response:Response}|null>(null);
   const inFlight=useRef(false);
+  const [comparison,setComparison]=useState(0);
   useEffect(()=>{
+    if(!navigator.onLine)return;
     let current=true;
     void familyOfferReviewContext(tenantId,seasonLabel).then(value=>{
       if(current){setLoaded({key:scopeKey,value});if(value.ok)setControls(initialFamilyOfferControls);}
@@ -46,7 +69,8 @@ function ScopedReview({tenantId,seasonLabel,members}:{tenantId:string;seasonLabe
   if(input)try{parseFamilyOfferDraft(input);valid=true;}catch{/* invalid controls stay editable */}
   const current=result?.key===requestKey?result.response:null;
   const quote=current?.ok&&current.value.kind==="STAFF_REHEARSAL_ONLY"&&current.value.canIssue===false&&
-    current.value.season===input?.season&&current.value.tariffUpdatedAt===input?.expectedTariffUpdatedAt?current.value:null;
+    current.value.season===input?.season&&current.value.tariffUpdatedAt===input?.expectedTariffUpdatedAt&&
+    matchesSelection(current.value,members)?current.value:null;
 
   function update<K extends keyof FamilyOfferControls>(key:K,value:FamilyOfferControls[K]){
     setControls(previous=>({...previous,[key]:value}));
@@ -56,8 +80,9 @@ function ScopedReview({tenantId,seasonLabel,members}:{tenantId:string;seasonLabe
     setLoaded(null);setResult(null);setRetry(attempt=>attempt+1);
   }
   async function calculate(){
-    if(!input||!valid||inFlight.current)return;
+    if(!navigator.onLine||!input||!valid||inFlight.current)return;
     inFlight.current=true;setPending("quote");setResult(null);
+    setComparison(previous=>previous+1);
     const key=requestKey;
     try{const response=await previewCombinedFamilyOffers(tenantId,input);setResult({key,response});}
     catch{setResult({key,response:{ok:false,error:"Berechnung fehlgeschlagen. Bitte erneut prüfen."}});}
@@ -107,6 +132,7 @@ function ScopedReview({tenantId,seasonLabel,members}:{tenantId:string;seasonLabe
     {input&&!valid&&<p role="status">Mitglieder, Beitragsklassen und Rabattwerte vollständig prüfen.</p>}
     <div className={styles.actions}><button type="button" className={styles.primary} disabled={!valid||pending!==null} onClick={calculate}>{pending==="quote"?"Berechnung läuft …":"Angebote berechnen"}</button></div>
     {current&&!current.ok&&<p role="alert">{current.error}</p>}
+    {current?.ok&&!quote&&<p role="alert">Die Vorschau passt nicht zur Auswahl. Bitte neu berechnen.</p>}
     {quote&&<div className="grid min-w-0 gap-4" aria-live="polite">
       {quote.priorContributionFound&&<p role="alert" className="rounded-lg border border-[var(--border)] p-3">
         Für mindestens ein ausgewähltes Mitglied liegt bereits eine Beitragsrechnung für diese Saison vor. Bitte die bestehende Rechnung prüfen.
@@ -135,7 +161,7 @@ function ScopedReview({tenantId,seasonLabel,members}:{tenantId:string;seasonLabe
         </div>)}
       </div>
       <div className="grid gap-2"><h4 className="font-semibold">Vorgeschlagene Rechnungen</h4>
-        <InvoiceGroups review={quote}/>
+        <InvoiceGroups key={comparison} review={quote}/>
         <p>Empfängerberechtigung und Freigabe sind separat erforderlich. Diese Vorschau kann nicht fakturiert werden.</p>
       </div>
     </div>}
@@ -144,11 +170,24 @@ function ScopedReview({tenantId,seasonLabel,members}:{tenantId:string;seasonLabe
 
 type StaffQuote = Extract<Response,{ok:true}>["value"];
 
+// Server pricing may reorder members by rank. Check the full selection before
+// rendering any names or amounts, including on a stale client after an update.
+function matchesSelection(review:StaffQuote,members:readonly Member[]){
+  const expected=new Map(members.map(member=>[member.key,member]));
+  return typeof review.priorContributionFound==="boolean"&&expected.size===members.length&&
+    review.quote.rows.length===members.length&&review.quote.rows.every(row=>{
+      const member=expected.get(row.key);
+      return member!==undefined&&member.tariff===row.tariff&&member.role===row.role&&expected.delete(row.key);
+    });
+}
+
 /** Local display only. Use the exact server-priced lines. Removing the
  * comparison unmounts this state, including on tariff or member changes. */
 function InvoiceGroups({review}:{review:StaffQuote}) {
   const id=useId();
   const {rows}=review.quote;
+  // Local acknowledgement only. Never submit this as approval or payer authority.
+  const [reviewed,setReviewed]=useState(false);
   const [numbers,setNumbers]=useState(()=>new Map(review.groups.flatMap((group,i)=>
     group.items.map(item=>[item.key,i+1] as const))));
   const choices=rows.map((_,i)=>i+1);
@@ -162,6 +201,9 @@ function InvoiceGroups({review}:{review:StaffQuote}) {
   } catch {
     return <p role="alert">Aufteilung nicht verfügbar. Bitte neu berechnen.</p>;
   }
+  const hold=review.priorContributionFound
+    ? "Bitte zuerst die bestehende Beitragsrechnung prüfen."
+    : bills.some(bill=>bill.blocked) ? "Bitte die Aufteilung an die Rechnungsgrenzen anpassen." : null;
   return <>
     {rows.length>1&&<fieldset className="grid min-w-0 gap-2">
       <legend className="font-medium">Mitglieder auf Rechnungen verteilen</legend>
@@ -171,6 +213,7 @@ function InvoiceGroups({review}:{review:StaffQuote}) {
         <select id={id+i} className="min-h-11 min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3"
           value={numbers.get(row.key)} onChange={event=>{
             const next=Number(event.currentTarget.value);
+            setReviewed(false);
             setNumbers(previous=>new Map(previous).set(row.key,next));
           }}>
           {choices.map(number=><option key={number} value={number}>Rechnung {number}</option>)}
@@ -184,6 +227,14 @@ function InvoiceGroups({review}:{review:StaffQuote}) {
         {group.amountMinor===0&&<p>Kein offener Betrag. Keine Rechnung erforderlich.</p>}
         <p className="break-words">{group.items.map(item=>item.name).join(", ")}</p>
       </div>)}
+    </div>
+    <div className="flex min-w-0 items-center justify-between gap-3 rounded-lg bg-[var(--surface-2)] p-3">
+      <div className="min-w-0">
+        <label className="block font-medium" htmlFor={id+"-review"}>Beträge und Aufteilung geprüft</label>
+        <p id={id+"-note"} className="text-sm">{hold??"Nur für diese Vorschau. Die Markierung wird bei Änderungen zurückgesetzt."}</p>
+      </div>
+      <SwitchThumb id={id+"-review"} aria-describedby={id+"-note"}
+        checked={reviewed&&!hold} disabled={!!hold} onChange={setReviewed}/>
     </div>
   </>;
 }

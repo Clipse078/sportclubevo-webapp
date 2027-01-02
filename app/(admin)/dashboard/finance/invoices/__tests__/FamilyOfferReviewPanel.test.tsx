@@ -10,11 +10,50 @@ const version="2027-01-01T00:00:00.000Z",season="2026-27";
 const members=[{key:"member:a",tariff:"Junior",role:"discount" as const},{key:"member:b",tariff:"Junior",role:"discount" as const}];
 const rows=members.map((member,i)=>({...member,name:i?"Fixture B":"Fixture A",rank:i+1,duesMinor:35000,
   excludedMinor:0,totalMinor:i?29000:35000,remainingDuesMinor:i?29000:35000,reductions:[],excluded:[]}));
-const quote={ok:true,value:{kind:"STAFF_REHEARSAL_ONLY",canIssue:false,season,tariffUpdatedAt:version,
+const quote={ok:true,value:{kind:"STAFF_REHEARSAL_ONLY",canIssue:false,priorContributionFound:false,season,tariffUpdatedAt:version,
   quote:{grossMinor:70000,savingsMinor:6000,totalMinor:64000,applied:[],rows},groups:[{key:"combined",items:rows,amountMinor:64000,blocked:false}]}};
 beforeEach(()=>{vi.resetAllMocks();mocks.context.mockResolvedValue({ok:true,season,tariffUpdatedAt:version});mocks.review.mockResolvedValue(quote);});
 afterEach(cleanup);
 describe("combined family offer review panel",()=>{
+  it("opens offline without reading a tariff or submitting a quote",async()=>{
+    const online=vi.spyOn(navigator,"onLine","get").mockReturnValue(false);
+    try{
+      render(<FamilyOfferReviewPanel tenantId="club-a" seasonLabel="2026/27" members={members}/>);
+      expect(await screen.findByText(/Keine Verbindung/)).toBeInTheDocument();
+      expect(mocks.context).not.toHaveBeenCalled();
+      expect(mocks.review).not.toHaveBeenCalled();
+    }finally{online.mockRestore();}
+  });
+  it("clears a priced comparison offline and rechecks permissions before resuming",async()=>{
+    render(<FamilyOfferReviewPanel tenantId="club-a" seasonLabel="2026/27" members={members}/>);
+    const calculate=screen.getByRole("button",{name:"Angebote berechnen"});
+    await waitFor(()=>expect(calculate).toBeEnabled());
+    fireEvent.click(calculate);
+    await screen.findByText("Gesamtbetrag");
+    fireEvent(window,new Event("offline"));
+    expect(screen.queryByText("Gesamtbetrag")).toBeNull();
+    expect(document.body).not.toHaveTextContent("Fixture A");
+    mocks.context.mockResolvedValueOnce({ok:false,error:"Zugriff entzogen"});
+    fireEvent(window,new Event("online"));
+    await screen.findByText("Zugriff entzogen");
+    expect(mocks.context).toHaveBeenCalledTimes(2);
+    expect(mocks.review).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Gesamtbetrag")).toBeNull();
+  });
+  it("keeps a late quote out of a restored page even when tariff and selection match",async()=>{
+    let resolve!:(value:typeof quote)=>void;
+    mocks.review.mockReturnValueOnce(new Promise<typeof quote>(done=>{resolve=done;}));
+    render(<FamilyOfferReviewPanel tenantId="club-a" seasonLabel="2026/27" members={members}/>);
+    const calculate=screen.getByRole("button",{name:"Angebote berechnen"});
+    await waitFor(()=>expect(calculate).toBeEnabled());
+    fireEvent.click(calculate);
+    fireEvent(window,new PageTransitionEvent("pageshow",{persisted:true}));
+    await waitFor(()=>expect(mocks.context).toHaveBeenCalledTimes(2));
+    await act(async()=>{resolve(quote);});
+    expect(screen.queryByText("Gesamtbetrag")).toBeNull();
+    expect(screen.getByRole("button",{name:"Angebote berechnen"})).toBeEnabled();
+    expect(mocks.review).toHaveBeenCalledOnce();
+  });
   it("starts with accessible switches off and requests one read-only comparison",async()=>{
     render(<FamilyOfferReviewPanel tenantId="club-a" seasonLabel="2026/27" members={members}/>);
     const calculate=screen.getByRole("button",{name:"Angebote berechnen"});
@@ -102,4 +141,81 @@ describe("combined family offer review panel",()=>{
     expect(screen.getByRole("button",{name:"Angebote berechnen"})).toBeDisabled();
     await waitFor(()=>expect(screen.getByRole("switch",{name:"Fester Geschwisterrabatt"})).toHaveAttribute("aria-checked","false"));
   });
+});
+
+describe("CW01 local review",()=>{
+  const name="Beträge und Aufteilung geprüft";
+  async function comparison(selection=members){
+    render(<FamilyOfferReviewPanel tenantId="club-a" seasonLabel="2026/27" members={selection}/>);
+    const calculate=screen.getByRole("button",{name:"Angebote berechnen"});
+    await waitFor(()=>expect(calculate).toBeEnabled());
+    fireEvent.click(calculate);
+    return screen.findByRole("switch",{name});
+  }
+  it("keeps review local and clears it even when a split is undone",async()=>{
+    const toggle=await comparison();
+    expect(toggle).toHaveAttribute("aria-checked","false");
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-checked","true");
+    const second=screen.getByRole("combobox",{name:/Fixture B/});
+    for(const value of ["2","1"]) {
+      fireEvent.change(second,{target:{value}});
+      expect(toggle).toHaveAttribute("aria-checked","false");
+    }
+    expect(mocks.review).toHaveBeenCalledOnce();
+    fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole("button",{name:"Angebote berechnen"}));
+    expect(await screen.findByRole("switch",{name})).toHaveAttribute("aria-checked","false");
+    expect(mocks.review.mock.calls[1]).toEqual(mocks.review.mock.calls[0]);
+  });
+  it("drops the review on a discount edit and on connection loss",async()=>{
+    const toggle=await comparison();
+    fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole("switch",{name:"Familienobergrenze"}));
+    expect(screen.queryByRole("switch",{name})).toBeNull();
+    fireEvent.click(screen.getByRole("button",{name:"Angebote berechnen"}));
+    const next=await screen.findByRole("switch",{name});
+    expect(next).toHaveAttribute("aria-checked","false");
+    fireEvent.click(next);
+    fireEvent(window,new Event("offline"));
+    expect(screen.queryByRole("switch",{name})).toBeNull();
+  });
+  it("keeps review disabled while there is a prior contribution warning",async()=>{
+    mocks.review.mockResolvedValueOnce({...quote,value:{...quote.value,priorContributionFound:true}});
+    const toggle=await comparison();
+    fireEvent.change(screen.getByRole("combobox",{name:/Fixture B/}),{target:{value:"2"}});
+    expect(toggle).toBeDisabled();
+    expect(toggle).toHaveAccessibleDescription(/bestehende Beitragsrechnung/);
+  });
+  it("requires a valid split before review and drops review when a limit is exceeded again",async()=>{
+    const six=Array.from({length:6},(_,i)=>({...rows[0],key:"member:"+i,name:"Junior "+i}));
+    mocks.review.mockResolvedValueOnce({...quote,value:{...quote.value,
+      quote:{...quote.value.quote,rows:six,grossMinor:210000,totalMinor:210000,savingsMinor:0},
+      groups:[{key:"combined",items:six,amountMinor:210000,blocked:true}]}});
+    const toggle=await comparison(six.map(({key,tariff,role})=>({key,tariff,role})));
+    expect(toggle).toBeDisabled();
+    const last=screen.getByRole("combobox",{name:/Junior 5/});
+    fireEvent.change(last,{target:{value:"2"}});
+    expect(toggle).toBeEnabled();
+    fireEvent.click(toggle);
+    fireEvent.change(last,{target:{value:"1"}});
+    expect(toggle).toBeDisabled();
+    expect(toggle).toHaveAttribute("aria-checked","false");
+  });
+});
+
+it.each([
+  {key:"member:other"},{tariff:"Changed"},{role:"normal"},{key:"member:a"},
+])("withholds a mismatched priced selection before displaying member details %o",async change=>{
+  const altered=[rows[0],{...rows[1],...change,name:"Unexpected member"}];
+  mocks.review.mockResolvedValueOnce({...quote,value:{...quote.value,
+    quote:{...quote.value.quote,rows:altered},groups:[{...quote.value.groups[0],items:altered}]}});
+  render(<FamilyOfferReviewPanel tenantId="club-a" seasonLabel="2026/27" members={members}/>);
+  const calculate=screen.getByRole("button",{name:"Angebote berechnen"});
+  await waitFor(()=>expect(calculate).toBeEnabled());
+  fireEvent.click(calculate);
+  await waitFor(()=>expect(calculate).toBeEnabled());
+  expect(document.body).not.toHaveTextContent("Unexpected member");
+  expect(screen.queryByText("Gesamtbetrag")).toBeNull();
+  expect(screen.getByRole("alert")).toHaveTextContent(/neu berechnen/);
 });
