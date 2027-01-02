@@ -128,7 +128,7 @@ function ScopedReview({tenantId,seasonLabel,members}:{tenantId:string;seasonLabe
       <option value="combined">Eine gemeinsame Rechnung</option><option value="separate">Eine Rechnung je Mitglied</option>
     </select></label>
     </fieldset>
-    <p>Der höchste Beitrag zählt zuerst. Für Zusatzpositionen gibt es keinen Rabatt. Die Aufteilung ändert die Gesamtersparnis nicht.</p>
+    <p>Für die Rangfolge zählt der höchste berücksichtigte Beitrag zuerst. Für Zusatzpositionen gibt es keinen Rabatt. Die Aufteilung ändert die Gesamtersparnis nicht.</p>
     {input&&!valid&&<p role="status">Mitglieder, Beitragsklassen und Rabattwerte vollständig prüfen.</p>}
     <div className={styles.actions}><button type="button" className={styles.primary} disabled={!valid||pending!==null} onClick={calculate}>{pending==="quote"?"Berechnung läuft …":"Angebote berechnen"}</button></div>
     {current&&!current.ok&&<p role="alert">{current.error}</p>}
@@ -146,12 +146,19 @@ function ScopedReview({tenantId,seasonLabel,members}:{tenantId:string;seasonLabe
         {!quote.quote.applied.length&&<p>Keine Rabattangebote aktiviert.</p>}
         {quote.quote.applied.map(step=><div key={step.stepId} className="rounded-lg border border-[var(--border)] p-3">
           {step.alternatives.map(offer=><div key={offer.offerId} className={styles.bar}><span>{familyOfferLabel[offer.offerId]??"Angebot"}{step.selectedOfferId===offer.offerId?" · Gewählt":""}</span><strong>{money(offer.amountMinor)}</strong></div>)}
-          {!step.selectedOfferId&&<small>Keine weitere Ersparnis.</small>}
+          {step.selectedOfferId?<div className={styles.bar}><span>Angerechnet</span><strong>{money(step.amountMinor)}</strong></div>
+            :<small>Keine weitere Ersparnis.</small>}
+          {step.amountMinor>0&&step.alternatives.filter(offer=>offer.amountMinor===step.amountMinor).length>1&&
+            <p className="mt-2 text-sm">Gleiche Ersparnis bei mehreren Angeboten. Die Vorschau wählt nach Angebots-ID. Der Verein muss die Regel vor der Abrechnung bestätigen.</p>}
         </div>)}
       </div>
       <div className="grid gap-2"><h4 className="font-semibold">Beiträge pro Mitglied</h4>
         {quote.quote.rows.map(row=><div key={row.key} className="grid gap-2 rounded-lg border border-[var(--border)] p-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-          <div className="flex min-w-0 items-center gap-2"><PersonAvatar name={row.name} size={32}/><div className="min-w-0"><strong>{row.name}</strong><small>{row.tariff}{row.rank===null?"":" · Platz "+row.rank}</small></div></div>
+          <div className="flex min-w-0 items-center gap-2"><PersonAvatar name={row.name} size={32}/><div className="min-w-0"><strong className="block break-words">{row.name}</strong>
+            <small className="block break-words">{row.tariff}{row.rank===null?"":" · Platz "+row.rank}</small>
+            {row.role==="count"&&<small className="block">Zählt für Rangfolge und Obergrenze, erhält aber keinen Geschwisterrabatt.</small>}
+            {row.role==="normal"&&<small className="block">Ausserhalb der Rangfolge und der Familienobergrenze.</small>}
+          </div></div>
           <strong className="tabular-nums">{money(row.totalMinor)}</strong>
           <dl className="grid gap-1 sm:col-span-2">
             <div className={styles.bar}><dt>Beitrag</dt><dd>{money(row.duesMinor)}</dd></div>

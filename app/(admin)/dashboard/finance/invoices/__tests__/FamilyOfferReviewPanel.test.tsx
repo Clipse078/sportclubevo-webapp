@@ -219,3 +219,41 @@ it.each([
   expect(screen.queryByText("Gesamtbetrag")).toBeNull();
   expect(screen.getByRole("alert")).toHaveTextContent(/neu berechnen/);
 });
+
+it.each([6000,0])("distinguishes tied savings from a step with nothing applied (%i)",async amountMinor=>{
+  const applied=[{stepId:"sibling",selectedOfferId:amountMinor?"sibling-fixed":null,amountMinor,
+    alternatives:["sibling-fixed","sibling-percent"].map(offerId=>({offerId,amountMinor}))}];
+  const priced=rows.map((row,i)=>({...row,totalMinor:row.duesMinor-(i?amountMinor:0),
+    remainingDuesMinor:row.duesMinor-(i?amountMinor:0)}));
+  mocks.review.mockResolvedValueOnce({...quote,value:{...quote.value,
+    quote:{...quote.value.quote,applied,rows:priced,savingsMinor:amountMinor,totalMinor:70000-amountMinor},
+    groups:[{key:"combined",items:priced,amountMinor:70000-amountMinor,blocked:false}]}});
+  render(<FamilyOfferReviewPanel tenantId="club-a" seasonLabel="2026/27" members={members}/>);
+  const calculate=screen.getByRole("button",{name:"Angebote berechnen"});
+  await waitFor(()=>expect(calculate).toBeEnabled());
+  fireEvent.click(calculate);
+  await screen.findByText("Gesamtbetrag");
+  if(amountMinor){
+    expect(screen.getByText(/Gleiche Ersparnis/)).toHaveTextContent(/Angebots-ID/);
+    expect(screen.getByText("Angerechnet").parentElement).toHaveTextContent("60.00");
+    expect(screen.getAllByText(/· Gewählt/)).toHaveLength(1);
+  }else{
+    expect(screen.queryByText(/Gleiche Ersparnis/)).toBeNull();
+    expect(screen.queryByText(/· Gewählt/)).toBeNull();
+    expect(screen.getByText(/Keine weitere Ersparnis/)).toBeInTheDocument();
+  }
+});
+
+it("explains the two non-discount roles even if pricing reorders the members",async()=>{
+  const selection=[{...members[0],role:"normal" as const},{...members[1],role:"count" as const}];
+  const priced=rows.map((row,i)=>({...row,...selection[i],rank:i?1:null,totalMinor:35000,remainingDuesMinor:35000})).reverse();
+  mocks.review.mockResolvedValueOnce({...quote,value:{...quote.value,
+    quote:{...quote.value.quote,rows:priced,savingsMinor:0,totalMinor:70000},
+    groups:[{key:"combined",items:priced,amountMinor:70000,blocked:false}]}});
+  render(<FamilyOfferReviewPanel tenantId="club-a" seasonLabel="2026/27" members={selection}/>);
+  const calculate=screen.getByRole("button",{name:"Angebote berechnen"});
+  await waitFor(()=>expect(calculate).toBeEnabled());
+  fireEvent.click(calculate);
+  expect((await screen.findByText("Fixture A")).parentElement).toHaveTextContent(/Ausserhalb der Rangfolge/);
+  expect(screen.getByText("Fixture B").parentElement).toHaveTextContent(/Zählt für Rangfolge und Obergrenze/);
+});
