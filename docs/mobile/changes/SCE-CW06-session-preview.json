@@ -1,0 +1,13 @@
+{
+  "areas": [
+    "module-review",
+    "schedule",
+    "membership"
+  ],
+  "impact": "follow-up",
+  "compatibility": "unchanged",
+  "reason": "Read-only server component for the approved training sequence. Elapsed minutes, equipment and coaching points. No shared host, schedule, native route or API changes.",
+  "access": "Own active membership, live team and training view and current trainer allocation. Reuse only drill ID, revision and duration. No attendance or private observation copied.",
+  "verification": "Nine isolated migrated PGlite scenarios including server-rendered timings and redactions, ten synthetic drills, both Zurich clock changes, session overrides, season bounds, active membership and trainer loss. Signed-in desktop, phone, theme and native checks pending on the integrated host.",
+  "backlog": "CW06, docs/roadmap/SCE-BACKLOG.md on codex/club-workflows-20270101"
+}
