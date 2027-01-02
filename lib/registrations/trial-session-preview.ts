@@ -38,7 +38,11 @@ export async function previewTrialSessions(
       where:{id:entryId,tenantId,teamSeasonId,scopeType:"TEAM_SEASON",targetGroupId:null,orgUnitId:null,
         status:{in:["WAITING","CONTACTED"]},resolvedAt:null,
         OR:[{personId:null},{person:{tenantId,isActive:true}}],
-        registration:{tenantId,type:"PROBETRAINING",status:"WAITING",archivedAt:null},
+        registration:{tenantId,type:"PROBETRAINING",status:"WAITING",archivedAt:null,
+          // Match the waiting-list service's one active entry per intake,
+          // including other teams. A preview cannot resolve a placement race.
+          waitingListEntries:{none:{tenantId,id:{not:entryId},
+            status:{notIn:["PLACED","WITHDRAWN","REJECTED","ARCHIVED"]}}}},
         teamSeason:{...currentTeamSeasonWhere(),status:"ACTIVE",team:{tenantId,isActive:true}}},
       select:{id:true,tenantId:true,teamSeasonId:true,registrationId:true,personId:true,scopeType:true,status:true,updatedAt:true,
         teamSeason:{select:{season:{select:{startDate:true,endDate:true}}}},

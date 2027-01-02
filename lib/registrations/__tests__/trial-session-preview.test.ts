@@ -85,6 +85,28 @@ it("requires the published calendar day to agree with the local start after a mo
     await sessions.update({where,data:{overrideDate:null,overrideStartAt:null,overrideEndAt:null}});
   }
 });
+it("withholds both dates when the same intake already has another live queue entry", async () => {
+  const queue = fixture.db.waitingListEntry;
+  // A foreign row must neither suppress our preview nor disclose a second club.
+  const duplicate = { registrationId: "intake", scopeType: "TEAM_SEASON" as const, teamSeasonId: "other-team" };
+  await queue.create({ data: { ...duplicate, id: "foreign-queue", tenantId: "other", status: "OFFERED" } });
+  expect((await read()).options).toHaveLength(2);
+  const where = { id: "second-queue" };
+  await queue.create({ data: { ...duplicate, ...where, tenantId } });
+  try {
+    for (const status of ["WAITING", "CONTACTED", "OFFERED"] as const) {
+      await queue.update({ where, data: { status } });
+      await expect(read()).rejects.toThrow("Probetraining nicht verfügbar.");
+    }
+    for (const status of ["WITHDRAWN", "PLACED", "REJECTED", "ARCHIVED"] as const) {
+      await queue.update({ where, data: { status, resolvedAt: date(2) } });
+      expect((await read()).options).toHaveLength(2);
+    }
+    expect(await queue.findUnique({ where: { id: "queue" } })).toMatchObject({ status: "WAITING", offeredAt: null });
+  } finally {
+    await queue.update({ where, data: { status: "ARCHIVED", resolvedAt: date(2) } });
+  }
+});
 it("stops on live coordinator denial even if the training view is still granted",async()=>{
   const db=fixture.db;
   const grant=await db.permission.findUniqueOrThrow({where:{key:P.REGISTRATIONS_EDIT}});

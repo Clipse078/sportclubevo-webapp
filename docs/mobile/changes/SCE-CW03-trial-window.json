@@ -4,6 +4,6 @@
   "compatibility":"unchanged",
   "reason":"Read-only coordinator preview for two selected trial sessions. No registration or queue transition, invitation, seat reservation or public endpoint.",
   "access":"Own current membership with live registration edit, team and training view. Require the same club, active team-season and approved active series. Withhold names, private intake and internal terms.",
-  "verification":"Five migrated local database cases cover scope, changes of approval, season bounds and revocation. Six window tests include calendar mismatch at choice and local midnight after rescheduling. Authenticated UI, guardian authority, atomic seat reservation and native QA remain open.",
+  "verification":"Six migrated local database cases cover scope, concurrent queue entries for one intake, changes of approval, season bounds and revocation. Six window tests include calendar mismatch at choice and local midnight after rescheduling. Authenticated UI, guardian authority, atomic seat reservation and native QA remain open.",
   "backlog":"CW03 in codex/club-workflows-20270101 docs/roadmap/SCE-BACKLOG.md"
 }
