@@ -45,9 +45,11 @@ export async function previewTrainingContent(
     if (!rights || ![P.TEAMS_VIEW, P.TRAININGS_VIEW].every(key =>
       rights.tenant.includes(key) && !rights.denied.has(key))) throw unavailable();
 
+    // A real reschedule retains SCHEDULED and overrides the instants.
+    // MOVED is a non-actionable occurrence even with old overrides.
     const training = await tx.trainingSession.findFirst({
       where: {
-        id: sessionId, tenantId, teamSeasonId, status: { in: ["SCHEDULED","MOVED"] },
+        id: sessionId, tenantId, teamSeasonId, status: "SCHEDULED",
         trainingSeries: { tenantId, teamSeasonId, archivedAt: null, status: "ACTIVE", planningStage: "APPROVED" },
         teamSeason: { teamId, trainerTeamMembers: { some: currentTrainerAllocationWhere({
           tenantId, tenantKey, userId, teamId, teamSeasonId,
@@ -55,13 +57,13 @@ export async function previewTrainingContent(
       },
       select: {
         date:true, overrideDate:true, timezone:true, startAt:true, endAt:true,
-        overrideStartAt:true, overrideEndAt:true, status:true,
+        overrideStartAt:true, overrideEndAt:true,
         trainingSeries:{ select:{ validFrom:true, validUntil:true } },
         teamSeason:{ select:{ season:{ select:{ startDate:true, endDate:true } } } },
       },
     });
     if (!training || !!training.overrideStartAt !== !!training.overrideEndAt ||
-        ((training.status === "MOVED" || training.overrideDate) && !training.overrideStartAt)) throw unavailable();
+        (training.overrideDate && !training.overrideStartAt)) throw unavailable();
     const start = +(training.overrideStartAt ?? training.startAt);
     const end = +(training.overrideEndAt ?? training.endAt);
     if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || !training.timezone) throw unavailable();

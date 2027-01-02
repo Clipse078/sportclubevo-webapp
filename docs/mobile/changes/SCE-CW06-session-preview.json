@@ -8,6 +8,6 @@
   "compatibility": "unchanged",
   "reason": "Internal preview only. Timed approved drill blocks against the effective training session without changing schedules, native routes or UI.",
   "access": "Own active membership, live team and training view and current trainer allocation. Reuse only drill ID, revision and duration. No attendance or private observation copied.",
-  "verification": "Six migrated PGlite scenarios. Ten synthetic drills, 75 minutes, next session moved, local date consistency, original recurrence and season bounds, tenant and trainer loss, invalid inputs and private fields. Component, authenticated desktop/mobile and native checks remain pending.",
+  "verification": "Seven migrated PGlite scenarios. Ten synthetic drills, 75 minutes, scheduled date overrides, non-actionable occurrence states, local date consistency, original recurrence and season bounds, tenant and trainer loss, invalid inputs and private fields. Component, authenticated desktop/mobile and native checks remain pending.",
   "backlog": "CW06, docs/roadmap/SCE-BACKLOG.md on codex/club-workflows-20270101"
 }

@@ -47,18 +47,30 @@ beforeAll(async()=>{
 afterAll(async()=>{await fixture?.close();});
 beforeEach(()=>session.mockReset().mockResolvedValue({user:account}));
 
-it("fits ten drills in 75 minutes and clones only the drill references to a moved session",async()=>{
+it("fits ten drills in 75 minutes and clones only the drill references to a rescheduled session",async()=>{
   const first=await preview("first",library,sequence);
   expect(first.blocks).toHaveLength(10);
   expect(first.remainingMinutes).toBe(0);
   expect(first.blocks[9].until).toBe("2027-01-06T17:15:00.000Z");
   expect(JSON.stringify(first)).not.toContain("PRIVATE");
   expect(Object.keys(first.reusable[0]).sort()).toEqual(["drillId","minutes","revision"]);
-  await fixture.db.trainingSession.update({where:{id:"next"},data:{status:"MOVED",overrideDate:new Date("2027-01-14"),
+  await fixture.db.trainingSession.update({where:{id:"next"},data:{status:"SCHEDULED",overrideDate:new Date("2027-01-14"),
     overrideStartAt:new Date("2027-01-14T17:00Z"),overrideEndAt:new Date("2027-01-14T18:15Z")}});
   const next=await preview("next",library,first.reusable);
   expect(next.blocks[0].from).toBe("2027-01-14T17:00:00.000Z");
   expect(next.blocks[9].until).toBe("2027-01-14T18:15:00.000Z");
+});
+it("withholds non-actionable occurrences even when complete replacement times remain", async () => {
+  const sessions = fixture.db.trainingSession, where = { id: "first" };
+  try {
+    for (const status of ["MOVED", "POSTPONED", "CANCELLED", "RECURRENCE_REMOVED"] as const) {
+      await sessions.update({ where, data: { status, overrideDate: new Date("2027-01-07"),
+        overrideStartAt: new Date("2027-01-07T17:00Z"), overrideEndAt: new Date("2027-01-07T18:15Z") } });
+      await expect(preview()).rejects.toThrow("Trainingsinhalt");
+    }
+  } finally {
+    await sessions.update({ where, data: { status: "SCHEDULED", overrideDate: null, overrideStartAt: null, overrideEndAt: null } });
+  }
 });
 it("refuses expired, ambiguous, foreign or unapproved content and malformed private objects",async()=>{
   for (const change of [{tenantId:"other"},{approved:false},{revision:2},{points:[{note:"PRIVATE"}] as unknown as string[]}])
