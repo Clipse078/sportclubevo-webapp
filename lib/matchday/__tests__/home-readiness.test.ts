@@ -320,6 +320,33 @@ it("removes withdrawn dates, suggestions and counts on the next read", async () 
 it("respects live explicit denials even for an otherwise eligible operations user",async()=>{
   const db=fixture.db;
   const permission=await db.permission.findUniqueOrThrow({where:{key:P.EVENTS_VIEW}});
-  await db.userPermissionOverride.create({data:{userId:manager,tenantId:club,permissionId:permission.id,effect:"DENY"}});
-  await expect(read()).rejects.toThrow();
+  const denial=await db.userPermissionOverride.create({data:{userId:manager,tenantId:club,permissionId:permission.id,effect:"DENY"}});
+  try {
+    await expect(read()).rejects.toThrow();
+  } finally {
+    await db.userPermissionOverride.delete({where:{id:denial.id}});
+  }
 });
+
+it.each(["withdrawn","moved","cancelled","reassigned"] as const)(
+  "withholds a fixture %s while the readiness board is loading", async change => {
+    const { db } = fixture;
+    const where = {id:"missing"};
+    expect((await read()).matches.some(row=>row.eventId==="missing")).toBe(true);
+    const client = afterSnapshot(async () => {
+      await db.event.update({where,data:
+        change==="withdrawn" ? {reviewStage:"DRAFT"} :
+        change==="moved" ? {startAt:new Date(+base.startAt+60000)} :
+        change==="cancelled" ? {status:"CANCELLED"} : {teamSeasonId:"cw02-ts-b"}});
+    });
+    try {
+      await expect(readHomeMatchReadiness(client,scope)).rejects.toThrow("Spielübersicht");
+      const fresh=await read();
+      const match=fresh.matches.find(row=>row.eventId==="missing");
+      if(change==="moved")expect(match?.kickoff).toBe(new Date(+base.startAt+60000).toISOString());
+      else expect(match).toBeUndefined();
+    } finally {
+      await db.event.update({where,data:{reviewStage:"APPROVED",startAt:base.startAt,status:"SCHEDULED",teamSeasonId:null}});
+    }
+  },
+);

@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { ownAccountMembershipScope, ownAccountActiveMembershipWhere } from "@/lib/auth/active-tenant-membership";
 import { readFreshRecordSources } from "@/lib/permissions/services/effective-permission-resolver";
@@ -27,7 +27,7 @@ export type HomeMatchWindow = {
 /** Server only. The parent chooses an explicit half-open interval in club
  * time. No supplied tenant, user, minimum, invitation or permission snapshot.
  * The output is evidence for the home pilot, never issuance of a task. */
-export async function readHomeMatchReadiness(db: Pick<PrismaClient, "$transaction" | "teamSeason"> & AccessReader, window: HomeMatchWindow | { teamId: string; teamSeasonId: string; weekendAt: Date }) {
+export async function readHomeMatchReadiness(db: Pick<PrismaClient, "$transaction" | "teamSeason" | "event"> & AccessReader, window: HomeMatchWindow | { teamId: string; teamSeasonId: string; weekendAt: Date }) {
   const session = await getRequestAuthSession();
   const scope = ownAccountMembershipScope(session?.user ?? {});
   const { teamId, teamSeasonId } = window;
@@ -89,7 +89,7 @@ export async function readHomeMatchReadiness(db: Pick<PrismaClient, "$transactio
     // exact linked team-season or the same explicit team + season pair.
     // One readiness audience. Neither team nor event management makes this
     // a draft-planning surface. Filter before pagination and evidence reads.
-    const matches = await tx.event.findMany({
+    const page = {
       where: {
         tenantId, teamId, type: "MATCH", homeAway: "HOME", ...scheduledMemberEventWhere(),
         startAt: { gte: from, lt: until },
@@ -100,8 +100,11 @@ export async function readHomeMatchReadiness(db: Pick<PrismaClient, "$transactio
         ],
       },
       orderBy: [{ startAt: "asc" }, { id: "asc" }], take: MAX_MATCHES + 1,
+    } satisfies Prisma.EventFindManyArgs;
+    const matches = await tx.event.findMany({
+      ...page,
       select: {
-        id: true, startAt: true, allDay: true, source: true,
+        id: true, updatedAt: true, startAt: true, allDay: true, source: true,
         pitchCode: showPitch,
         eventFacilityAllocations: {
           where: { tenantId, ...(!showPitch && { id: { in: [] } }), facilityResource: { tenantId, type: { in: ["FULL_PITCH","HALF_PITCH"] },
@@ -153,7 +156,8 @@ export async function readHomeMatchReadiness(db: Pick<PrismaClient, "$transactio
         } as const;
       }),
     };
-    return { board, showPitch, showStaff, showSquad, seasonId: team.seasonId };
+    const revisions = matches.map(({ id, updatedAt, startAt }) => ({ id, updatedAt, startAt }));
+    return { board, showPitch, showStaff, showSquad, seasonId: team.seasonId, page, revisions };
   }, { isolationLevel: "RepeatableRead" });
 
   // Re-evaluate the actual audience outside the snapshot. A fresh request
@@ -165,5 +169,15 @@ export async function readHomeMatchReadiness(db: Pick<PrismaClient, "$transactio
     where: { ...current.teamWhere, seasonId: snapshot.seasonId }, select: { id: true },
   });
   if (!visible) throw unavailable();
+  // Team access can survive a fixture withdrawal, move or reschedule. Check
+  // the same ordered page, including the extra row behind the overflow hint.
+  // Never combine fresh fixture identities with old assignments or deadlines.
+  const latest = await db.event.findMany({
+    ...snapshot.page, select: { id: true, updatedAt: true, startAt: true },
+  });
+  if (latest.length !== snapshot.revisions.length || latest.some((row, index) => {
+    const before = snapshot.revisions[index];
+    return row.id !== before.id || +row.updatedAt !== +before.updatedAt || +row.startAt !== +before.startAt;
+  })) throw unavailable();
   return snapshot.board;
 }
