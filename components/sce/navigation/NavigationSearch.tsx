@@ -241,8 +241,10 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
             onClick={() => dialog.current?.close()}><X aria-hidden size={19} /></button>
         </div>
         {/* One phone scroll owner keeps the search field stable when results or the keyboard change.
-            Contain layout in this independently scrolling body, not in the modal or its focused input. */}
-        <div ref={modalBody} data-testid="navigation-search-scroll" className="min-h-0 flex-1 overflow-y-auto overscroll-contain max-sm:[contain:layout] sm:contents">{panel}</div>
+            The body receives its size from the fixed-height flex layout.
+            Isolate its intrinsic size, style, layout and paint from native
+            modal activation; the focused input remains outside this region. */}
+        <div ref={modalBody} data-testid="navigation-search-scroll" className="min-h-0 flex-1 overflow-y-auto overscroll-contain max-sm:[contain:strict] sm:contents">{panel}</div>
       </div>
     </dialog>
   </>;

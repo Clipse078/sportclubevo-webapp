@@ -3369,6 +3369,9 @@ jobs:
             lib/personal-actions/__tests__/access.test.ts \
             lib/personal-actions/__tests__/participation-render-cache.test.ts \
             lib/dashboard/personal-attention/__tests__/load-dashboard-personal-work.test.ts \
+            lib/domain-attention/__tests__/sce-domain-operational-attention-01.test.ts \
+            lib/communication/team/__tests__/team-communication-authorization-batch.test.ts \
+            lib/communication/team/__tests__/team-communication-authorization-concurrency.test.ts \
             lib/personal-agenda/__tests__/personal-programme.test.ts \
             lib/personal-agenda/__tests__/dashboard-meeting-preview-branding.test.tsx \
             lib/personal-agenda/__tests__/sce-activity-create-01j-r1-person-programme-boundary.test.ts \
@@ -3386,7 +3389,7 @@ jobs:
             lib/facilities/__tests__/queries.test.ts \
             lib/tenant-runtime/__tests__/standard-date-formatter.test.ts \
             'app/(admin)/dashboard/__tests__/superadmin-shell-01b-dashboard-routing.test.tsx'
-          node -e 'const r=require(process.argv[1]); if(r.numPassedTests!==329 || r.numTotalTests!==329 || !r.success)process.exit(1)' "$output"
+          node -e 'const r=require(process.argv[1]); if(r.numPassedTests!==351 || r.numTotalTests!==351 || !r.success)process.exit(1)' "$output"
 
   adaptive-navigation-authenticated:
     if: >-

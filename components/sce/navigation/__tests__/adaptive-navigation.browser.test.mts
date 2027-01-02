@@ -113,15 +113,18 @@ browserTest("CR084 responsive navigation reserves content space and remains stab
     expect(await searchDialog.evaluate(el=>el.matches(":modal")&&getComputedStyle(el).visibility==="visible")).toBe(true);
     const searchScroll=searchDialog.getByTestId("navigation-search-scroll");
     const searchField=searchDialog.getByRole("combobox");
-    expect(await searchScroll.evaluate(el=>({contain:getComputedStyle(el).contain,overflow:getComputedStyle(el).overflowY}))).toEqual({contain:"layout",overflow:"auto"});
+    expect(await searchScroll.evaluate(el=>({contain:getComputedStyle(el).contain,overflow:getComputedStyle(el).overflowY}))).toEqual({contain:"strict",overflow:"auto"});
     const fieldTop=(await searchField.boundingBox())!.y;
-    // Short phone viewport approximates the available area with a keyboard open.
-    await page.setViewportSize({width:390,height:340});
-    expect(await searchScroll.evaluate(el=>el.scrollHeight>el.clientHeight)).toBe(true);
-    await searchScroll.evaluate(el=>{el.scrollTop=el.scrollHeight});
-    expect(await searchScroll.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
-    expect((await searchField.boundingBox())!.y).toBe(fieldTop);
-    expect(await searchField.evaluate(el=>el===document.activeElement)).toBe(true);
+    // Short phone viewports approximate the available area with a keyboard open.
+    for (const width of [390,320]) {
+      await page.setViewportSize({width,height:340});
+      expect(await searchScroll.evaluate(el=>el.clientHeight>0&&el.scrollHeight>el.clientHeight)).toBe(true);
+      await searchScroll.evaluate(el=>{el.scrollTop=el.scrollHeight});
+      expect(await searchScroll.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
+      expect((await searchField.boundingBox())!.y).toBe(fieldTop);
+      expect(await searchField.evaluate(el=>el===document.activeElement)).toBe(true);
+      await noOverflow();
+    }
     await page.setViewportSize({width:390,height:844});
     await more.waitFor({state:"detached"});
     const cachedDrawer=page.locator(".sce-adaptive-mobile-more");

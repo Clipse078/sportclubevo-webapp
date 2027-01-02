@@ -162,21 +162,23 @@ async function buildTeamCommunicationAuthorizationScope(
     return { tenantId, userId, tenantKey: "", allTeamIds: [], globalCanView: false,
       globalCanSend: false, allocationByTeamId: new Map() };
   }
-  const [teams, effective, personId] = await Promise.all([
+  // After the same live account/tenant gate, these four reads are
+  // independent. In particular Club Admin lookup only needs the tenant key,
+  // not the team list, permission result or person profile.
+  const [teams, effective, personId, isClubAdmin] = await Promise.all([
     prisma.team.findMany({
       where: { tenantId },
       select: { id: true },
     }),
     getRequestEffectivePermissions(userId, tenantId),
     resolvePersonIdForUser(userId, tenantId),
+    isTenantClubAdmin(userId, tenantId, tenant.key),
   ]);
 
   const tenantKey = tenant.key;
   const allTeamIds = teams.map((team) => team.id);
   const tenantPermissions = effective.tenant;
   const flags = tenantPermissionFlags(tenantPermissions);
-
-  const isClubAdmin = await isTenantClubAdmin(userId, tenantId, tenantKey);
 
   const globalCanView = isSuperAdmin || isClubAdmin || flags.globalCanView;
   const globalCanSend = isSuperAdmin || isClubAdmin || flags.globalCanSend;

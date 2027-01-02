@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readFile } from "node:fs/promises";
+import { gzipSync } from "node:zlib";
+import postcss from "postcss";
+import { optimizeCompanionRootStyle } from "./root-style-companion.mjs";
 import { isolatedMedia, partitionRootStyles, ROOT_STYLE_BUILD_OPTIONS } from "./root-style-partition.mjs";
 
 const media = params => isolatedMedia({ type:"atrule", name:"media", params });
@@ -155,4 +159,33 @@ test("production defers a second desktop run only within the narrow blocking bud
   // With a smaller tail this would add a blocking request on phones.
   const short = split(units.slice(0,-1));
   assert.deepEqual(short.filter(p=>p.media).map(p=>p.media),[desktop]);
+});
+
+
+test("minifies non-Tailwind companion styles without changing conditional and important override semantics", async () => {
+  const fixture = `
+    .sce-surface { color: var(--foreground); }
+    @media screen and (forced-colors: none) {
+      .sce-surface { color: var(--surface); }
+    }
+    .sce-surface[data-tone="open"] { color: var(--ink) !important; }
+  `;
+  const optimized = optimizeCompanionRootStyle(fixture, "companion.css");
+  const root = postcss.parse(optimized);
+  assert.equal(root.nodes[0].selector, ".sce-surface");
+  assert.equal(root.nodes[0].nodes[0].value, "var(--foreground)");
+  assert.equal(root.nodes[1].name, "media");
+  assert.match(root.nodes[1].params, /forced-colors\s*:\s*none/);
+  assert.equal(root.nodes[1].nodes[0].nodes[0].value, "var(--surface)");
+  const override = root.nodes[2];
+  assert.match(override.selector, /data-tone/);
+  assert.equal(override.nodes[0].value, "var(--ink)");
+  assert.equal(override.nodes[0].important, true);
+
+  for (const name of ["warm-layout", "status-colors"]) {
+    const file = new URL("../app/" + name + ".css", import.meta.url);
+    const original = await readFile(file, "utf8");
+    const minified = optimizeCompanionRootStyle(original, file.pathname);
+    assert(gzipSync(minified).length < gzipSync(original).length, name + " should ship fewer bytes");
+  }
 });

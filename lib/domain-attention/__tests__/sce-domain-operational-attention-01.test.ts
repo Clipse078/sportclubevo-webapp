@@ -5,6 +5,7 @@ vi.mock("@/lib/communication/team/team-communication-authorization-scope", () =>
   getTeamCommunicationAuthorizationScope: vi.fn(),
 }));
 import type { DomainOperationalAttentionItem, DomainOperationalAttentionSource } from "../types";
+import { listTeamIdsWithTeamCommunicationView } from "@/lib/communication/team/team-communication-authorization-scope";
 import { buildDomainOperationalAttentionId } from "../source-identity";
 import {
   _clearDomainOperationalAttentionRegistryForTests,
@@ -101,6 +102,86 @@ describe("SCE-DOMAIN-OPERATIONAL-ATTENTION-01 — aggregator", () => {
     vi.restoreAllMocks();
   });
 
+  it("starts independent club-event attention while a single shared team scope is pending", async () => {
+    let resolveScope!: (ids: string[]) => void;
+    const scope = new Promise<string[]>(resolve => { resolveScope = resolve; });
+    const readScope = vi.mocked(listTeamIdsWithTeamCommunicationView);
+    readScope.mockClear();
+    readScope.mockReturnValueOnce(scope);
+    const evaluateEvents = vi.fn<DomainOperationalAttentionSource["evaluateAttention"]>(async () => [
+      makeItem({ domainKey: "events", entityId: "e1" }),
+    ]);
+    const evaluateTeams = vi.fn<DomainOperationalAttentionSource["evaluateAttention"]>(async () => []);
+    registerDomainOperationalAttentionSource({
+      ...mockSource({ domainKey: "events" }),
+      requiredPermissions: [PERMISSIONS.EVENTS_VIEW],
+      evaluateAttention: evaluateEvents,
+    }, "participation-outstanding");
+    for (const domainKey of ["spielbetrieb", "training"]) {
+      registerDomainOperationalAttentionSource({
+        ...mockSource({ domainKey }),
+        requiredPermissions: [PERMISSIONS.COMMUNICATION_TEAM_VIEW],
+        evaluateAttention: evaluateTeams,
+      }, "participation-outstanding");
+    }
+
+    const result = loadDomainOperationalAttention({
+      tenantId: "tenant-a", actorUserId: "trainer",
+      permissionKeys: [PERMISSIONS.EVENTS_VIEW, PERMISSIONS.COMMUNICATION_TEAM_VIEW],
+    });
+    try {
+      expect(readScope).toHaveBeenCalledExactlyOnceWith({ tenantId: "tenant-a", userId: "trainer" });
+      expect(evaluateEvents).toHaveBeenCalledWith(expect.objectContaining({
+        tenantId: "tenant-a", userId: "trainer",
+      }));
+      expect(evaluateEvents.mock.calls[0]?.[0].communicationTeamIds).toBeUndefined();
+      expect(evaluateTeams).not.toHaveBeenCalled();
+    } finally {
+      resolveScope(["authorized-team"]);
+    }
+    expect((await result).items.map(item => item.domainKey)).toEqual(["events"]);
+    expect(evaluateTeams).toHaveBeenCalledTimes(2);
+    for (const [ctx] of evaluateTeams.mock.calls) {
+      expect(ctx).toMatchObject({ tenantId: "tenant-a", userId: "trainer", communicationTeamIds: ["authorized-team"] });
+    }
+  });
+
+  it("fails closed when the shared team scope fails and skips scope entirely for an event-only actor", async () => {
+    const readScope = vi.mocked(listTeamIdsWithTeamCommunicationView);
+    readScope.mockClear();
+    readScope.mockRejectedValueOnce(new Error("scope unavailable"));
+    const evaluateEvents = vi.fn(async () => [makeItem({ domainKey: "events", entityId: "e1" })]);
+    const evaluateTeams = vi.fn(async () => []);
+    registerDomainOperationalAttentionSource({
+      ...mockSource({ domainKey: "events" }),
+      requiredPermissions: [PERMISSIONS.EVENTS_VIEW],
+      evaluateAttention: evaluateEvents,
+    }, "participation-outstanding");
+    for (const domainKey of ["spielbetrieb", "training"]) {
+      registerDomainOperationalAttentionSource({
+        ...mockSource({ domainKey }),
+        requiredPermissions: [PERMISSIONS.COMMUNICATION_TEAM_VIEW],
+        evaluateAttention: evaluateTeams,
+      }, "participation-outstanding");
+    }
+
+    await expect(loadDomainOperationalAttention({
+      tenantId: "tenant-a", actorUserId: "trainer",
+      permissionKeys: [PERMISSIONS.EVENTS_VIEW, PERMISSIONS.COMMUNICATION_TEAM_VIEW],
+    })).rejects.toThrow("scope unavailable");
+    expect(evaluateEvents).toHaveBeenCalledTimes(1);
+    expect(evaluateTeams).not.toHaveBeenCalled();
+    readScope.mockClear();
+    const eventOnly = await loadDomainOperationalAttention({
+      tenantId: "tenant-b", actorUserId: "viewer", permissionKeys: [PERMISSIONS.EVENTS_VIEW],
+    }).catch(error => error);
+    // The synthetic event belongs to tenant-a and must be rejected for tenant-b.
+    expect(eventOnly).toBeInstanceOf(Error);
+    expect(String(eventOnly)).toContain("cross-tenant item");
+    expect(readScope).not.toHaveBeenCalled();
+    expect(evaluateTeams).not.toHaveBeenCalled();
+  });
+
   it("SPIELBETRIEB — outstanding, zero, unauthorized", async () => {
     registerDomainOperationalAttentionSource(
       mockSource({
@@ -111,6 +192,9 @@ describe("SCE-DOMAIN-OPERATIONAL-ATTENTION-01 — aggregator", () => {
       "participation-outstanding",
     );
 
+    // Do not let the registry fall back to the live Training database reader
+    // in this synthetic Spielbetrieb-only fixture.
+    registerDomainOperationalAttentionSource(mockSource({ domainKey: "training" }), "participation-outstanding");
     const withItems = await loadDomainOperationalAttention({
       tenantId: "tenant-a",
       actorUserId: "trainer",
@@ -118,6 +202,7 @@ describe("SCE-DOMAIN-OPERATIONAL-ATTENTION-01 — aggregator", () => {
     });
     expect(withItems.items).toHaveLength(1);
     expect(withItems.items[0]?.count).toBe(2);
+    expect(withItems.failedSourceKeys).toEqual([]);
 
     _clearDomainOperationalAttentionRegistryForTests();
     registerDomainOperationalAttentionSource(

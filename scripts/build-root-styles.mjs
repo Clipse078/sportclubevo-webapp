@@ -6,13 +6,17 @@ import { gzipSync } from "node:zlib";
 import tailwind from "@tailwindcss/postcss";
 import postcss from "postcss";
 import { isolatedMedia, partitionRootStyles, ROOT_STYLE_BUILD_OPTIONS } from "./root-style-partition.mjs";
+import { optimizeCompanionRootStyle } from "./root-style-companion.mjs";
 
 const ordered = [];
 const measure = css => gzipSync(css).length;
 for (const name of ["globals", "warm-layout", "status-colors"]) {
   const from = path.resolve("app", name + ".css");
-  const { css } = await postcss([tailwind({ optimize: { minify: true } })])
+  const compiled = await postcss([tailwind({ optimize: { minify: true } })])
     .process(await readFile(from, "utf8"), { from });
+  // The two handwritten companions have no Tailwind directives. The plugin
+  // takes a fast path and does not minify them, unlike globals.css.
+  const css = name === "globals" ? compiled.css : optimizeCompanionRootStyle(compiled.css, from);
   const rules = postcss.parse(css, { from }).nodes;
   // Only reopen the named utilities layer. Anonymous layers, nested rules,
   // media groups and the global layer declaration must remain indivisible.
