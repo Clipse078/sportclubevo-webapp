@@ -43,6 +43,54 @@ beforeAll(async()=>{
 afterAll(async()=>{await fixture?.close();});
 beforeEach(()=>session.mockReset().mockResolvedValue({user}));
 
+function afterSnapshot(callback: () => Promise<void> | void) {
+  const { db } = fixture;
+  return new Proxy(db, {
+    get(target, key) {
+      if (key !== "$transaction") return Reflect.get(target, key);
+      return async (...args: Parameters<typeof db.$transaction>) => {
+        const result = await db.$transaction(...args);
+        await callback();
+        return result;
+      };
+    },
+  });
+}
+
+it("withholds the trial dates if the session membership changes after the snapshot", async () => {
+  const { db } = fixture;
+  const original = user.activeMembershipId;
+  const replacement = original + "-replacement";
+  let changed = false;
+  // Change only the exact membership after the real transaction completes.
+  // The account, tenant and role assignments remain valid.
+  const client = afterSnapshot(async () => {
+    await db.tenantMembership.update({ where: { id: original }, data: { id: replacement } });
+    changed = true;
+  });
+  try {
+    await expect(previewTrialSessions(client, input)).rejects.toThrow("Probetraining");
+    expect(changed).toBe(true);
+  } finally {
+    if (changed) await db.tenantMembership.update({ where: { id: replacement }, data: { id: original } });
+  }
+  await expect(read()).resolves.toBeDefined();
+});
+
+it("withholds a preview that expires while the snapshot is being read", async () => {
+  let completed = false;
+  const client = afterSnapshot(() => {
+    completed = true;
+    vi.setSystemTime(input.expiresAt);
+  });
+  try {
+    await expect(previewTrialSessions(client, input)).rejects.toThrow("Probetraining");
+    expect(completed).toBe(true);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("returns two ordered dates without private intake data, seats or queue transitions",async()=>{
   const result=await read();
   expect(result.options.map(o=>o.id)).toEqual(["one","two"]);

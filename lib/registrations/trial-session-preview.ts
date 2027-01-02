@@ -1,6 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
-import { ownAccountMembershipScope, ownAccountActiveMembershipWhere } from "@/lib/auth/active-tenant-membership";
+import { isOwnAccountMembershipActive, ownAccountMembershipScope, ownAccountActiveMembershipWhere } from "@/lib/auth/active-tenant-membership";
 import { PERMISSIONS as P } from "@/lib/permissions/permissions";
 import { readFreshRecordSources } from "@/lib/permissions/services/effective-permission-resolver";
 import { currentTeamSeasonWhere } from "@/lib/teams/current-season";
@@ -15,7 +15,7 @@ const day = (date:Date) => date.toISOString().slice(0,10);
  * No guardian grant, invitation or seat reservation. Before any future offer,
  * the writer must recheck the queue and both occurrences inside its transaction. */
 export async function previewTrialSessions(
-  db: Pick<PrismaClient,"$transaction">,
+  db: Pick<PrismaClient, "$transaction" | "tenantMembership">,
   input: { entryId:string; teamSeasonId:string; sessionIds:readonly string[]; expiresAt:Date },
 ) {
   const session=await getRequestAuthSession();
@@ -25,7 +25,7 @@ export async function previewTrialSessions(
     !Array.isArray(sessionIds) || sessionIds.length!==2 || !sessionIds.every(validId) ||
     sessionIds[0]===sessionIds[1] || !(expiresAt instanceof Date) || !(+expiresAt>Date.now())) throw unavailable();
   const {tenantId,userId}=scope;
-  return db.$transaction(async tx=>{
+  const result = await db.$transaction(async tx=>{
     const membership=await tx.tenantMembership.findFirst({
       where:ownAccountActiveMembershipWhere(scope),select:{tenant:{select:{key:true}}},
     });
@@ -67,4 +67,8 @@ export async function previewTrialSessions(
     return {options:options.map(({id,start,end,timezone,day})=>({id,start,end,timezone,day})),
       expiresAt:expiresAt.toISOString(),reserved:false as const};
   },{isolationLevel:"RepeatableRead"});
+  // RepeatableRead cannot see a membership replaced during the read.
+  if (!(await isOwnAccountMembershipActive(db, scope))) throw unavailable();
+  if (Date.now() >= Date.parse(result.expiresAt)) throw unavailable();
+  return result;
 }
