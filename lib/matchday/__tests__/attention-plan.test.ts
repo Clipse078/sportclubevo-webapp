@@ -31,3 +31,12 @@ it("rejects foreign scope, duplicate source links and shared task identities",()
     {...linked[0],taskId:"another"},{...linked[1],taskId:linked[0].taskId}])
     expect(()=>plan(board,[linked[0],extra])).toThrow();
 });
+
+it("rejects duplicate matches and colliding normalized attention identities",()=>{
+  expect(()=>plan({...board,matches:[{...fixture,eventId:"match-a"}]},[
+    {...linked[0],eventId:"match:a"},
+  ])).toThrow("Spielzuordnung");
+  for(const eventId of ["match:a","match-a"]){
+    expect(()=>plan({...board,matches:[{...fixture,eventId:"match:a"},{...fixture,eventId}]},[])).toThrow("Spielzuordnung");
+  }
+});

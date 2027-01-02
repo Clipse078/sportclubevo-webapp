@@ -130,7 +130,7 @@ it("renders only the authorised weekend, retains unknown times and flags T−24h
   session.mockResolvedValueOnce({user:auth(coach)});
   const limited = await readHomeMatchReadiness(fixture.db, input);
   const coachHtml = renderToStaticMarkup(createElement(HomeMatchSummary, { board: limited, now: weekendAt }));
-  expect(coachHtml).not.toMatch(/Zuteilung|Zusage|zugesagt|höchstens|cw02-/);
+  expect(coachHtml).not.toMatch(/Zuteilung|Zusage|zugesagt|höchstens|cw02-|Vorschlag|Frist|<time/);
   expect(coachHtml).toContain("Keine Angabe");
 });
 
@@ -150,6 +150,26 @@ it("matches the participation roster on injury, absence, archive and loss of pla
     await db.person.update({where:{id:"player"},data:{isPlayer:true}});
     await db.playerSquadMember.updateMany({where,data:{status:"ACTIVE"}});
   }
+});
+
+it("limits deadline suggestions to current visible exceptions and keeps unknown kickoff open",async()=>{
+  const now = new Date("2027-01-08T12:00:00Z");
+  const board = await read();
+  const html = (row:typeof board.matches[number],at=now) => renderToStaticMarkup(
+    createElement(HomeMatchSummary,{board:{...board,matches:[row]},now:at}));
+  const row = board.matches.find(m=>m.eventId==="missing")!;
+  const missing = {...row,coaching:"MISSING" as const};
+  expect(html(missing)).toContain("Vorschlag: Spielbetrieb");
+  expect(html(missing)).toContain("Vorschlag: Teamkoordination");
+  expect(html(missing).match(/dateTime="2027-01-08T12:00:00.000Z"/gi)).toHaveLength(2);
+  expect(html(missing)).toContain("Prüfen bis");
+  expect(html(missing,new Date(+now+1))).toContain("Überfällig seit");
+  expect(html(missing,base.startAt)).not.toContain("Vorschlag");
+  expect(html({...missing,kickoff:null})).toContain("Frist offen");
+  expect(html({...missing,kickoff:null})).not.toContain("<time");
+  expect(html({...missing,pitch:"REVIEW",coaching:"UNKNOWN"})).toContain("Vorschlag: Spielbetrieb");
+  expect(html({...missing,pitch:"UNKNOWN",coaching:"UNKNOWN"})).not.toMatch(/Vorschlag|Frist|<time/);
+  expect(html({...row,pitch:"ALLOCATED",coaching:"ASSIGNED_UNCONFIRMED"})).not.toContain("Vorschlag");
 });
 
 it("respects live explicit denials even for an otherwise eligible operations user",async()=>{

@@ -2,6 +2,7 @@ import { buildDomainOperationalAttentionId } from "@/lib/domain-attention/source
 import type { readHomeMatchReadiness } from "./home-readiness";
 
 type Snapshot = Awaited<ReturnType<typeof readHomeMatchReadiness>>;
+type Match = Snapshot["matches"][number];
 type Issue = "pitch-allocation" | "trainer-assignment";
 type Link = {
   tenantId: string;
@@ -11,6 +12,20 @@ type Link = {
   taskId: string;
   open: boolean;
 };
+
+/** Only derive suggestions from already visible evidence. A text-only
+ * pitch needs human review, never an automatic task transition. */
+export function assignmentReview(match: Match, issue: Issue) {
+  const state = issue === "pitch-allocation" ? match.pitch : match.coaching;
+  if (state !== "MISSING" && state !== "REVIEW") return null;
+  return { proposedOwnerRole: ownerRole(issue), proposedDueAt: match.kickoff ? deadline(match.kickoff) : null };
+}
+function ownerRole(issue: Issue) {
+  return issue === "pitch-allocation" ? "MATCH_OPERATIONS" as const : "TEAM_COORDINATION" as const;
+}
+function deadline(kickoff: string) {
+  return new Date(Date.parse(kickoff) - 86_400_000).toISOString();
+}
 
 /** Pure change plan for server-projected source links. No mutation rights.
  * The writer must recheck authority, owner and the current source in one
@@ -22,17 +37,32 @@ export function planHomeMatchAttention(snapshot: Snapshot, links: readonly Link[
   const bySource = new Map<string, Link>();
   const usedTasks = new Set<string>();
   const key = (eventId: string, issue: Issue) => JSON.stringify([tenantId, eventId, issue]);
+  const sources = new Map<string, string>();
+  function identity(eventId: string, issue: Issue) {
+    const id = buildDomainOperationalAttentionId({
+      domainKey: "spielbetrieb", attentionKind: issue,
+      contextEntityType: "event", contextEntityId: eventId,
+    });
+    const prior = sources.get(id);
+    if (prior !== undefined && prior !== eventId) throw new Error("Spielzuordnung prüfen.");
+    sources.set(id, eventId);
+    return id;
+  }
   for (const link of links) {
     const id = key(link.eventId, link.issue);
     if (link.tenantId !== tenantId || link.teamSeasonId !== teamSeasonId ||
         !link.taskId || usedTasks.has(link.taskId) || bySource.has(id)) {
       throw new Error("Aufgabenverknüpfungen prüfen.");
     }
+    identity(link.eventId, link.issue);
     bySource.set(id, link);
     usedTasks.add(link.taskId);
   }
   const changes = [];
+  const seenEvents = new Set<string>();
   for (const match of snapshot.matches) {
+    if (!match.eventId.trim() || seenEvents.has(match.eventId)) throw new Error("Spielzuordnung prüfen.");
+    seenEvents.add(match.eventId);
     if (!match.kickoff) continue;
     for (const issue of ["pitch-allocation","trainer-assignment"] as const) {
       const state = issue === "pitch-allocation" ? match.pitch : match.coaching;
@@ -40,16 +70,13 @@ export function planHomeMatchAttention(snapshot: Snapshot, links: readonly Link[
       if (!resolved && state !== "MISSING") continue;
       const link = bySource.get(key(match.eventId, issue));
       if (resolved ? !link?.open : link?.open) continue;
+      const attentionId = identity(match.eventId, issue);
       changes.push({
-        tenantId, teamSeasonId, eventId: match.eventId, issue,
-        attentionId: buildDomainOperationalAttentionId({
-          domainKey: "spielbetrieb", attentionKind: issue,
-          contextEntityType: "event", contextEntityId: match.eventId,
-        }),
+        tenantId, teamSeasonId, eventId: match.eventId, issue, attentionId,
         taskId: link?.taskId ?? null,
         action: resolved ? "CLOSE" : link ? "REOPEN" : "CREATE",
-        proposedOwnerRole: issue === "pitch-allocation" ? "MATCH_OPERATIONS" : "TEAM_COORDINATION",
-        proposedDueAt: new Date(Date.parse(match.kickoff) - 86_400_000).toISOString(),
+        proposedOwnerRole: ownerRole(issue),
+        proposedDueAt: deadline(match.kickoff),
       } as const);
     }
   }

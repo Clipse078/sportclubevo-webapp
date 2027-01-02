@@ -1,3 +1,4 @@
+import { assignmentReview } from "@/lib/matchday/attention-plan";
 import { prisma } from "@/lib/db/prisma";
 import { readHomeMatchReadiness } from "@/lib/matchday/home-readiness";
 
@@ -22,6 +23,20 @@ export function HomeMatchSummary({ board, now }: { board: Board; now: Date }) {
   const { matches, timeZone, truncated } = board;
   const day = new Intl.DateTimeFormat("de-CH", { weekday: "short", day: "numeric", month: "short", timeZone });
   const clock = new Intl.DateTimeFormat("de-CH", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone });
+  const due = new Intl.DateTimeFormat("de-CH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone });
+  function suggestion(match: Board["matches"][number], issue: "pitch-allocation" | "trainer-assignment") {
+    if (match.kickoff && Date.parse(match.kickoff) <= +now) return null;
+    const review = assignmentReview(match, issue);
+    if (!review) return null;
+    const role = review.proposedOwnerRole === "MATCH_OPERATIONS" ? "Spielbetrieb" : "Teamkoordination";
+    const date = review.proposedDueAt;
+    return <p className="mt-1 text-sm [overflow-wrap:anywhere]">
+      Vorschlag: {role} · {date ? <>
+        {Date.parse(date) < +now ? "Überfällig seit " : "Prüfen bis "}
+        <time dateTime={date}>{due.format(new Date(date))}</time>
+      </> : "Frist offen"}
+    </p>;
+  }
   return (
     <section aria-label="Heimspiele am Wochenende" className="min-w-0 space-y-3">
       <h2 className="text-lg font-semibold">Heimspiele am Wochenende</h2>
@@ -41,8 +56,8 @@ export function HomeMatchSummary({ board, now }: { board: Board; now: Date }) {
                 </h3>
                 {urgent && <p className="font-semibold text-[var(--sce-primary)]">Anpfiff in höchstens 24 Stunden · Zuteilung prüfen</p>}
                 <dl className="grid gap-2 sm:grid-cols-3">
-                  <div><dt className="text-[var(--muted)]">Platz</dt><dd>{pitchText[pitch]}</dd></div>
-                  <div><dt className="text-[var(--muted)]">Trainerteam</dt><dd>{staffText[coaching]}</dd></div>
+                  <div><dt className="text-[var(--muted)]">Platz</dt><dd>{pitchText[pitch]}{suggestion(match, "pitch-allocation")}</dd></div>
+                  <div><dt className="text-[var(--muted)]">Trainerteam</dt><dd>{staffText[coaching]}{suggestion(match, "trainer-assignment")}</dd></div>
                   <div><dt className="text-[var(--muted)]">Stammkader</dt><dd>
                     {regularSquad ? `${regularSquad.confirmed} von ${regularSquad.selected} zugesagt` : "Keine Angabe"}
                   </dd></div>
