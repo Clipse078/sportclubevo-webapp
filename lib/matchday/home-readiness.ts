@@ -120,24 +120,32 @@ export async function readHomeMatchReadiness(db: Pick<PrismaClient, "$transactio
       },
       orderBy: [{ startAt: "asc" }, { id: "asc" }], take: MAX_MATCHES + 1,
     } satisfies Prisma.EventFindManyArgs;
+    const evidenceSelect = {
+      id: true, updatedAt: true, startAt: true, ...pitchSelect,
+      matchSquads: {
+        where: { tenantId, teamSeasonId, ...(!showSquad && { id: { in: [] } }) }, take: 2,
+        select: { members: {
+          where: { person: rosterPlayer },
+          select: { personId: true }, take: MAX_PLAYERS + 1,
+        } },
+      },
+      participationResponses: showSquad ? {
+        where: { tenantId, teamSeasonId, eventKind: "MATCH", trainingSessionId: null,
+          person: rosterPlayer, status: "YES" },
+        select: { personId: true }, take: MAX_PLAYERS + 1,
+      } : false,
+    } satisfies Prisma.EventSelect;
+    const squadCounts = (match: Prisma.EventGetPayload<{ select: typeof evidenceSelect }>) => {
+      const selected = showSquad && match.matchSquads.length === 1 ? match.matchSquads[0].members : null;
+      const responses = showSquad ? match.participationResponses : [];
+      const roster = selected && selected.length <= MAX_PLAYERS && responses.length <= MAX_PLAYERS
+        ? new Set(selected.map(person => person.personId)) : null;
+      const confirmed = roster ? new Set(responses.filter(row => roster.has(row.personId)).map(row => row.personId)) : null;
+      return roster && confirmed ? { selected: roster.size, confirmed: confirmed.size } : null;
+    };
     const matches = await tx.event.findMany({
       ...page,
-      select: {
-        id: true, updatedAt: true, startAt: true, allDay: true, source: true,
-        ...pitchSelect,
-        matchSquads: {
-          where: { tenantId, teamSeasonId, ...(!showSquad && { id: { in: [] } }) }, take: 2,
-          select: { members: {
-            where: { person: rosterPlayer },
-            select: { personId: true }, take: MAX_PLAYERS + 1,
-          } },
-        },
-        participationResponses: showSquad ? {
-          where: { tenantId, teamSeasonId, eventKind: "MATCH", trainingSessionId: null,
-            person: rosterPlayer, status: "YES" },
-          select: { personId: true }, take: MAX_PLAYERS + 1,
-        } : false,
-      },
+      select: { ...evidenceSelect, allDay: true, source: true },
     });
     const assigned = showStaff && (team.trainerTeamMembers.length > 0 || team.staffAssignments.length > 0);
     const board = {
@@ -147,11 +155,6 @@ export async function readHomeMatchReadiness(db: Pick<PrismaClient, "$transactio
       matches: matches.slice(0, MAX_MATCHES).map(match => {
         const known = !match.allDay && isKnownKickoffForMatch({ startAt: match.startAt, eventSource: match.source });
         const pitch = pitchState(match);
-        const selected = showSquad && match.matchSquads.length === 1 ? match.matchSquads[0].members : null;
-        const responses = showSquad ? match.participationResponses : [];
-        const roster = selected && selected.length <= MAX_PLAYERS && responses.length <= MAX_PLAYERS
-          ? new Set(selected.map(person => person.personId)) : null;
-        const confirmed = roster ? new Set(responses.filter(row => roster.has(row.personId)).map(row => row.personId)) : null;
         return {
           eventId: match.id,
           scheduledDate: match.startAt.toISOString(),
@@ -160,13 +163,16 @@ export async function readHomeMatchReadiness(db: Pick<PrismaClient, "$transactio
           coaching: !showStaff ? "UNKNOWN" : assigned ? "ASSIGNED_UNCONFIRMED" : "MISSING",
           // Guest/release players require separate authority. Never interpret
           // this regular-player subset as the full match-day minimum.
-          regularSquad: roster && confirmed ? { selected: roster.size, confirmed: confirmed.size } : null,
+          regularSquad: squadCounts(match),
           minimumSquad: "UNKNOWN", referee: "UNKNOWN", kit: "UNKNOWN", travel: "UNKNOWN",
         } as const;
       }),
     };
     const revisions = matches.map(({ id, updatedAt, startAt }) => ({ id, updatedAt, startAt }));
-    return { board, assigned, staffSelect, pitchSelect, pitchState, showPitch, showStaff, showSquad, seasonId: team.seasonId, page, revisions };
+    return {
+      board, assigned, staffSelect, evidenceSelect, pitchState, squadCounts,
+      showPitch, showStaff, showSquad, seasonId: team.seasonId, page, revisions,
+    };
   }, { isolationLevel: "RepeatableRead" });
 
   // Re-evaluate the actual audience outside the snapshot. A fresh request
@@ -185,12 +191,19 @@ export async function readHomeMatchReadiness(db: Pick<PrismaClient, "$transactio
   // the same ordered page, including the extra row behind the overflow hint.
   // Never combine fresh fixture identities with old assignments or deadlines.
   const latest = await db.event.findMany({
-    ...snapshot.page, select: { id: true, updatedAt: true, startAt: true, ...snapshot.pitchSelect },
+    ...snapshot.page, select: snapshot.evidenceSelect,
   });
   if (latest.length !== snapshot.revisions.length || latest.some((row, index) => {
     const before = snapshot.revisions[index];
     const match = snapshot.board.matches[index];
     if (match && snapshot.showPitch && match.pitch !== snapshot.pitchState(row)) return true;
+    // Only compare visible totals. An unselected player's reply must not
+    // cause a refresh or disclose a change in their participation.
+    if (match && snapshot.showSquad) {
+      const counts = snapshot.squadCounts(row);
+      if (match.regularSquad?.selected !== counts?.selected ||
+          match.regularSquad?.confirmed !== counts?.confirmed) return true;
+    }
     return row.id !== before.id || +row.updatedAt !== +before.updatedAt || +row.startAt !== +before.startAt;
   })) throw unavailable();
   return snapshot.board;

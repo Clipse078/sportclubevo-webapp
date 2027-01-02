@@ -373,3 +373,32 @@ it.each(["pitch-allocation", "trainer-assignment"] as const)(
     }
   },
 );
+
+it.each(["reply", "roster", "unselected reply"])(
+  "publishes only current visible squad counts after a change to %s", async change => {
+    const { db } = fixture;
+    const update = async (restore: boolean) => {
+      if (change === "roster") {
+        await db.playerSquadMember.updateMany({ where: { teamSeasonId: scope.teamSeasonId, personId: "player" },
+          data: { status: restore ? "ACTIVE" : "ARCHIVED" } });
+      } else {
+        await db.participationResponse.updateMany({
+          where: { tenantId: club, teamSeasonId: scope.teamSeasonId, eventId: "home",
+            personId: change === "reply" ? "player" : "other-player" },
+          data: { status: restore ? "YES" : "NO" },
+        });
+      }
+    };
+    try {
+      const result = readHomeMatchReadiness(afterSnapshot(() => update(false)), scope);
+      if (change === "unselected reply") {
+        expect((await result).matches[0].regularSquad).toEqual({ selected: 1, confirmed: 1 });
+      } else {
+        await expect(result).rejects.toThrow("Spielübersicht");
+        expect((await read()).matches[0].regularSquad).toEqual({ selected: change === "reply" ? 1 : 0, confirmed: 0 });
+      }
+    } finally {
+      await update(true);
+    }
+  },
+);
