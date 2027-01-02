@@ -129,7 +129,8 @@ export async function getFacilitiesForTenant(tenantId: string) {
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
     include: {
       resources: {
-        where: { status: { not: "ARCHIVED" } },
+        // Fail closed for historical resources linked to a foreign facility.
+        where: { tenantId, status: { not: "ARCHIVED" } },
         orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
       },
     },

@@ -7,7 +7,7 @@ import { PageShell } from "@/components/ui/page";
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
 import { resolveWorkspaceContextFromSessionUser } from "@/lib/workspace/workspace-context";
 import {
-  initSceHotfixLogin01DashboardTrace,
+  withSceHotfixLogin01DashboardTrace,
   runWithSceHotfixLogin01Trace,
   sceHotfixLogin01TraceEnabled,
 } from "@/lib/incident/sce-hotfix-login-01-trace";
@@ -19,7 +19,10 @@ type DashboardPageProps = {
 export default async function DashboardPage({
   searchParams = Promise.resolve({}),
 }: DashboardPageProps = {}) {
-  await initSceHotfixLogin01DashboardTrace();
+  return withSceHotfixLogin01DashboardTrace(() => loadDashboardPage(searchParams));
+}
+
+async function loadDashboardPage(searchParams: NonNullable<DashboardPageProps["searchParams"]>) {
   const session = await runWithSceHotfixLogin01Trace("auth", () => getRequestAuthSession());
   const workspaceContext = resolveWorkspaceContextFromSessionUser(session?.user);
 

@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { request } from "playwright";
 import { assertSafeVerificationDatabase, assertVerificationMutationAuthorized } from "@/lib/test/safe-verification-database";
 import { SCE_DS2_07G_VERIFICATION_TENANT_ID as tenantId, SCE_DS2_07G_VERIFICATION_PERSONA_EMAIL as email } from "@/lib/design-system/sce-ds2-07g-verification-fixture-constants";
-import { serverPhaseEvents } from "./navigation-server-phase-report.mjs";
+import { serverPhaseEvents, serverPhaseCoverage } from "./navigation-server-phase-report.mjs";
 
 const base = "http://127.0.0.1:3000";
 const sha = process.env.SCE_NAV_LAB_SHA, mode = process.env.SCE_NAV_LAB_MODE;
@@ -51,10 +51,11 @@ async function main() {
       assert(html.includes("personal-dashboard-greeting") && html.includes("personal-dashboard-workspace"));
       const fullResponseMs = Math.round(performance.now() - start);
       const events = serverPhaseEvents(readFileSync(logFile, "utf8"), visit);
+      const coverage = serverPhaseCoverage(events);
       console.log("SCE_NAV_SERVER_PHASE", JSON.stringify({
-        sha, mode, visit, responseMs, fullResponseMs, events, nonScoring: true, diagnosticOnly: true,
+        sha, mode, visit, responseMs, fullResponseMs, events, coverage, nonScoring: true, diagnosticOnly: true,
       }));
-      if (!events.length) console.warn("SCE_NAV_SERVER_PHASE_TRACE_UNAVAILABLE");
+      if (!coverage.available) console.warn("SCE_NAV_SERVER_PHASE_TRACE_UNAVAILABLE");
     }
   } finally { await api.dispose(); }
 }

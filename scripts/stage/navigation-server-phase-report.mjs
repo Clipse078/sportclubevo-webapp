@@ -5,8 +5,9 @@ const steps = new Set([
   "layout-participation-nav", "layout-nav-vereinsleitung", "auth", "tenant",
   "person-first-name", "dashboard-context", "actor-context", "command-center-prep",
   "command-center-data", "programme", "personal-work", "command-center-total",
+  "workspace-programme", "workspace-tasks", "workspace-attention", "workspace-quickaccess",
 ]);
-const milestones = new Set(["T0_REQUEST", "T1_AUTH", "T2_TENANT", "T_LAYOUT_NAV_READY", "T1_SHELL", "T3_ACTOR", "T4_SHELL"]);
+const milestones = new Set(["T0_REQUEST", "T1_AUTH", "T2_TENANT", "T_LAYOUT_NAV_READY", "T1_SHELL", "T3_ACTOR", "T4_SHELL", "T_WORKSPACE_READY"]);
 export function serverPhaseEvents(log, visit) {
   const prefix = "[SCE-HOTFIX-LOGIN-01] cid=sce-nav-phase-" + visit + " ";
   const events = [];
@@ -22,4 +23,16 @@ export function serverPhaseEvents(log, visit) {
     else if (marker && milestones.has(marker[1])) events.push({ milestone: marker[1], atMs: Number(marker[2]) });
   }
   return events.filter(event => Number.isFinite(event.atMs) && (!("durationMs" in event) || Number.isFinite(event.durationMs)));
+}
+
+// A trace-init marker alone is not evidence of any actual awaited work.
+export function serverPhaseCoverage(events) {
+  const done = step => events.some(event => event.step === step && event.phase === "done");
+  return {
+    layout: done("layout-auth") && events.some(event => event.milestone === "T_LAYOUT_NAV_READY"),
+    page: done("auth") && events.some(event => event.milestone === "T4_SHELL"),
+    workspace: ["programme", "tasks", "attention", "quickaccess"].every(section => done("workspace-" + section)) &&
+      events.some(event => event.milestone === "T_WORKSPACE_READY"),
+    available: events.some(event => event.phase === "done" || (event.milestone && event.milestone !== "T0_REQUEST")),
+  };
 }

@@ -11,7 +11,10 @@ vi.mock("../sections/ClubDashboardTasksSectionAsync", () => ({ loadClubDashboard
 vi.mock("../sections/ClubDashboardAttentionSectionAsync", () => ({ loadClubDashboardAttentionSectionAsyncNode: loaders.attention }));
 vi.mock("../sections/ClubDashboardQuickAccessSectionAsync", () => ({ loadClubDashboardQuickAccessSectionAsyncNode: loaders.quickAccess }));
 vi.mock("@/lib/dashboard/preview-startup", () => ({ dashboardPhase: () => undefined }));
-vi.mock("@/lib/incident/sce-hotfix-login-01-trace", () => ({ finishSceHotfixLogin01DashboardTrace: vi.fn() }));
+vi.mock("@/lib/incident/sce-hotfix-login-01-trace", async importOriginal => ({
+  ...await importOriginal<typeof import("@/lib/incident/sce-hotfix-login-01-trace")>(),
+  finishSceHotfixLogin01DashboardTrace: vi.fn(),
+}));
 vi.mock("../SceHotfixLogin01DashboardClientMarks", () => ({ SceHotfixLogin01DashboardClientMarks: () => null }));
 vi.mock("../PersonalDashboardSectionPendingFallback", () => ({ PersonalDashboardSectionPendingFallback: () => <p data-testid="pending-workspace">Wird geladen</p> }));
 

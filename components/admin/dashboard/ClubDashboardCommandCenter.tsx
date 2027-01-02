@@ -2,7 +2,7 @@ import { dashboardPhase } from "@/lib/dashboard/preview-startup";
 import { Suspense } from "react";
 import { resolveBeforeInitialRenderDeadline } from "@/lib/sce/initial-render-budget";
 import type { PermissionKey } from "@/lib/permissions/permissions";
-import { finishSceHotfixLogin01DashboardTrace } from "@/lib/incident/sce-hotfix-login-01-trace";
+import { finishSceHotfixLogin01DashboardTrace, logSceHotfixLogin01Milestone, runWithSceHotfixLogin01Trace } from "@/lib/incident/sce-hotfix-login-01-trace";
 import { SceHotfixLogin01DashboardClientMarks } from "@/components/admin/dashboard/SceHotfixLogin01DashboardClientMarks";
 import { PersonalDashboardSectionPendingFallback } from "./PersonalDashboardSectionPendingFallback";
 import { loadClubDashboardAttentionSectionAsyncNode } from "./sections/ClubDashboardAttentionSectionAsync";
@@ -87,11 +87,12 @@ export function PreparedClubDashboardCommandCenter({ preparedWorkspace: prepared
 async function loadClubDashboardWorkspace(props: ClubDashboardSectionsBaseProps) {
   const authorizedMs = dashboardPhase();
   const [programme, tasks, attention, quickAccess] = await Promise.all([
-    loadClubDashboardProgrammeSectionAsyncNode(props),
-    loadClubDashboardTasksSectionAsyncNode(props),
-    loadClubDashboardAttentionSectionAsyncNode(props),
-    loadClubDashboardQuickAccessSectionAsyncNode(props),
+    runWithSceHotfixLogin01Trace("workspace-programme", () => loadClubDashboardProgrammeSectionAsyncNode(props)),
+    runWithSceHotfixLogin01Trace("workspace-tasks", () => loadClubDashboardTasksSectionAsyncNode(props)),
+    runWithSceHotfixLogin01Trace("workspace-attention", () => loadClubDashboardAttentionSectionAsyncNode(props)),
+    runWithSceHotfixLogin01Trace("workspace-quickaccess", () => loadClubDashboardQuickAccessSectionAsyncNode(props)),
   ]);
+  logSceHotfixLogin01Milestone("T_WORKSPACE_READY");
   return { programme, tasks, attention, quickAccess, authorizedMs };
 }
 

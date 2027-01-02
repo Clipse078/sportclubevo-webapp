@@ -6,6 +6,7 @@ import type { TrainingComposerCreateSurfaceProps } from "@/lib/training/composer
 import { loadTrainingComposerCreateSurfaceProps } from "@/lib/training/composer/load-training-composer-create-surface-props.server";
 import type { TournamentComposerCreateSurfaceProps } from "@/lib/tournaments/composer/load-tournament-composer-create-surface-props.server";
 import { loadTournamentComposerCreateSurfaceProps } from "@/lib/tournaments/composer/load-tournament-composer-create-surface-props.server";
+import { createComposerSharedReads } from "./composer-shared-reads.server";
 import type { SceActivityCreatePermissions } from "./activity-create-permissions";
 
 export type SceActivityCreateSurfaceBundle = {
@@ -33,9 +34,10 @@ export async function loadSceActivityCreateSurfaceBundle({
   tenantLogoUrl,
   permissions,
 }: LoadBundleArgs): Promise<SceActivityCreateSurfaceBundle> {
+  const sharedReads = createComposerSharedReads(tenantId);
   const [trainingComposer, matchComposer, tournamentComposer, clubEventComposer] = await Promise.all([
     permissions.training
-      ? loadTrainingComposerCreateSurfaceProps({ tenantId, userId, timeZone })
+      ? loadTrainingComposerCreateSurfaceProps({ tenantId, userId, timeZone }, sharedReads)
       : Promise.resolve(null),
     permissions.match
       ? loadMatchComposerCreateSurfaceProps({
@@ -43,7 +45,7 @@ export async function loadSceActivityCreateSurfaceBundle({
           userId,
           tenantClubName,
           tenantLogoUrl,
-        })
+        }, sharedReads)
       : Promise.resolve(null),
     permissions.tournament
       ? loadTournamentComposerCreateSurfaceProps({
@@ -51,10 +53,10 @@ export async function loadSceActivityCreateSurfaceBundle({
           userId,
           tenantClubName,
           tenantLogoUrl,
-        })
+        }, sharedReads)
       : Promise.resolve(null),
     permissions.veranstaltung
-      ? loadClubEventComposerCreateSurfaceProps({ tenantId, timeZone })
+      ? loadClubEventComposerCreateSurfaceProps({ tenantId, timeZone }, sharedReads)
       : Promise.resolve(null),
   ]);
 

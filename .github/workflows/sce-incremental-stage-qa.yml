@@ -3370,8 +3370,14 @@ jobs:
             lib/dashboard/__tests__/sce-perf-dashboard-02-read-model.test.ts \
             lib/dashboard/personal-context/__tests__/personal-context.test.ts \
             lib/dashboard/personal-context/__tests__/live-personal-context-db.test.ts \
+            lib/incident/__tests__/sce-hotfix-login-01-trace.test.ts \
+            lib/planning/__tests__/composer-team-visibility.test.ts \
+            lib/sce/activity-create/__tests__/composer-shared-reads-db.test.ts \
+            lib/sce/activity-create/__tests__/planning-entry-membership.test.ts \
+            lib/facilities/__tests__/queries.test.ts \
+            lib/tenant-runtime/__tests__/standard-date-formatter.test.ts \
             'app/(admin)/dashboard/__tests__/superadmin-shell-01b-dashboard-routing.test.tsx'
-          node -e 'const r=require(process.argv[1]); if(r.numPassedTests!==174 || r.numTotalTests!==174 || !r.success)process.exit(1)' "$output"
+          node -e 'const r=require(process.argv[1]); if(r.numPassedTests!==272 || r.numTotalTests!==272 || !r.success)process.exit(1)' "$output"
 
   adaptive-navigation-authenticated:
     if: >-

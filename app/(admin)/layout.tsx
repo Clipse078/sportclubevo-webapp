@@ -24,7 +24,7 @@ import { resolvePersonalParticipationNavCapability } from "@/lib/personal-action
 import { resolveShellNavigationPermissionKeys } from "@/lib/nav/resolve-shell-navigation-permission-keys";
 import { userHasVereinsleitungNavigationAccess } from "@/lib/permissions/vereinsleitung-workspace-access";
 import {
-  initSceHotfixLogin01DashboardTrace,
+  withSceHotfixLogin01DashboardTrace,
   logSceHotfixLogin01Milestone,
   runWithSceHotfixLogin01Trace,
   sceHotfixLogin01TraceEnabled,
@@ -77,9 +77,10 @@ export default async function AdminLayout({ children }: AdminLayoutProps) {
 }
 
 async function AuthenticatedLayout({ children }: AdminLayoutProps) {
-  if (sceHotfixLogin01TraceEnabled()) {
-    await initSceHotfixLogin01DashboardTrace();
-  }
+  return withSceHotfixLogin01DashboardTrace(() => loadAuthenticatedLayout(children));
+}
+
+async function loadAuthenticatedLayout(children: ReactNode) {
 
   const session = sceHotfixLogin01TraceEnabled()
     ? await runWithSceHotfixLogin01Trace("layout-auth", () => getRequestAuthSession())

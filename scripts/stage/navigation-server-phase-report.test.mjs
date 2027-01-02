@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { serverPhaseEvents } from "./navigation-server-phase-report.mjs";
+import { serverPhaseEvents, serverPhaseCoverage } from "./navigation-server-phase-report.mjs";
 
 test("exports only the intended visit's allowlisted numeric server events", () => {
   const prefix = "[SCE-HOTFIX-LOGIN-01] cid=sce-nav-phase-0 ";
@@ -22,4 +22,23 @@ test("exports only the intended visit's allowlisted numeric server events", () =
     { milestone: "T_LAYOUT_NAV_READY", atMs: 12 },
   ]);
   assert.deepEqual(serverPhaseEvents(log, 2), []);
+});
+
+test("does not mistake duplicated initiation markers for a usable server trace", () => {
+  const prefix = "[SCE-HOTFIX-LOGIN-01] cid=sce-nav-phase-0 ";
+  const log = [prefix + "milestone=T0_REQUEST elapsedMs=0", prefix + "milestone=T0_REQUEST elapsedMs=0"].join("\n");
+  assert.deepEqual(serverPhaseCoverage(serverPhaseEvents(log, 0)), {
+    layout:false, page:false, workspace:false, available:false,
+  });
+});
+
+test("recognizes actual layout, page and independent workspace timing completions", () => {
+  const prefix = "[SCE-HOTFIX-LOGIN-01] cid=sce-nav-phase-0 ";
+  const log = ["layout-auth", "auth", "workspace-programme", "workspace-tasks", "workspace-attention", "workspace-quickaccess"]
+    .map(step => prefix + "step=" + step + " elapsedMs=20 phase=done")
+    .concat(["T_LAYOUT_NAV_READY", "T4_SHELL", "T_WORKSPACE_READY"].map(milestone => prefix + "milestone=" + milestone + " elapsedMs=25"))
+    .join("\n");
+  assert.deepEqual(serverPhaseCoverage(serverPhaseEvents(log, 0)), {
+    layout:true, page:true, workspace:true, available:true,
+  });
 });

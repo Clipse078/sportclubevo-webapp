@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db/prisma";
 import type { FacilityGroup } from "@/components/admin/training/FacilityResourceSelector";
+import type { ComposerSharedReads } from "@/lib/sce/activity-create/composer-shared-reads.server";
 import { getFacilitiesForTenant } from "@/lib/facilities/queries";
 import { createPlanningAuthorizationPolicy } from "@/lib/planning/planning-authorization-policy";
 import type { SceActivityEffectiveGovernance } from "@/lib/sce/activity-governance/types";
@@ -53,11 +54,11 @@ export async function loadMatchComposerCreateSurfaceProps(input: {
   userId: string;
   tenantClubName: string;
   tenantLogoUrl: string | null;
-}): Promise<MatchComposerCreateSurfaceProps> {
+}, sharedReads?: ComposerSharedReads): Promise<MatchComposerCreateSurfaceProps> {
   const policy = createPlanningAuthorizationPolicy(prisma);
 
   const [facilities, writableTeamIds, seasons, effectiveGovernance] = await Promise.all([
-    getFacilitiesForTenant(input.tenantId),
+    sharedReads?.facilities(input.tenantId) ?? getFacilitiesForTenant(input.tenantId),
     policy.getWritableTeamIds({ userId: input.userId, tenantId: input.tenantId }, "match"),
     prisma.season.findMany({
       orderBy: { startDate: "desc" },
