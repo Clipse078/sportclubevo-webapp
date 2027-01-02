@@ -9,6 +9,6 @@
   "compatibility": "unchanged",
   "reason": "Internal course gap calculation and scoped session attendance review. No UI, eligibility decision, native change, filing or export.",
   "access": "Requires authorised course, roster, leader and verified credential evidence. No names, private notes or document links in results. No endpoint.",
-  "verification": "Three synthetic and four isolated database cases cover current access, dated roster, attendance, valid reschedules, non-actionable occurrences and identity boundaries. Trusted coordinator and credential resolver, policy, restricted export and device QA remain open.",
+  "verification": "Three synthetic and five isolated database cases cover current access, dated roster, attendance, valid reschedules, series and season boundaries on a clock-change Sunday, non-actionable occurrences and identity boundaries. Trusted coordinator and credential resolver, policy, restricted export and device QA remain open.",
   "backlog": "CW08, docs/roadmap/SCE-BACKLOG.md on codex/club-workflows-20270101"
 }

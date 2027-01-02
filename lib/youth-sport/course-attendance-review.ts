@@ -41,14 +41,26 @@ export async function reviewCourseAttendance(
         trainingSeries: { tenantId, teamSeasonId, planningStage: "APPROVED", archivedAt: null },
       },
       select: { date: true, overrideDate: true, timezone: true,
+        trainingSeries: { select: { validFrom: true, validUntil: true } },
+        teamSeason: { select: { season: { select: { startDate: true, endDate: true } } } },
         startAt: true, endAt: true, overrideStartAt: true, overrideEndAt: true },
     });
     if (!row || !row.timezone || !!row.overrideStartAt !== !!row.overrideEndAt ||
         (row.overrideDate && !row.overrideStartAt)) throw unavailable();
     const start = row.overrideStartAt ?? row.startAt;
     const end = row.overrideEndAt ?? row.endAt;
-    if (+end > Date.now() || +end <= +start || zonedDateKey(start, row.timezone) !== lesson.effectiveDay ||
-        (row.overrideDate ?? row.date).toISOString().slice(0,10) !== lesson.effectiveDay) throw unavailable();
+    // The recurrence belongs to the original series day. A reschedule must
+    // keep the complete lesson inside the season, including on DST changes.
+    const key = (value: Date) => value.toISOString().slice(0,10);
+    const { validFrom, validUntil } = row.trainingSeries;
+    const { startDate, endDate } = row.teamSeason.season;
+    if ((validFrom && key(row.date) < key(validFrom)) || (validUntil && key(row.date) > key(validUntil)) ||
+        +end > Date.now() || +end <= +start || key(row.overrideDate ?? row.date) !== lesson.effectiveDay ||
+        lesson.effectiveDay < key(startDate) || lesson.effectiveDay > key(endDate)) throw unavailable();
+    try {
+      if (zonedDateKey(start, row.timezone) !== lesson.effectiveDay ||
+          zonedDateKey(new Date(+end - 1), row.timezone) > key(endDate)) throw unavailable();
+    } catch { throw unavailable(); }
 
     // An unreadable historical record is not evidence of missing attendance.
     // Compare only the authorised lesson list, never add new squad members.

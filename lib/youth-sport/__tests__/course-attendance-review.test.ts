@@ -80,6 +80,28 @@ it("reviews a rescheduled lesson only on its effective date and only while actio
     await sessions.update({ where, data: { status: "SCHEDULED", overrideDate: null, overrideStartAt: null, overrideEndAt: null } });
   }
 });
+it("checks the last occupied local instant and original series bounds after an override",async()=>{
+  const db=fixture.db, where={id:"lesson"}, series={id:"course"}, season={id:"season"};
+  const effectiveDay="2024-10-27"; // Zurich returns to standard time.
+  const midnight=new Date("2024-10-27T23:00:00Z");
+  try{
+    await db.season.update({where:season,data:{endDate:new Date(effectiveDay)}});
+    await db.trainingSession.update({where,data:{overrideDate:new Date(effectiveDay),
+      overrideStartAt:new Date("2024-10-27T22:00:00Z"),overrideEndAt:midnight}});
+    expect((await read({effectiveDay}))[0].day).toBe(effectiveDay);
+    await db.trainingSession.update({where,data:{overrideEndAt:new Date(+midnight+1)}});
+    await expect(read({effectiveDay})).rejects.toThrow("Kursnachweise");
+    await db.trainingSession.update({where,data:{overrideEndAt:midnight}});
+    await db.trainingSeries.update({where:series,data:{validUntil:new Date("2024-10-19")}});
+    await expect(read({effectiveDay})).rejects.toThrow("Kursnachweise");
+    await db.trainingSeries.update({where:series,data:{validUntil:new Date("2024-10-20")}});
+    expect((await read({effectiveDay}))[0].day).toBe(effectiveDay);
+  }finally{
+    await db.season.update({where:season,data:{endDate:new Date("2025-06-30")}});
+    await db.trainingSeries.update({where:series,data:{validUntil:null}});
+    await db.trainingSession.update({where,data:{overrideDate:null,overrideStartAt:null,overrideEndAt:null}});
+  }
+});
 it("withholds a cancelled session and a live permission denial", async () => {
   const db = fixture.db, where = { id: "lesson" };
   await db.trainingSession.update({ where, data: { status: "CANCELLED" } });
