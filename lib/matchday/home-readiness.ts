@@ -1,6 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
-import { ownAccountMembershipScope, ownAccountActiveMembershipWhere } from "@/lib/auth/active-tenant-membership";
+import { isOwnAccountMembershipActive, ownAccountMembershipScope, ownAccountActiveMembershipWhere } from "@/lib/auth/active-tenant-membership";
 import { readFreshRecordSources } from "@/lib/permissions/services/effective-permission-resolver";
 import { PERMISSIONS as P, type PermissionKey } from "@/lib/permissions/permissions";
 import { currentTeamSeasonWhere } from "@/lib/teams/current-season";
@@ -26,7 +26,7 @@ export type HomeMatchWindow = {
 /** Server only. The parent chooses an explicit half-open interval in club
  * time. No supplied tenant, user, minimum, invitation or permission snapshot.
  * The output is evidence for the home pilot, never issuance of a task. */
-export async function readHomeMatchReadiness(db: Pick<PrismaClient, "$transaction">, window: HomeMatchWindow | { teamId: string; teamSeasonId: string; weekendAt: Date }) {
+export async function readHomeMatchReadiness(db: Pick<PrismaClient, "$transaction" | "tenantMembership">, window: HomeMatchWindow | { teamId: string; teamSeasonId: string; weekendAt: Date }) {
   const session = await getRequestAuthSession();
   const scope = ownAccountMembershipScope(session?.user ?? {});
   const { teamId, teamSeasonId } = window;
@@ -35,7 +35,7 @@ export async function readHomeMatchReadiness(db: Pick<PrismaClient, "$transactio
       !(window.from instanceof Date) || !(window.until instanceof Date) ||
       !(+window.until > +window.from) || +window.until - +window.from > 8 * DAY)) throw unavailable();
   const { tenantId, userId } = scope;
-  return db.$transaction(async tx => {
+  const result = await db.$transaction(async tx => {
     const membership = await tx.tenantMembership.findFirst({
       where: ownAccountActiveMembershipWhere(scope),
       select: { tenant: { select: { key: true, timezone: true } } },
@@ -149,4 +149,7 @@ export async function readHomeMatchReadiness(db: Pick<PrismaClient, "$transactio
       }),
     };
   }, { isolationLevel: "RepeatableRead" });
+  // A repeatable snapshot cannot see a membership replaced during the read.
+  if (!await isOwnAccountMembershipActive(db, scope)) throw unavailable();
+  return result;
 }

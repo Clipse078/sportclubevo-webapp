@@ -66,6 +66,33 @@ beforeAll(async()=>{
 afterAll(async()=>{await fixture?.close();});
 beforeEach(()=>{session.mockReset().mockResolvedValue({user:auth(manager)});});
 
+it("withholds the home readiness if the session membership changes after the snapshot", async () => {
+  const { db } = fixture;
+  const original = manager + "-member";
+  const replacement = original + "-replacement";
+  let changed = false;
+  // Change only the exact membership after the real transaction completes.
+  // The account, tenant and role assignments remain valid.
+  const client = new Proxy(db, {
+    get(target, key) {
+      if (key !== "$transaction") return Reflect.get(target, key);
+      return async (...args: Parameters<typeof db.$transaction>) => {
+        const result = await db.$transaction(...args);
+        await db.tenantMembership.update({ where: { id: original }, data: { id: replacement } });
+        changed = true;
+        return result;
+      };
+    },
+  });
+  try {
+    await expect(readHomeMatchReadiness(client, scope)).rejects.toThrow("Spielübersicht");
+    expect(changed).toBe(true);
+  } finally {
+    if (changed) await db.tenantMembership.update({ where: { id: replacement }, data: { id: original } });
+  }
+  await expect(read()).resolves.toBeDefined();
+});
+
 it("reads current home matches only, confirms regular squad replies and omits private fields",async()=>{
   const result=await read();
   expect(result.matches.map(x=>x.eventId)).toEqual(["home","missing","text","midnight"]);
