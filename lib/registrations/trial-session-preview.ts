@@ -57,13 +57,11 @@ export async function previewTrialSessions(
         trainingSeries:{select:{validFrom:true,validUntil:true}}},
       take:2,
     });
-    const {startDate,endDate}=entry.teamSeason.season;
-    const {options}=prepareTrialWindow({tenantId,teamSeasonId,entry,intake:entry.registration,sessions,expiresAt},new Date());
+    const season=entry.teamSeason.season;
+    const {options}=prepareTrialWindow({tenantId,teamSeasonId,entry,intake:entry.registration,sessions,season,expiresAt},new Date());
     for(const row of sessions){
       const {validFrom,validUntil}=row.trainingSeries;
-      const effective=options.find(option=>option.id===row.id)?.day;
-      if(!effective || effective<day(startDate) || effective>day(endDate) ||
-        (validFrom && day(row.date)<day(validFrom)) || (validUntil && day(row.date)>day(validUntil))) throw unavailable();
+      if((validFrom && day(row.date)<day(validFrom)) || (validUntil && day(row.date)>day(validUntil))) throw unavailable();
     }
     // Exclude registration identifiers, names, contact details and internal terms.
     return {options:options.map(({id,start,end,timezone,day})=>({id,start,end,timezone,day})),

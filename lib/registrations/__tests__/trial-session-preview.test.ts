@@ -107,6 +107,17 @@ it("withholds both dates when the same intake already has another live queue ent
     await queue.update({ where, data: { status: "ARCHIVED", resolvedAt: date(2) } });
   }
 });
+it("allows a rescheduled session up to local midnight but not a minute beyond the season",async()=>{
+  const sessions=fixture.db.trainingSession, where={id:"two"};
+  try {
+    await sessions.update({where,data:{overrideDate:date(31),overrideStartAt:date(31,22),overrideEndAt:date(31,23)}});
+    expect((await read()).options[1].day).toBe("2090-01-31");
+    await sessions.update({where,data:{overrideEndAt:new Date(+date(31,23)+60000)}});
+    await expect(read()).rejects.toThrow(/Probetraining/);
+  } finally {
+    await sessions.update({where,data:{overrideDate:null,overrideStartAt:null,overrideEndAt:null}});
+  }
+});
 it("stops on live coordinator denial even if the training view is still granted",async()=>{
   const db=fixture.db;
   const grant=await db.permission.findUniqueOrThrow({where:{key:P.REGISTRATIONS_EDIT}});

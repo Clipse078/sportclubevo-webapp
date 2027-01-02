@@ -12,6 +12,7 @@ type Scope = {
   entry: Entry;
   intake: Intake;
   sessions: readonly Session[];
+  season: { startDate: Date; endDate: Date };
   expiresAt: Date;
 };
 
@@ -35,6 +36,8 @@ function snapshot(scope: Scope, phase: "prepare" | "choose", now: Date) {
       (phase === "prepare" ? !["WAITING", "CONTACTED"].includes(entry.status) : entry.status !== "OFFERED") ||
       sessions.length !== 2 || time(now) >= time(expiresAt)) throw unavailable();
 
+  const firstDay = new Date(time(scope.season.startDate)).toISOString().slice(0, 10);
+  const lastDay = new Date(time(scope.season.endDate)).toISOString().slice(0, 10);
   const options = sessions.map(session => {
     if (!session.id || session.tenantId !== tenantId || session.teamSeasonId !== teamSeasonId ||
         session.status !== "SCHEDULED" || !session.timezone ||
@@ -44,8 +47,11 @@ function snapshot(scope: Scope, phase: "prepare" | "choose", now: Date) {
     if (start <= time(expiresAt) || end <= start) throw unavailable();
     let day: string;
     try {
-      day = new Intl.DateTimeFormat("sv-SE", { timeZone: session.timezone,
-        year: "numeric", month: "2-digit", day: "2-digit" }).format(start);
+      const localDay = new Intl.DateTimeFormat("sv-SE", { timeZone: session.timezone,
+        year: "numeric", month: "2-digit", day: "2-digit" });
+      day = localDay.format(start);
+      // The end is exclusive. Midnight exactly after the last local day is valid.
+      if (day < firstDay || day > lastDay || localDay.format(end - 1) > lastDay) throw unavailable();
     } catch { throw unavailable(); }
     // The calendar uses an explicit date key while invitations use the
     // effective instant. Reject a torn move at both preparation and choice.

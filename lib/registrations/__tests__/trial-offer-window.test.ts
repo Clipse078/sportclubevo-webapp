@@ -8,6 +8,7 @@ const session = (id: string, date: number) => ({
 });
 const base: Parameters<typeof prepareTrialWindow>[0] = {
   tenantId:"club", teamSeasonId:"team", expiresAt:day(10),
+  season:{startDate:day(1,0),endDate:day(31,0)},
   entry:{ id:"queue", registrationId:"intake", tenantId:"club", personId:null, scopeType:"TEAM_SEASON",
     teamSeasonId:"team", status:"WAITING", updatedAt:day(1) },
   intake:{ id:"intake", tenantId:"club", personId:null, type:"PROBETRAINING", status:"WAITING", updatedAt:day(1) },
@@ -47,4 +48,16 @@ describe("CW03 trial window",()=>{
       {...session("b",20),teamSeasonId:"other"},session("b",10)])
       expect(()=>prepareTrialWindow({...base,sessions:[session("a",13),option]},day(2))).toThrow();
   });
+});
+
+it("rechecks both complete training intervals against the current season at choice",()=>{
+  const season={startDate:day(1,0),endDate:day(20,0)};
+  const final={...session("b",20),startAt:day(20,22),endAt:day(20,23)};
+  const sessions=[session("a",13),final];
+  const terms=prepareTrialWindow({...base,season,sessions},day(2)).terms;
+  expect(checkTrialChoice({...offered,season,sessions},day(5),{...stored,terms},"a").sessionId).toBe("a");
+  const shortened={...season,endDate:day(19,0)};
+  expect(()=>checkTrialChoice({...offered,season:shortened,sessions},day(5),{...stored,terms},"a")).toThrow();
+  const overrun={...final,endAt:new Date(+final.endAt+1)};
+  expect(()=>prepareTrialWindow({...base,season,sessions:[sessions[0],overrun]},day(2))).toThrow();
 });
