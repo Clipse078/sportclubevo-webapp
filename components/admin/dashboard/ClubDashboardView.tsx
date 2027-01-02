@@ -32,11 +32,17 @@ type ClubDashboardViewProps = {
 export async function loadClubDashboardViewNode({
   calendarMonthParam = null,
   authenticatedSession,
-  initialWorkspaceDeadline,
+  initialWorkspaceDeadline: routeDeadline,
 }: ClubDashboardViewProps) {
   if (sceHotfixLogin01TraceEnabled()) {
     logSceHotfixLogin01Step("tenant");
   }
+  // Spend at most one short coalescing window from the start of the read.
+  // Tenant and profile work consume it too. Once the greeting is ready, slow
+  // panels stream through their own boundary without holding up the shell.
+  const initialWorkspaceDeadline = routeDeadline === undefined
+    ? undefined
+    : Math.min(routeDeadline, performance.now() + 6);
   const sessionPromise = authenticatedSession === undefined
     ? getRequestAuthSession()
     : Promise.resolve(authenticatedSession);

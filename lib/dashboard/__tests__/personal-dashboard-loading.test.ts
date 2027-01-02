@@ -36,6 +36,10 @@ describe("Personal dashboard loading UX", () => {
     expect(view.indexOf("prepareAuthorizedClubDashboardWorkspace({")).toBeGreaterThan(-1);
     expect(view.indexOf("prepareAuthorizedClubDashboardWorkspace({")).toBeLessThan(view.indexOf("const [profile, tWelcome]"));
     expect(view).toContain("preparedWorkspace={preparedWorkspace}");
+    // The panel budget must already be running during tenant resolution.
+    const cap = view.indexOf("Math.min(routeDeadline, performance.now() + 6)");
+    expect(cap).toBeGreaterThan(-1);
+    expect(cap).toBeLessThan(view.indexOf("getActiveTenant(),"));
     expect(view).toContain("await settlePreparedClubDashboardWorkspace(preparedWorkspace, initialWorkspaceDeadline)");
     expect(commandCenter).toContain("resolveBeforeInitialRenderDeadline(prepared.settled, deadline)");
     const page = read("app/(admin)/(personal-dashboard)/dashboard/page.tsx");
